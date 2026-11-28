@@ -116,7 +116,7 @@
 @keyframes cine-grain { 0% { transform: translate(0, 0) } 33% { transform: translate(-7%, 4%) } 66% { transform: translate(5%, -6%) } 100% { transform: translate(0, 0) } }
 /* ---------- Game room (src/components/GameRoom.tsx) ---------- */
 .gstage .g-led { fill: #34344a; transition: fill 400ms ease 150ms; }
-.gstage[data-on] .g-led { fill: var(--color-room-games); }
+.gstage[data-on] .g-led { fill: var(--led, var(--color-room-games)); }
 .gstage .g-glow { opacity: .25; transition: opacity 600ms ease; }
 .gstage[data-on] .g-glow { opacity: .9; box-shadow: 0 6px 22px 2px rgba(91,140,255,.55); }
 /* disc and cartridge rise out of the slot */
@@ -124,6 +124,7 @@
 .gstage[data-on] .g-disc { transform: translateY(0); }
 .gstage .g-cart { transform: translateY(100%); transition: transform 700ms var(--ease-out-quint) 300ms; }
 .gstage[data-on] .g-cart { transform: translateY(6%); }
+.gstage[data-on] .g-cart.deep { transform: translateY(28%); }
 /* the case floats up next to the console */
 .gstage .g-case { opacity: 0; transform: translateY(16%) rotate(-5deg); transition: opacity 700ms ease 1000ms, transform 1300ms var(--ease-out-quint) 1000ms; }
 .gstage[data-on] .g-case { opacity: 1; transform: translateY(-6%) rotate(-3deg); }

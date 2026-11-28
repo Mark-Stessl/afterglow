@@ -13,6 +13,7 @@ import type { Item } from '../data/types';
 import { href } from '../router';
 import { cn, useRandomPick } from '../ui/kit';
 import { Cover, PsMark, kindOf } from './Cover';
+import { ConsoleArt, HANDHELDS, SLOT_Y } from './Consoles';
 
 export type ConsoleKey = 'all' | 'ps5' | 'ps4' | 'switch' | 'pc' | 'xbox' | 'other';
 /** The board shows the main consoles only: older PlayStation games stand with the PS5, every Switch game with the Switch 2. Other platforms are under All. */
@@ -296,6 +297,74 @@ function Disc({ item }: { item: Item }) {
   );
 }
 
+/** An N64 cartridge: grey shell with ridges on the shoulders and the game's art on the label. */
+function N64Cart({ item }: { item: Item }) {
+  return (
+    <div className="relative w-full rounded-t-[10%] bg-[linear-gradient(180deg,#8a8c93,#5f6168)] p-[7%] pb-0 shadow-[inset_0_2px_0_rgba(255,255,255,.35)]" style={{ aspectRatio: '1.3' }}>
+      <div className="absolute inset-x-[4%] top-[6%] h-[10%] bg-[repeating-linear-gradient(90deg,#6c6e75_0_3%,#9a9ca3_3%_6%)] opacity-70" />
+      <div className="relative mt-[16%] h-[62%] overflow-hidden rounded-[3%] shadow-[0_0_0_1px_rgba(0,0,0,.4)]"><Art item={item} /></div>
+    </div>
+  );
+}
+
+const DPAD = '[clip-path:polygon(33%_0,67%_0,67%_33%,100%_33%,100%_67%,67%_67%,67%_100%,33%_100%,33%_67%,0_67%,0_33%,33%_33%)]';
+
+/**
+ * Handhelds after the real ones: Nintendo 3DS and DS (open clamshell, the game on the top screen), PSP and
+ * PS Vita (wide black body, the game on the screen between the controls). The screen wakes like the TV's.
+ */
+function Handheld({ item }: { item: Item }) {
+  const p = item.platform;
+  const screen = <div className="g-screen absolute inset-0"><Art item={item} /></div>;
+  if (p === '3DS' || p === 'DS') {
+    const ds3 = p === '3DS';
+    const shell = ds3 ? 'bg-[linear-gradient(180deg,#2b2d39,#16171e)]' : 'bg-[linear-gradient(180deg,#e9eaee,#c9cbd2)]';
+    const key = ds3 ? 'bg-[#41434e]' : 'bg-[#9a9ca4]';
+    return (
+      <div className="relative mx-auto w-full">
+        {/* top half: the wide 3D screen (DS: narrower 4:3) */}
+        <div className={cn('relative rounded-t-[8%_12%] rounded-b-[2%] p-[5%] shadow-[0_6px_18px_rgba(0,0,0,.5),inset_0_1px_0_rgba(255,255,255,.25)]', shell)} style={{ aspectRatio: '1.45' }}>
+          <div className="relative mx-auto h-full overflow-hidden rounded-[3%] bg-[#0d0e13] p-[2.5%]" style={{ width: ds3 ? '100%' : '80%' }}>
+            <div className="relative h-full overflow-hidden rounded-[2%] bg-black">{screen}</div>
+          </div>
+          {ds3 && <span className="absolute left-1/2 top-[1.5%] h-[3%] -translate-x-1/2 rounded-full bg-[#3a3c48]" style={{ aspectRatio: '1' }} />}
+        </div>
+        {/* hinge */}
+        <div className={cn('mx-auto h-[6px] w-[94%]', shell)} />
+        {/* bottom half: touch screen, circle pad and d-pad, ABXY, power light */}
+        <div className={cn('relative rounded-b-[8%_12%] rounded-t-[2%] shadow-[0_6px_18px_rgba(0,0,0,.5)]', shell)} style={{ aspectRatio: '1.6' }}>
+          <div className="absolute left-1/2 top-[9%] h-[66%] w-[50%] -translate-x-1/2 overflow-hidden rounded-[3%] bg-[#07080b] p-[1.5%]">
+            <div className="g-screen h-full rounded-[2%] bg-[radial-gradient(80%_80%_at_50%_40%,#2a2f6e,#0a0b16)]" />
+          </div>
+          {ds3 && <span className={cn('absolute left-[8%] top-[14%] h-[20%] rounded-full shadow-[inset_0_-2px_3px_rgba(0,0,0,.5)]', key)} style={{ aspectRatio: '1' }} />}
+          <span className={cn('absolute left-[9%] h-[18%]', ds3 ? 'top-[48%]' : 'top-[22%]', key, DPAD)} style={{ aspectRatio: '1' }} />
+          {[[83, 18], [89, 28], [77, 28], [83, 38]].map(([x, y]) => <span key={x * 100 + y} className={cn('absolute h-[9%] rounded-full', key)} style={{ left: x + '%', top: y + '%', aspectRatio: '1' }} />)}
+          <span className="absolute bottom-[12%] right-[12%] h-[3.5%] rounded-full bg-[#4bd3ff] shadow-[0_0_6px_#4bd3ff]" style={{ aspectRatio: '1' }} />
+        </div>
+      </div>
+    );
+  }
+  // PSP and PS Vita: one wide black body, screen in the middle
+  const vita = p === 'PS Vita';
+  const stick = 'absolute top-[60%] h-[16%] rounded-full bg-[#2a2b31] shadow-[inset_0_-2px_3px_rgba(0,0,0,.6)]';
+  return (
+    <div className="relative mx-auto w-full rounded-[22%/50%] bg-[linear-gradient(180deg,#30323a,#0c0c10_60%,#1a1b20)] shadow-[0_8px_20px_rgba(0,0,0,.6),inset_0_1px_0_rgba(255,255,255,.2)]" style={{ aspectRatio: vita ? '2.4' : '2.3' }}>
+      <div className="absolute inset-y-[12%] left-1/2 w-[54%] -translate-x-1/2 overflow-hidden rounded-[2%] bg-black shadow-[0_0_0_2px_#050506]">{screen}</div>
+      {/* d-pad and stick(s) on the left, face buttons on the right */}
+      <span className={cn('absolute left-[7%] top-[22%] h-[26%] bg-[#191a1f]', DPAD)} style={{ aspectRatio: '1' }} />
+      <span className={cn(stick, 'left-[8.5%]')} style={{ aspectRatio: '1' }} />
+      {vita && <span className={cn(stick, 'right-[8.5%]')} style={{ aspectRatio: '1' }} />}
+      {([[84, 18, '#3ec7b1'], [89.5, 31, '#e0525f'], [78.5, 31, '#d9a3e0'], [84, 44, '#6b9cf0']] as const).map(([x, y, c]) => (
+        <span key={c} className="absolute h-[11%] rounded-full bg-[#15161a] shadow-[inset_0_0_0_1px_rgba(255,255,255,.1)]" style={{ left: x + '%', top: y + '%', aspectRatio: '1' }}>
+          <span className="absolute inset-[28%] rounded-full opacity-80" style={{ border: '1px solid ' + c }} />
+        </span>
+      ))}
+      {!vita && <span className="absolute bottom-[8%] left-1/2 h-[5%] w-[30%] -translate-x-1/2 rounded-full bg-[#16171b] shadow-[inset_0_1px_0_rgba(255,255,255,.08)]" />}
+      <span className="absolute left-[6%] top-[7%] h-[2%] w-[18%] rounded-full bg-white/15" />
+    </div>
+  );
+}
+
 export function GameStage({ item, className }: { item: Item; className?: string }) {
   const [on, setOn] = useState(false);
   useEffect(() => {
@@ -304,7 +373,9 @@ export function GameStage({ item, className }: { item: Item; className?: string 
   }, [item.id]);
   const c = consoleOf(item);
   const kind = kindOf(item);
-  const scene = c === 'switch' ? 'switch' : c === 'pc' ? 'pc' : 'disc';
+  const plat = item.platform || '';
+  // the scene follows the real platform (the room board groups every Nintendo with the Switch, this does not)
+  const scene = /Switch/.test(plat) ? 'switch' : c === 'pc' ? 'pc' : HANDHELDS.includes(plat) ? 'handheld' : plat === 'N64' ? 'cart' : 'disc';
 
   return (
     <div data-on={on || undefined}
@@ -320,14 +391,23 @@ export function GameStage({ item, className }: { item: Item; className?: string 
           </>
         )}
 
-        {scene === 'disc' && (
+        {(scene === 'disc' || scene === 'cart') && (
           <>
-            <div className="absolute bottom-[24%] left-[12%] w-[42%]"><DiscConsole kind={kind} /></div>
-            {/* the disc rises out of the slot: its lower part stays hidden inside the console */}
-            <div className="absolute left-[23%] w-[20%] overflow-hidden" style={{ bottom: 'calc(24% + 42% * 56 / 200 * 16 / 9 - 0.5%)', aspectRatio: '1' }}>
-              <div className="g-disc"><Disc item={item} /></div>
+            <div className="absolute bottom-[24%] left-[12%] w-[42%]">{ConsoleArt({ platform: plat }) || <DiscConsole kind={kind} />}</div>
+            {/* the disc (or the N64 cartridge) rises out of the slot: its lower part stays hidden inside the console */}
+            <div className="absolute left-[23%] w-[20%] overflow-hidden" style={{ bottom: `calc(24% + 42% * ${56 - (SLOT_Y[plat] ?? 0)} / 200 * 16 / 9 - 0.5%)`, aspectRatio: '1' }}>
+              {scene === 'cart'
+                ? <div className="g-cart deep absolute inset-x-0 bottom-0 mx-auto w-[40%]"><N64Cart item={item} /></div>
+                : <div className={cn('g-disc', plat === 'GameCube' && 'absolute inset-x-0 bottom-0 mx-auto w-[52%]')}><Disc item={item} /></div>}
             </div>
             <div className="g-case absolute bottom-[24%] right-[15%] w-[17%]"><div className="g-bob"><Cover item={item} /></div></div>
+          </>
+        )}
+
+        {scene === 'handheld' && (
+          <>
+            <div className={cn('absolute left-1/2 -translate-x-[78%]', HANDHELDS.slice(0, 2).includes(plat) ? 'bottom-[24%] w-[26%]' : 'bottom-[24%] w-[44%]')}><Handheld item={item} /></div>
+            <div className="g-case absolute bottom-[24%] right-[13%] w-[15%]"><div className="g-bob"><Cover item={item} /></div></div>
           </>
         )}
 
