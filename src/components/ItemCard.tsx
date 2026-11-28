@@ -1,16 +1,15 @@
-import { currentSeason, hoursOf, mediaProgress, newCount, releaseInfo, showsNew, statusLabel } from '../data/items';
+import { currentSeason, hoursOf, mediaProgress, newCount, releaseInfo, releaseWords, showsNew, statusLabel } from '../data/items';
 import { progress } from '../data/trophies';
 import type { Item } from '../data/types';
 import { href } from '../router';
 import { cn } from '../ui/kit';
 import { Cover } from './Cover';
 
-const fmtShort = (iso: string) => new Date(iso + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 
 /** One line under the cover: where you are, or the status. */
 export function itemLine(it: Item): string {
   const rel = releaseInfo(it);
-  if (rel) return rel.year ? `Out ${rel.year}` : rel.date ? `Out ${fmtShort(rel.date)}` : 'Coming soon';
+  if (rel) { const w = releaseWords(rel); return [w.short, w.inDays].filter(Boolean).join(' · '); } // the ribbon on the cover already says "coming"
   if (it.type === 'game') {
     const p = progress(it.trophies);
     const h = hoursOf(it);
@@ -28,6 +27,15 @@ export function itemLine(it: Item): string {
 export const STATUS_DOT: Record<Item['status'], string> = {
   active: 'bg-status-active', done: 'bg-status-done', paused: 'bg-status-paused', planned: 'bg-status-planned', dropped: 'bg-status-dropped',
 };
+
+/** "Coming" across the top-right corner of a cover that is not out yet. */
+export function ComingRibbon() {
+  return (
+    <span aria-hidden="true" className="pointer-events-none absolute right-0 top-0 z-10 h-[46%] w-[46%] overflow-hidden">
+      <span className="absolute right-[-34%] top-[22%] block w-[140%] rotate-45 bg-amber py-[3px] text-center font-display text-[10px] font-bold uppercase tracking-[0.14em] text-[#1a1206] shadow-[0_2px_6px_rgba(0,0,0,.45)]">Coming</span>
+    </span>
+  );
+}
 
 /** Status at a glance, on the cover's top-left corner. */
 export function StatusBadge({ item }: { item: Item }) {
@@ -49,6 +57,7 @@ export function ItemCard({ item, light }: { item: Item; light: string }) {
       <div className="relative transition-transform duration-200 ease-[var(--ease-out-quint)] group-hover:-translate-y-1">
         <Cover item={item} />
         <StatusBadge item={item} />
+        {releaseInfo(item) && <ComingRibbon />}
         {n > 0 && (
           <span className="absolute -right-1.5 -top-1.5 z-10 rounded-full bg-amber px-2 py-0.5 text-[11px] font-bold tabular-nums text-[#1a1206]">
             +{n > 99 ? '99' : n}

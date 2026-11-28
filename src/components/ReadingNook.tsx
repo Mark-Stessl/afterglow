@@ -7,7 +7,7 @@
  */
 import { useEffect, useState } from 'react';
 import { STATUS } from '../data/constants';
-import { currentSeason, hoursOf, mangaBehind, mediaProgress, newCount, seasonsOf, showsNew, statusLabel } from '../data/items';
+import { currentSeason, hoursOf, mangaBehind, mediaProgress, newCount, releaseInfo, releaseWords, seasonsOf, showsNew, statusLabel } from '../data/items';
 import { progress } from '../data/trophies';
 import { consoleStyle } from './Cover';
 import type { Item } from '../data/types';
@@ -51,6 +51,12 @@ function gameBand(p = ''): { bg: string; fg: string; text: string } {
 
 /** The band at the top of a spine (games: console, movies: Blu-ray) and the label at its foot, per type. */
 function spineParts(item: Item): { top?: { bg: string; fg: string; text: string }; foot: [string, string]; foot2?: string } {
+  const rel = releaseInfo(item);
+  if (rel && item.type !== 'manga') {
+    const w = releaseWords(rel);
+    const top = item.type === 'game' ? gameBand(item.platform) : item.type === 'movie' ? { bg: '#0a4fb4', fg: '#fff', text: 'BD' } : undefined;
+    return { top, foot: ['soon', rel.date ? w.short.replace(/ \d{4}$/, '') : w.short], foot2: 'soon' };
+  }
   switch (item.type) {
     case 'manga': return { foot: ['ch', String(Math.floor(item.chaptersRead || 0) || '–')] };
     case 'game': {
@@ -99,7 +105,7 @@ function Spine({ item }: { item: Item }) {
         {share != null && share > 0 && (
           <span aria-hidden="true" className="ribbon absolute right-[12%] top-0 w-[4px]" style={{ height: `${Math.max(8, share * 100)}%`, background: RIBBON }} />
         )}
-        <span className={cn('relative mb-[4%] mt-[6%] flex w-full flex-col items-center py-1', parts.foot2 === 'obi' ? 'bg-white text-[#111]' : item.type === 'manga' ? 'bg-[#f2ead8] text-[#2a1d14]' : 'bg-black/55 text-[#f2ead8]')}>
+        <span className={cn('relative mb-[4%] mt-[6%] flex w-full flex-col items-center py-1', parts.foot2 === 'soon' ? 'bg-amber text-[#1a1206]' : parts.foot2 === 'obi' ? 'bg-white text-[#111]' : item.type === 'manga' ? 'bg-[#f2ead8] text-[#2a1d14]' : 'bg-black/55 text-[#f2ead8]')}>
           {parts.foot[0] && <span className="text-[8px] uppercase leading-none tracking-wider opacity-70">{parts.foot[0]}</span>}
           <span className="font-display text-[12px] font-bold leading-tight tabular-nums">{parts.foot[1]}</span>
         </span>

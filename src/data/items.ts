@@ -206,6 +206,26 @@ export function releaseInfo(item: Item): { date?: string | null; year?: number }
   return null;
 }
 
+/**
+ * How to say when something comes out: the date (short and long), and how far away it is.
+ * { date: '2027-03-12' } → { short: '12 Mar 2027', long: 'Friday, 12 March 2027', inDays: 'in 23 days' }
+ */
+export function releaseWords(rel: { date?: string | null; year?: number }, now = new Date()) {
+  if (rel.date) {
+    const d = new Date(rel.date.slice(0, 10) + 'T00:00:00');
+    const today = new Date(now); today.setHours(0, 0, 0, 0);
+    const days = Math.round((d.getTime() - today.getTime()) / 86400000);
+    const inDays = days <= 0 ? 'today' : days === 1 ? 'tomorrow' : days < 45 ? `in ${days} days` : days < 400 ? `in ${Math.round(days / 30.4)} months` : `in ${(days / 365).toFixed(1).replace(/\.0$/, '')} years`;
+    return {
+      short: d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
+      long: d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+      inDays,
+    };
+  }
+  if (rel.year) return { short: String(rel.year), long: `sometime in ${rel.year}`, inDays: '' };
+  return { short: 'Date TBA', long: 'date not announced yet', inDays: '' };
+}
+
 export type CalendarEntry = Upcoming & { it: Item; t: number };
 
 /** Everything coming up from your own items, soonest first. */

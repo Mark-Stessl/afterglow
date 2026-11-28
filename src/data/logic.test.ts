@@ -106,3 +106,15 @@ describe('seasons and progress', () => {
     expect(parseHours('abc')).toBeUndefined();
   });
 });
+
+describe('release wording', () => {
+  it('says the date, the weekday and how far away it is', async () => {
+    const { releaseWords } = await import('./items');
+    const now = new Date('2026-11-28T12:00:00');
+    expect(releaseWords({ date: '2026-12-21' }, now)).toEqual({ short: '21 Dec 2026', long: 'Monday, 21 December 2026', inDays: 'in 23 days' });
+    expect(releaseWords({ date: '2026-11-29' }, now).inDays).toBe('tomorrow');
+    expect(releaseWords({ date: '2027-05-28' }, now).inDays).toBe('in 6 months');
+    expect(releaseWords({ year: 2027 }, now)).toEqual({ short: '2027', long: 'sometime in 2027', inDays: '' });
+    expect(releaseWords({}, now).short).toBe('Date TBA');
+  });
+});
