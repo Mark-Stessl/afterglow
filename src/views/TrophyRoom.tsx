@@ -15,6 +15,7 @@ import type { Room } from '../rooms';
 import { href } from '../router';
 import { Num, PillTrack, btn, cn } from '../ui/kit';
 import { TrophyCup } from './Trophies';
+import { MonthCalendar } from './MonthCalendar';
 
 type Tab = 'trophies' | 'stats' | 'calendar';
 const TABS: [Tab, string][] = [['trophies', 'Display case'], ['stats', 'Scoreboard'], ['calendar', 'Departures']];
@@ -233,8 +234,10 @@ function Score() {
 
 const timeOf = (e: CalendarEntry) => new Date(e.t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
-function Departures() {
+function Departures({ light }: { light: string }) {
   const entries = upcomingEntries();
+  const [view, setView] = useState<'month' | 'board'>(() => (localStorage.getItem('afterglow.calView') === 'board' ? 'board' : 'month'));
+  const pick = (v: 'month' | 'board') => { setView(v); localStorage.setItem('afterglow.calView', v); };
   const fresh = newItems();
   const days = new Map<string, CalendarEntry[]>();
   entries.slice(0, 60).forEach(e => {
@@ -257,6 +260,13 @@ function Departures() {
           </ul>
         </Panel>
       )}
+      <PillTrack label="Calendar view" color={light} active={view} className="justify-self-start">
+        {([['month', 'Month'], ['board', 'Board']] as const).map(([v, l]) => (
+          <button key={v} type="button" data-pill={v} aria-pressed={view === v} onClick={() => pick(v)}
+            className={cn('min-h-9 cursor-pointer rounded-lg px-3 text-sm font-semibold transition-colors duration-200', view === v ? 'text-ink' : 'text-muted hover:text-text')}>{l}</button>
+        ))}
+      </PillTrack>
+      {view === 'month' ? <MonthCalendar entries={entries} /> : (
       <section className="overflow-hidden rounded-xl border border-[#2a2a2a] bg-[#0d0d10]">
         <div className="flex items-center justify-between border-b border-[#2a2a2a] px-5 py-3">
           <h2 className="m-0"><span className="sr-only">Departures</span><Flap text="Departures" width={10} className="text-[13px]" /></h2>
@@ -290,6 +300,7 @@ function Departures() {
           <p className="m-0 px-5 py-10 text-center text-sm text-muted">Nothing scheduled. Release dates of your movies and games, and new episodes of running shows, land here.</p>
         )}
       </section>
+      )}
     </div>
   );
 }
@@ -317,7 +328,7 @@ export function TrophyRoom({ room, tab = 'trophies' }: { room: Room; tab?: strin
           </a>
         ))}
       </PillTrack>
-      <div className="mt-6">{active === 'trophies' ? <Display /> : active === 'stats' ? <Score /> : <Departures />}</div>
+      <div className="mt-6">{active === 'trophies' ? <Display /> : active === 'stats' ? <Score /> : <Departures light={room.light} />}</div>
     </section>
   );
 }

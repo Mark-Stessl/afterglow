@@ -261,13 +261,37 @@ function DiscConsole({ kind }: { kind: string }) {
   );
 }
 
-/** The console name printed on the disc's white band, like the real discs. */
-function discLabel(platform = '') {
-  if (/^PS/.test(platform)) return <span className="flex items-center gap-[0.3em]"><span className="flex h-[1.5em] items-center"><PsMark /></span>{platform === 'PS1' ? 'PlayStation' : platform}</span>;
-  if (/Xbox/.test(platform)) return <span style={{ color: '#107c10' }}>{platform === 'Xbox Series' ? 'XBOX SERIES X' : platform.toUpperCase()}</span>;
-  if (platform === 'Steam') return <span>PC DVD-ROM</span>;
-  return <span>{platform || 'GAME'}</span>;
+/**
+ * The band each console prints across the bottom of its discs, after the real ones: PS3 black with the
+ * PS logo and the wide "PS3", PS4 blue, PS5 white, PS2 and PS1 black, Xbox green / white / black, the
+ * Wiis white, the GameCube's mini disc white with a purple name.
+ */
+interface Band { bg: string; ink: string; name: string; sub?: string; ps?: boolean; wide?: boolean; arc?: boolean; mark?: string }
+function bandOf(platform = ''): Band {
+  switch (platform) {
+    case 'PS5': return { bg: '#f5f5f3', ink: '#111', name: 'PS5', ps: true, wide: true };
+    case 'PS4': return { bg: '#0b3a9e', ink: '#fff', name: 'PS4', ps: true, wide: true };
+    case 'PS3': return { bg: '#141416', ink: '#fff', name: 'PS3', sub: 'PlayStation 3', ps: true, wide: true, arc: true };
+    case 'PS2': return { bg: '#101014', ink: '#fff', name: 'PlayStation 2', ps: true };
+    case 'PS1': return { bg: '#101014', ink: '#fff', name: 'PlayStation', ps: true };
+    case 'Xbox Series': return { bg: '#0e0e10', ink: '#fff', name: 'XBOX SERIES X', mark: '#107c10' };
+    case 'Xbox One': return { bg: '#107c10', ink: '#fff', name: 'XBOX ONE', mark: '#fff' };
+    case 'Xbox 360': return { bg: '#f2f3f1', ink: '#5b5f5a', name: 'XBOX 360', mark: '#5cb82a' };
+    case 'Xbox': return { bg: '#0e0e10', ink: '#7bd23a', name: 'XBOX', mark: '#7bd23a' };
+    case 'Wii': return { bg: '#f7f8fa', ink: '#8b9096', name: 'Wii' };
+    case 'Wii U': return { bg: '#f7f8fa', ink: '#009ac7', name: 'Wii U' };
+    case 'GameCube': return { bg: '#f4f4f6', ink: '#5a3fb8', name: 'NINTENDO GAMECUBE' };
+    case 'Steam': return { bg: '#e9eaec', ink: '#222', name: 'PC DVD-ROM' };
+    default: return { bg: '#f4f4f2', ink: '#111', name: platform || 'GAME' };
+  }
 }
+/** The round Xbox sphere with its X, in the band's colour. */
+const XboxBall = ({ c, x = '#fff' }: { c: string; x?: string }) => (
+  <svg viewBox="0 0 20 20" className="h-[1.2em] w-auto shrink-0" aria-hidden="true">
+    <circle cx="10" cy="10" r="9" fill={c} />
+    <path d="M5 4.5c2.6 1 4 3 5 4.6 1-1.6 2.4-3.6 5-4.6-1.8 2.2-3.6 4.6-4 6.3 1.4 1.4 3 3.4 3.6 5.2-1.6-1.6-3.4-3-4.6-3.6-1.2.6-3 2-4.6 3.6.6-1.8 2.2-3.8 3.6-5.2-.4-1.7-2.2-4.1-4-6.3Z" fill={x} opacity=".9" />
+  </svg>
+);
 
 /**
  * A game disc like the real ones: the artwork printed over almost the whole face, a white band across the
@@ -275,16 +299,23 @@ function discLabel(platform = '') {
  * catching a little rainbow, and a gloss sweep.
  */
 function Disc({ item }: { item: Item }) {
+  const b = bandOf(item.platform);
   return (
     <div className="relative aspect-square w-full overflow-hidden rounded-full bg-[conic-gradient(from_30deg,#cfd3dc,#eef0f4,#b9c0cc,#e7d9f2,#cfe4f0,#cfd3dc)] shadow-[0_4px_14px_rgba(0,0,0,.5)] [container-type:inline-size]">
       {/* printed label: art to just inside the rim, the white band below */}
       <div className="absolute inset-[1.8%] overflow-hidden rounded-full bg-black">
         <Art item={item} bare className="scale-[1.08]" />
-        <div className="absolute inset-x-0 bottom-0 flex h-[23%] flex-col items-center bg-[#f4f4f2] pt-[3%] font-display text-[9cqw] font-bold leading-none text-[#111] shadow-[0_-1px_0_rgba(0,0,0,.25)]">
-          {discLabel(item.platform)}
+        <div className={cn('absolute inset-x-0 bottom-0 flex flex-col items-center font-display font-bold leading-none shadow-[0_-1px_0_rgba(0,0,0,.25)]', b.arc ? 'h-[27%] pt-[5%]' : 'h-[23%] pt-[3%]')}
+          style={{ background: b.bg, color: b.ink, borderRadius: b.arc ? '50% 50% 0 0 / 22% 22% 0 0' : undefined }}>
+          <span className={cn('flex items-center gap-[0.35em]', b.name.length > 9 ? 'text-[6cqw]' : 'text-[9cqw]')}>
+            {b.ps && <span className="flex h-[1.5em] items-center"><PsMark /></span>}
+            {b.mark && <XboxBall c={b.mark} x={b.mark === '#fff' ? b.bg : '#fff'} />}
+            <span className={cn(b.wide && 'scale-x-[1.25] tracking-[0.12em] [font-weight:500]')}>{b.name}</span>
+          </span>
+          {b.sub && <span className="mt-[2%] text-[3.4cqw] font-medium opacity-90">{b.sub}</span>}
           {/* the fine print real discs carry under the logo */}
-          <span aria-hidden="true" className="mt-[3%] block h-[0.9cqw] w-[48%] rounded-full bg-[#b9b9b6]" />
-          <span aria-hidden="true" className="mt-[1.5%] block h-[0.9cqw] w-[36%] rounded-full bg-[#c9c9c6]" />
+          <span aria-hidden="true" className="mt-[3%] block h-[0.9cqw] w-[48%] rounded-full opacity-35" style={{ background: b.ink }} />
+          <span aria-hidden="true" className="mt-[1.5%] block h-[0.9cqw] w-[36%] rounded-full opacity-25" style={{ background: b.ink }} />
         </div>
       </div>
       {/* clear hub: you see the stage through it, with moulded rings and the silver stacking ring */}
@@ -415,8 +446,16 @@ export function GameStage({ item, className }: { item: Item; className?: string 
           <>
             {/* cartridge pops out of the slot on top */}
             <div className="absolute left-[33%] w-[8%] overflow-hidden" style={{ bottom: 'calc(24% + 46% / 2.2 * 16 / 9 - 0.5%)', aspectRatio: '0.72' }}>
-              <div className="g-cart relative h-full w-full overflow-hidden rounded-t-[4px] bg-[#e9e9ef] p-[8%] [container-type:inline-size]">
-                <div className="relative h-[78%] overflow-hidden rounded-[2px]"><Art item={item} /></div>
+              {/* a Switch game card: small plastic shell (Switch 2: red), the label with the console's strip on top */}
+              <div className={cn('g-cart relative h-full w-full overflow-hidden rounded-t-[10%_7%] p-[7%] pb-0 shadow-[inset_0_1px_0_rgba(255,255,255,.3)] [container-type:inline-size]',
+                plat === 'Switch 2' ? 'bg-[linear-gradient(180deg,#e8322f,#b51a1a)]' : 'bg-[linear-gradient(180deg,#45464d,#26272c)]')}>
+                <div className="relative flex h-[84%] flex-col overflow-hidden rounded-[4%] bg-white">
+                  <div className="flex h-[16%] shrink-0 items-center justify-center gap-[6%] bg-[#e60012] font-display text-[11cqw] font-bold leading-none text-white">
+                    <span aria-hidden="true" className="h-[62%] rounded-[30%] border-[1.5px] border-white" style={{ aspectRatio: '0.8' }} />
+                    {plat === 'Switch 2' && <span>2</span>}
+                  </div>
+                  <div className="relative flex-1"><Art item={item} /></div>
+                </div>
               </div>
             </div>
             <div className="absolute bottom-[24%] left-[27%] flex w-[46%] [container-type:inline-size]" style={{ aspectRatio: '2.2' }}>
