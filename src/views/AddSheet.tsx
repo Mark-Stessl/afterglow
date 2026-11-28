@@ -23,6 +23,7 @@ export function AddSheet({ open, type, onClose }: { open: boolean; type: ItemTyp
   const [hits, setHits] = useState<Lookup.Hit[]>([]);
   const [state, setState] = useState<'idle' | 'searching' | 'error' | 'nokey' | 'loading'>('idle');
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [allPlatforms, setAllPlatforms] = useState(false);
   const seq = useRef(0);
 
   useEffect(() => { if (!open) { setQ(''); setHits([]); setDraft(null); setState('idle'); } }, [open]);
@@ -63,6 +64,7 @@ export function AddSheet({ open, type, onClose }: { open: boolean; type: ItemTyp
     }
     if (!d.cover) d.cover = hit.cover;
     if (!d.year) d.year = hit.year;
+    setAllPlatforms(false);
     setDraft(d);
     setState('idle');
   }
@@ -139,7 +141,20 @@ export function AddSheet({ open, type, onClose }: { open: boolean; type: ItemTyp
             </div>
           </div>
 
-          {type === 'game' && (
+          {type === 'game' && (draft.platforms?.length && !allPlatforms ? (
+            // only the platforms the game really came out on (from its Wikidata entry)
+            <div>
+              <span className="text-xs text-muted">Platform</span>
+              <div className="mt-1 flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Platform">
+                {draft.platforms.map(p => (
+                  <Chip key={p} on={draft.platform === p} onClick={() => setDraft({ ...draft, platform: p })}>{p}</Chip>
+                ))}
+                <button type="button" className="min-h-9 cursor-pointer px-1 text-[13px] text-muted underline-offset-2 hover:text-text hover:underline" onClick={() => setAllPlatforms(true)}>
+                  Other platform
+                </button>
+              </div>
+            </div>
+          ) : (
             <label className="block">
               <span className="text-xs text-muted">Platform</span>
               <select value={draft.platform} onChange={e => setDraft({ ...draft, platform: e.target.value })} className={cn(input, 'mt-1 cursor-pointer')}>
@@ -150,7 +165,7 @@ export function AddSheet({ open, type, onClose }: { open: boolean; type: ItemTyp
                 ))}
               </select>
             </label>
-          )}
+          ))}
 
           <div>
             <span className="text-xs text-muted">Status</span>

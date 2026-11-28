@@ -41,6 +41,29 @@ function setList(item: Item, list: Trophy[], source: string) {
   store.update(item.id, { trophies: list, trophySource: source });
 }
 
+/** Remove one trophy (platinum follows the rest), with Undo in the toast. */
+function deleteTrophy(gameId: string, trophyId: string) {
+  const g = store.get(gameId);
+  if (!g?.trophies) return;
+  const before = g.trophies.map(x => ({ ...x }));
+  const gone = before.find(x => x.id === trophyId);
+  const list = before.filter(x => x.id !== trophyId).map(x => ({ ...x }));
+  const plat = syncPlatinum(list);
+  store.update(g.id, { trophies: list });
+  toast(`${gone?.name || 'Trophy'} deleted`, plat === 'earned' ? 'Platinum earned with the rest' : undefined, { label: 'Undo', run: () => store.update(g.id, { trophies: before }) });
+}
+
+/** Remove the whole list after asking, with Undo in the toast. */
+async function deleteAllTrophies(item: Item) {
+  const before = (item.trophies || []).map(x => ({ ...x }));
+  if (!before.length) return;
+  const what = before.length === 1 ? `the trophy of ${item.title}` : `all ${before.length} trophies of ${item.title}`;
+  if (!(await ask(`Delete ${what}?`, { ok: before.length === 1 ? 'Delete' : 'Delete all', danger: true }))) return;
+  const source = item.trophySource;
+  store.update(item.id, { trophies: [], trophySource: undefined });
+  toast('Trophies deleted', item.title, { label: 'Undo', run: () => store.update(item.id, { trophies: before, trophySource: source }) });
+}
+
 const SOURCE: Record<string, string> = { generated: 'Made from a genre template', ai: 'Made by AI for this game', imported: 'Pasted list', custom: 'Own list', psn: 'From PlayStation', steam: 'From Steam · tier from rarity' };
 
 export function TrophySection({ item }: { item: Item }) {
@@ -82,6 +105,7 @@ export function TrophySection({ item }: { item: Item }) {
           {Steam.connected() && (item.steamAppId || item.platform === 'Steam') && <BusyButton className={cn(btn.secondary, btn.small)} busy="Loading…" onClick={fromSteam}>From Steam</BusyButton>}
           <button type="button" className={cn(btn.secondary, btn.small)} onClick={() => setSheet('paste')}>Paste a list</button>
           <button type="button" className={cn(btn.secondary, btn.small)} onClick={() => setSheet('generate')}>Make a list</button>
+          {list.length > 0 && <button type="button" className={cn(btn.danger, btn.small)} onClick={() => deleteAllTrophies(store.get(item.id)!)}>Delete all</button>}
         </div>
       </div>
 
@@ -122,6 +146,10 @@ export function TrophySection({ item }: { item: Item }) {
                   {t.done && t.doneAt && <div className="text-[12px] text-muted/80">Earned {fmtDate(t.doneAt)}</div>}
                 </div>
                 {t.rarity != null && <span className="shrink-0 pt-1 text-[12px] tabular-nums text-muted">{t.rarity}%</span>}
+                <button type="button" aria-label={`Delete ${t.name}`} title="Delete trophy" onClick={() => deleteTrophy(item.id, t.id)}
+                  className="-mr-1 grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-full text-muted/70 transition-colors hover:bg-raised hover:text-[#ff8a8d]">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                </button>
               </li>
             ))}
             {!shown.length && <li className="py-6 text-center text-sm text-muted">Nothing in this view.</li>}
@@ -149,7 +177,7 @@ function PasteSheet({ item, open, onClose }: { item: Item; open: boolean; onClos
       <p className="m-0 mt-2 text-[13px] text-muted">{parsed.length ? `${parsed.length} trophies found, ${parsed.filter(t => t.done).length} already earned` : 'Nothing found yet'}</p>
       <button type="button" className={cn(btn.primary, 'mt-4 w-full')} disabled={!parsed.length}
         onClick={async () => {
-          if ((item.trophies || []).length && !(await ask(`Replace the ${item.trophies!.length} trophies of ${item.title}?`, { ok: 'Replace', danger: true }))) return;
+          if ((item.trophies || []).length && !(await ask(`Replace the ${item.trophies!.length === 1 ? 'trophy' : `${item.trophies!.length} trophies`} of ${item.title}?`, { ok: 'Replace', danger: true }))) return;
           setList(item, parsed.map(t => ({ ...t, doneAt: t.done ? new Date().toISOString() : null })), 'imported');
           toast(`${parsed.length} trophies added`, item.title); setText(''); onClose();
         }}>
@@ -179,7 +207,7 @@ function GenerateSheet({ item, open, onClose }: { item: Item; open: boolean; onC
       </div>
       <button type="button" className={cn(btn.primary, 'mt-5 w-full')}
         onClick={async () => {
-          if ((item.trophies || []).length && !(await ask(`Replace the ${item.trophies!.length} trophies of ${item.title}?`, { ok: 'Replace', danger: true }))) return;
+          if ((item.trophies || []).length && !(await ask(`Replace the ${item.trophies!.length === 1 ? 'trophy' : `${item.trophies!.length} trophies`} of ${item.title}?`, { ok: 'Replace', danger: true }))) return;
           const list = generate(item.title, genre, size);
           setList(item, list, 'generated');
           store.update(item.id, { genre });
