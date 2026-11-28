@@ -81,7 +81,7 @@ function Art({ item, className }: { item: Item; className?: string }) {
 }
 
 /** A small "PS" monogram in our own drawing (not the trademark logo), to sit next to the console name. */
-const PsMark = () => (
+export const PsMark = () => (
   <svg viewBox="0 0 20 16" className="h-[46%] w-auto shrink-0" aria-hidden="true">
     <path d="M2 14V2h5.5a3.5 3.5 0 0 1 0 7H5v5Z M5 4.6v1.9h2.3a.95.95 0 0 0 0-1.9Z" fill="currentColor" fillRule="evenodd" />
     <path d="M10.5 12.6c1.2.9 2.8 1.4 4.4 1.4 2.2 0 3.6-1 3.6-2.6 0-1.4-1-2.1-3-2.6l-1-.3c-.8-.2-1.1-.4-1.1-.8s.4-.7 1.1-.7c.9 0 1.8.3 2.6.9l1.2-1.9a6.3 6.3 0 0 0-3.8-1.2c-2.1 0-3.5 1.1-3.5 2.7 0 1.4 1 2.1 2.9 2.6l1 .3c.9.2 1.2.4 1.2.8s-.4.7-1.2.7c-1.1 0-2.2-.4-3.1-1.1Z" fill="currentColor" />

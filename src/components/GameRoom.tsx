@@ -12,7 +12,7 @@ import { familyOf } from '../data/constants';
 import type { Item } from '../data/types';
 import { href } from '../router';
 import { cn, useRandomPick } from '../ui/kit';
-import { Cover, kindOf } from './Cover';
+import { Cover, PsMark, kindOf } from './Cover';
 
 export type ConsoleKey = 'all' | 'ps5' | 'ps4' | 'switch' | 'pc' | 'xbox' | 'other';
 /** The board shows the main consoles only: older PlayStation games stand with the PS5, every Switch game with the Switch 2. Other platforms are under All. */
@@ -260,13 +260,38 @@ function DiscConsole({ kind }: { kind: string }) {
   );
 }
 
+/** The console name printed on the disc's white band, like the real discs. */
+function discLabel(platform = '') {
+  if (/^PS/.test(platform)) return <span className="flex items-center gap-[0.3em]"><span className="flex h-[1.5em] items-center"><PsMark /></span>{platform === 'PS1' ? 'PlayStation' : platform}</span>;
+  if (/Xbox/.test(platform)) return <span style={{ color: '#107c10' }}>{platform === 'Xbox Series' ? 'XBOX SERIES X' : platform.toUpperCase()}</span>;
+  if (platform === 'Steam') return <span>PC DVD-ROM</span>;
+  return <span>{platform || 'GAME'}</span>;
+}
+
+/**
+ * A game disc like the real ones: the artwork printed over almost the whole face, a white band across the
+ * bottom with the console's name, a clear plastic hub with a silver ring around the hole, a thin silver rim
+ * catching a little rainbow, and a gloss sweep.
+ */
 function Disc({ item }: { item: Item }) {
   return (
-    <div className="relative aspect-square w-full overflow-hidden rounded-full bg-[conic-gradient(from_20deg,#d9dde8,#a9c2ff,#f2c4ff,#c9f2e8,#f5e7b0,#d9dde8)] shadow-[0_4px_14px_rgba(0,0,0,.5)] [container-type:inline-size]">
-      <div className="absolute inset-[16%] overflow-hidden rounded-full"><Art item={item} bare /></div>
-      <div className="absolute inset-[42%] rounded-full bg-[#c8ccd6] shadow-[0_0_0_2px_#9aa0ad]" />
-      <div className="absolute inset-[46%] rounded-full bg-[#1a1830]" />
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-full bg-[linear-gradient(130deg,transparent_35%,rgba(255,255,255,.35)_48%,transparent_60%)]" />
+    <div className="relative aspect-square w-full overflow-hidden rounded-full bg-[conic-gradient(from_30deg,#cfd3dc,#eef0f4,#b9c0cc,#e7d9f2,#cfe4f0,#cfd3dc)] shadow-[0_4px_14px_rgba(0,0,0,.5)] [container-type:inline-size]">
+      {/* printed label: art to just inside the rim, the white band below */}
+      <div className="absolute inset-[1.8%] overflow-hidden rounded-full bg-black">
+        <Art item={item} bare className="scale-[1.08]" />
+        <div className="absolute inset-x-0 bottom-0 flex h-[23%] flex-col items-center bg-[#f4f4f2] pt-[3%] font-display text-[9cqw] font-bold leading-none text-[#111] shadow-[0_-1px_0_rgba(0,0,0,.25)]">
+          {discLabel(item.platform)}
+          {/* the fine print real discs carry under the logo */}
+          <span aria-hidden="true" className="mt-[3%] block h-[0.9cqw] w-[48%] rounded-full bg-[#b9b9b6]" />
+          <span aria-hidden="true" className="mt-[1.5%] block h-[0.9cqw] w-[36%] rounded-full bg-[#c9c9c6]" />
+        </div>
+      </div>
+      {/* clear hub: you see the stage through it, with moulded rings and the silver stacking ring */}
+      <div className="absolute inset-[34%] rounded-full bg-[radial-gradient(circle,rgba(16,16,34,.9)_0_30%,rgba(236,238,244,.85)_31%_36%,rgba(200,206,218,.45)_37%_60%,rgba(244,246,250,.9)_61%_64%,rgba(214,218,228,.5)_65%_97%,rgba(255,255,255,.8)_98%_100%)] shadow-[0_0_0_1px_rgba(0,0,0,.25)] backdrop-blur-[1px]" />
+      {/* the hole */}
+      <div className="absolute inset-[45%] rounded-full bg-[#0b0b18] shadow-[inset_0_1px_2px_rgba(0,0,0,.8),0_0_0_1px_rgba(255,255,255,.25)]" />
+      {/* gloss sweep across the face */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-full bg-[linear-gradient(125deg,transparent_30%,rgba(255,255,255,.28)_44%,transparent_56%)]" />
     </div>
   );
 }
