@@ -181,3 +181,34 @@
   .cine-pan, .cine-grain, .cine-flicker { animation: none !important; opacity: 1; }
   .cine-pan { transform: translate3d(0, -20%, 0); }
 }
+
+/* ---------- Flat display case for phones (src/components/FlatCase.tsx), after Nightshelf's vitrine ---------- */
+.fcase { background: radial-gradient(90% 50% at 50% 0%, rgba(94, 234, 212, .12), transparent 70%), linear-gradient(180deg, #221a14, #0d0a08 85%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06), inset 0 0 80px rgba(0,0,0,.5); }
+.fcase-items { --vh: 124px; --vg: 24px; grid-template-columns: repeat(auto-fit, 96px); row-gap: var(--vg); transition: max-height .6s cubic-bezier(0.23, 1, 0.32, 1);
+  /* glass shelves: a lit edge under each row of cups */
+  background: repeating-linear-gradient(180deg, transparent 0 var(--vh), rgba(191, 245, 236, .4) var(--vh) calc(var(--vh) + 1px), rgba(94, 234, 212, .16) calc(var(--vh) + 1px) calc(var(--vh) + 6px), rgba(94, 234, 212, .06) calc(var(--vh) + 6px) calc(var(--vh) + 16px), transparent calc(var(--vh) + 16px) calc(var(--vh) + var(--vg))); }
+.fcase-clamped { max-height: var(--clamp); overflow: hidden; -webkit-mask: linear-gradient(180deg, #000 70%, transparent); mask: linear-gradient(180deg, #000 70%, transparent); }
+.fcase-cup { height: var(--vh); animation: fc-in .6s cubic-bezier(0.23, 1, 0.32, 1) both; animation-delay: calc(var(--i) * 35ms); }
+@keyframes fc-in { from { opacity: 0; transform: translateY(14px) scale(.9); } }
+.fcase-trophy { width: 70px; height: 88px; transition: transform .6s cubic-bezier(0.23, 1, 0.32, 1), filter .4s ease; filter: drop-shadow(0 6px 8px rgba(0,0,0,.55)); }
+.fcase-medal { bottom: 3px; width: 46px; height: 28px; box-shadow: 0 0 0 1.5px #bfe9e1, 0 0 10px rgba(94,234,212,.4); }
+.fcase-spot { position: absolute; left: 50%; top: -30px; width: 90px; height: calc(var(--vh) + 30px); transform: translateX(-50%); pointer-events: none; opacity: 0;
+  background: radial-gradient(40% 70% at 50% 100%, rgba(94, 234, 212, .26), transparent 70%), linear-gradient(180deg, rgba(191, 245, 236, .2), transparent 70%);
+  clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%); transition: opacity .35s ease; }
+.fcase-cup.lit .fcase-trophy, .fcase-cup:focus-visible .fcase-trophy { transform: translateY(-6px) rotateY(360deg); filter: drop-shadow(0 10px 14px rgba(0,0,0,.6)) drop-shadow(0 0 12px rgba(94,234,212,.5)); }
+.fcase-cup.lit .fcase-spot, .fcase-cup:focus-visible .fcase-spot { opacity: 1; }
+@media (hover: hover) {
+  .fcase-cup:hover .fcase-trophy { transform: translateY(-6px) rotateY(360deg); filter: drop-shadow(0 10px 14px rgba(0,0,0,.6)) drop-shadow(0 0 12px rgba(94,234,212,.5)); }
+  .fcase-cup:hover .fcase-spot { opacity: 1; }
+}
+.fcase-cup.fresh .fcase-trophy::after { content: '✦'; position: absolute; right: -4px; top: -6px; color: #bff5ec; font-size: 13px; text-shadow: 0 0 8px #5eead4; animation: fc-twinkle 1.8s ease-in-out infinite; }
+@keyframes fc-twinkle { 0%, 100% { opacity: .15; transform: scale(.6); } 50% { opacity: 1; transform: scale(1.1); } }
+.fcase-say { animation: fc-say .25s ease-out; }
+@keyframes fc-say { from { opacity: 0; transform: translateY(4px); } }
+@media (min-width: 821px) {
+  .fcase-items { --vh: 150px; --vg: 28px; grid-template-columns: repeat(auto-fit, 120px); }
+  .fcase-trophy { width: 84px; height: 105px; }
+  .fcase-medal { width: 56px; height: 33px; bottom: 4px; }
+}
+@media (prefers-reduced-motion: reduce) { .fcase-cup, .fcase-cup.fresh .fcase-trophy::after { animation: none; } .fcase-trophy { transition: none; } }

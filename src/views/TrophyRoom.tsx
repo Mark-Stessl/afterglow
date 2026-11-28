@@ -16,6 +16,7 @@ import { href } from '../router';
 import { Num, PillTrack, btn, cn } from '../ui/kit';
 import { TrophyCup } from './Trophies';
 import { MonthCalendar } from './MonthCalendar';
+import { FlatCase, type FlatCup } from '../components/FlatCase';
 
 type Tab = 'trophies' | 'stats' | 'calendar';
 const TABS: [Tab, string][] = [['trophies', 'Display case'], ['stats', 'Scoreboard'], ['calendar', 'Departures']];
@@ -25,11 +26,29 @@ const Vitrine = lazy(() => import('../three/Vitrine'));
 const zoomCase = async (k: number) => { const m = await import('../three/Vitrine'); m.vitrineZoom.dispatchEvent(new CustomEvent('zoom', { detail: k })); };
 
 /** The glass case in 3D. Nothing shows when the device cannot do 3D: the panels below carry everything. */
-function CaseStage({ games }: { games: Item[] }) {
-  const [want] = useState(canDo3D);
+const CASE_KEY = 'afterglow.case';
+/** Phones get the flat case (no WebGL, easy on the battery) unless 3D was asked for; no WebGL: always flat. */
+const caseMode = (): 'flat' | '3d' => {
+  if (!canDo3D()) return 'flat';
+  const saved = localStorage.getItem(CASE_KEY);
+  if (saved === 'flat' || saved === '3d') return saved;
+  return matchMedia('(max-width: 767px)').matches ? 'flat' : '3d';
+};
+
+function CaseStage({ cups }: { cups: FlatCup[] }) {
+  const games = cups.map(c => c.item);
+  const [mode, setMode] = useState(caseMode);
   const [ready, setReady] = useState(false);
-  if (!want) return null;
+  const pick = (m: 'flat' | '3d') => { localStorage.setItem(CASE_KEY, m); setMode(m); };
+  const switcher = canDo3D() && (
+    <button type="button" onClick={() => pick(mode === 'flat' ? '3d' : 'flat')}
+      className="relative z-[5] mx-auto mt-3 block min-h-10 cursor-pointer rounded-full px-4 text-[13px] text-muted underline-offset-2 hover:text-text hover:underline">
+      {mode === 'flat' ? 'View in 3D' : 'Flat case (saves battery)'}
+    </button>
+  );
+  if (mode === 'flat') return <FlatCase cups={cups} footer={switcher} />;
   return (
+    <div>
     <section aria-label="Display case" className="relative overflow-hidden rounded-xl border border-line bg-[radial-gradient(70%_80%_at_50%_35%,#2a2018,#120d09_70%,#0a0806)]">
       <div aria-hidden="true" className="absolute inset-x-[20%] top-0 h-[2px] bg-[#bff5ec] opacity-70 shadow-[0_0_30px_8px_rgba(94,234,212,.25)]" />
       <div className={cn('h-[min(92vw,58vh,520px)] min-h-[280px] cursor-grab transition-opacity duration-700 active:cursor-grabbing', ready ? 'opacity-100' : 'opacity-0')}>
@@ -44,9 +63,11 @@ function CaseStage({ games }: { games: Item[] }) {
         </div>
       )}
       <p className="pointer-events-none absolute inset-x-0 bottom-3 m-0 px-4 text-center text-[13px] text-muted">
-        {games.length ? `${games.length} platinum · drag to look, pinch or scroll to zoom, click a cup for its trophies` : 'No platinum yet. The case is waiting.'}
+        {games.length ? `${games.length} platinum · drag to look, pinch or scroll to zoom, click a cup for its trophies` : 'No platinum here yet. The case is waiting.'}
       </p>
     </section>
+    {switcher}
+    </div>
   );
 }
 
@@ -119,7 +140,7 @@ function Display({ light }: { light: string }) {
         </PillTrack>
         <span className="text-sm text-muted">{plats.length ? `${plats.length} platinum` : year === 'all' ? 'No platinum yet' : `No platinum in ${year}${year === now ? " yet" : ""}`}</span>
       </div>
-      <CaseStage key={String(year)} games={plats.map(x => x.g)} />
+      <CaseStage key={String(year)} cups={plats.map(x => ({ item: x.g, at: x.p!.doneAt }))} />
       <Panel>
         <div className="flex flex-wrap items-center gap-6">
           <div>
