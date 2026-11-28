@@ -76,6 +76,12 @@ export interface Item {
   coverCustom?: boolean;
   coverTried?: boolean;
   coverV?: number;
+  /** A landscape picture for console screens (see data/wide.ts); wideCustom when chosen by hand. */
+  wide?: string;
+  wideV?: number;
+  wideCustom?: boolean;
+  /** The PlayStation trophy title banner (landscape on PS3, PS4 and Vita). */
+  psnIcon?: string;
   year?: number | null;
   released?: string | null;
   genre?: GenreKey;

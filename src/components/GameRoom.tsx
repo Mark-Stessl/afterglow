@@ -7,7 +7,8 @@
  *   lights up; on PC the monitor wakes and the big-box stands on the desk.
  * Consoles are drawn by us, no logos.
  */
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { queueWide } from '../data/wide';
 import { familyOf } from '../data/constants';
 import type { Item } from '../data/types';
 import { href } from '../router';
@@ -346,7 +347,7 @@ const DPAD = '[clip-path:polygon(33%_0,67%_0,67%_33%,100%_33%,100%_67%,67%_67%,6
  */
 function Handheld({ item }: { item: Item }) {
   const p = item.platform;
-  const screen = <div className="g-screen absolute inset-0"><Art item={item} /></div>;
+  const screen = <div className="g-screen absolute inset-0"><ScreenArt item={item} /></div>;
   if (p === '3DS' || p === 'DS') {
     const ds3 = p === '3DS';
     const shell = ds3 ? 'bg-[linear-gradient(180deg,#2b2d39,#16171e)]' : 'bg-[linear-gradient(180deg,#e9eaee,#c9cbd2)]';
@@ -396,12 +397,85 @@ function Handheld({ item }: { item: Item }) {
   );
 }
 
+/**
+ * What a console screen shows: the game's landscape picture when one was found (data/wide.ts), else the
+ * cover whole, centred over a blurred, darkened copy of itself, so nothing of a portrait cover is cut off.
+ */
+function ScreenArt({ item }: { item: Item }) {
+  const [failed, setFailed] = useState(false);
+  if (item.wide && !failed) {
+    return <img src={item.wide} alt="" draggable={false} onError={() => setFailed(true)} className="absolute inset-0 h-full w-full object-cover" />;
+  }
+  if (!item.cover) return <Art item={item} />;
+  return (
+    <div className="absolute inset-0 overflow-hidden bg-black">
+      <img src={item.cover} alt="" draggable={false} className="absolute inset-0 h-full w-full scale-125 object-cover opacity-60 blur-[6px]" />
+      <img src={item.cover} alt="" draggable={false} className="absolute inset-0 h-full w-full object-contain drop-shadow-[0_0_8px_rgba(0,0,0,.6)]" />
+    </div>
+  );
+}
+
+const stickCls = 'absolute rounded-full bg-[radial-gradient(circle_at_45%_35%,#4a4b52,#1c1d21_60%,#0c0c0e)] shadow-[0_0_0_1.5px_#0b0b0d,0_2px_3px_rgba(0,0,0,.6)]';
+const keyCls = 'absolute rounded-full bg-[radial-gradient(circle_at_40%_35%,#3a3b41,#17181b)] shadow-[0_0_0_1px_rgba(0,0,0,.5)]';
+
+/**
+ * One Joy-Con, after the real ones. Left: − button, stick, four arrow buttons, capture. Right: + button,
+ * A B X Y, stick below them, home. Switch: neon blue / neon red. Switch 2: dark with coloured rims.
+ */
+function JoyCon({ side, two }: { side: 'l' | 'r'; two: boolean }) {
+  const l = side === 'l';
+  const body = two ? 'bg-[linear-gradient(180deg,#2d2e33,#1a1b1f)]' : l ? 'bg-[linear-gradient(180deg,#22b8ec,#0f95c6)]' : 'bg-[linear-gradient(180deg,#ff5f67,#e63c46)]';
+  const rim = two ? (l ? '#1aa6e0' : '#ff4b55') : 'transparent';
+  const four = (cx: number, cy: number, labels?: string[]) => [[0, -1], [1, 0], [0, 1], [-1, 0]].map(([dx, dy], i) => (
+    <span key={i} className={cn(keyCls, 'grid place-items-center text-[2.1cqw] font-bold leading-none text-white/70')}
+      style={{ width: '24%', aspectRatio: '1', left: `${cx + dx * 22 - 12}%`, top: `calc(${cy}% + ${dy} * 11.5% - 5.2%)` }}>{labels?.[i]}</span>
+  ));
+  return (
+    <div className={cn('relative w-[13%] shadow-[inset_0_1px_0_rgba(255,255,255,.35),inset_0_-2px_3px_rgba(0,0,0,.25)]', body, l ? 'rounded-l-[45%_24%]' : 'rounded-r-[45%_24%]')}
+      style={{ boxShadow: two ? `inset ${l ? '-' : ''}2px 0 0 ${rim}` : undefined }}>
+      {/* − / + */}
+      <span className="absolute top-[7%] h-[1.6%] w-[16%] rounded-full bg-[#111]/80" style={{ [l ? 'right' : 'left']: '12%' } as CSSProperties} />
+      {!l && <span className="absolute top-[5.6%] h-[4.4%] w-[5.5%] rounded-full bg-[#111]/80" style={{ left: '17.2%' }} />}
+      {l ? (
+        <>
+          <span className={stickCls} style={{ width: '50%', aspectRatio: '1', left: '25%', top: '16%' }} />
+          {four(50, 54)}
+          <span className="absolute h-[5%] w-[16%] rounded-[2px] bg-[#16171a]" style={{ left: '50%', top: '80%' }} />
+        </>
+      ) : (
+        <>
+          {four(50, 27, ['X', 'A', 'B', 'Y'])}
+          <span className={stickCls} style={{ width: '50%', aspectRatio: '1', left: '25%', top: '52%' }} />
+          <span className="absolute h-[6%] rounded-full bg-[#1a1b1f] shadow-[0_0_0_1.5px_#8a8b90]" style={{ aspectRatio: '1', left: '28%', top: '80%' }} />
+        </>
+      )}
+    </div>
+  );
+}
+
+/** The Switch (or Switch 2) in handheld mode: Joy-Cons either side, the game on the screen. */
+function SwitchConsole({ item, two }: { item: Item; two: boolean }) {
+  return (
+    <div className="flex h-full w-full [container-type:inline-size]">
+      <JoyCon side="l" two={two} />
+      <div className="relative flex-1 bg-[linear-gradient(180deg,#1f2025,#131317)] px-[3%] py-[3.4%] shadow-[inset_0_1px_0_rgba(255,255,255,.12)]">
+        <div className="relative h-full overflow-hidden rounded-[3px] bg-[#050507] shadow-[0_0_0_1px_#000]">
+          <div className="g-screen absolute inset-0"><ScreenArt item={item} /></div>
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(120deg,transparent_40%,rgba(255,255,255,.07)_50%,transparent_60%)]" />
+        </div>
+      </div>
+      <JoyCon side="r" two={two} />
+    </div>
+  );
+}
+
 export function GameStage({ item, className }: { item: Item; className?: string }) {
   const [on, setOn] = useState(false);
   useEffect(() => {
     const t = setTimeout(() => setOn(true), 160);
     return () => clearTimeout(t);
   }, [item.id]);
+  useEffect(() => { queueWide(item.id); }, [item.id]);
   const c = consoleOf(item);
   const kind = kindOf(item);
   const plat = item.platform || '';
@@ -458,15 +532,7 @@ export function GameStage({ item, className }: { item: Item; className?: string 
                 </div>
               </div>
             </div>
-            <div className="absolute bottom-[24%] left-[27%] flex w-[46%] [container-type:inline-size]" style={{ aspectRatio: '2.2' }}>
-              <div className="w-[12%] rounded-l-[40%_30%] bg-[#12a7da]" />
-              <div className="relative flex-1 bg-[#18181d] p-[3%]">
-                <div className="relative h-full overflow-hidden rounded-[2px] bg-[#07070a]">
-                  <div className="g-screen absolute inset-0"><Art item={item} /></div>
-                </div>
-              </div>
-              <div className="w-[12%] rounded-r-[40%_30%] bg-[#ff4b55]" />
-            </div>
+            <div className="absolute bottom-[24%] left-[27%] w-[46%]" style={{ aspectRatio: '2.2' }}><SwitchConsole item={item} two={plat === 'Switch 2'} /></div>
           </>
         )}
 

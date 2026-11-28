@@ -17,13 +17,13 @@ import { BusyButton, Chip, PillTrack, Plus, SearchIcon, btn, cn, input, useRando
 import { AddSheet } from './AddSheet';
 import { ADD_EVENT } from '../components/commandBus';
 
-type Sort = 'added' | 'title' | 'rating' | 'progress' | 'playtime';
-interface LibState { type: ItemType; status: Status | 'all' | 'new'; q: string; sort: Sort; family: string; view?: 'shelf' | 'grid' }
+type Sort = 'added' | 'title' | 'titleDesc' | 'rating' | 'progress' | 'playtime';
+interface LibState { type: ItemType; status: Status | 'all' | 'new'; q: string; sort: Sort; family: string; view?: 'shelf' | 'grid'; /** game room: one exact console (PS3, Switch 2 …) inside the board's pick */ platform?: string }
 
 /** Filters survive leaving the room and coming back (until reload). */
 const memory = new Map<string, LibState>();
 
-const SORTS: [Sort, string][] = [['added', 'Recently added'], ['title', 'Title A–Z'], ['rating', 'Best rated']];
+const SORTS: [Sort, string][] = [['added', 'Recently added'], ['title', 'Title A–Z'], ['titleDesc', 'Title Z–A'], ['rating', 'Best rated']];
 const GAME_SORTS: [Sort, string][] = [['progress', 'Trophy progress'], ['playtime', 'Most played']];
 
 const EMPTY: Record<ItemType, [string, string]> = {
@@ -40,6 +40,7 @@ function sorter(sort: Sort) {
   const fns: Record<Sort, (a: Item, b: Item) => number> = {
     added: (a, b) => (b.addedAt || '').localeCompare(a.addedAt || ''),
     title: (a, b) => a.title.localeCompare(b.title, 'en'),
+    titleDesc: (a, b) => b.title.localeCompare(a.title, 'en'),
     rating: (a, b) => (b.rating || 0) - (a.rating || 0),
     progress: (a, b) => prog(b) - prog(a),
     playtime: (a, b) => Number(hrs(a) == null) - Number(hrs(b) == null) || (hrs(b) || 0) - (hrs(a) || 0),
@@ -86,6 +87,13 @@ export function Library({ room }: { room: Room }) {
   const consoleKey: ConsoleKey = type === 'game' && (CONSOLE_KEYS as string[]).includes(s.family) ? s.family as ConsoleKey : 'all';
   const families = type === 'game' ? [] : PLATFORM_GROUPS.map(([g]) => g).filter(g => items.some(i => familyOf(i.platform) === g));
   const family = families.includes(s.family) ? s.family : 'all';
+  // the exact consoles you have games for inside the board's pick, in the usual platform order
+  const inPick = items.filter(i => consoleKey === 'all' || consoleOf(i) === consoleKey);
+  const order = PLATFORM_GROUPS.flatMap(([, ps]) => ps);
+  const platforms = type === 'game' && consoleKey !== 'all'
+    ? [...new Set(inPick.map(i => i.platform || '').filter(Boolean))].sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99))
+    : [];
+  const platform = s.platform && platforms.includes(s.platform) ? s.platform : 'all';
   const statuses = Object.entries(STATUS[type]) as [Status, string][];
   const newOnes = items.filter(showsNew);
 
@@ -93,6 +101,7 @@ export function Library({ room }: { room: Room }) {
     .filter(i => s.status === 'all' || (s.status === 'new' ? showsNew(i) : i.status === s.status))
     .filter(i => family === 'all' || familyOf(i.platform) === family)
     .filter(i => consoleKey === 'all' || consoleOf(i) === consoleKey)
+    .filter(i => platform === 'all' || i.platform === platform)
     .filter(i => !s.q || i.title.toLowerCase().includes(s.q.trim().toLowerCase()))
     .sort(sorter(type !== 'game' && (s.sort === 'progress' || s.sort === 'playtime') ? 'added' : s.sort));
 
@@ -116,7 +125,15 @@ export function Library({ room }: { room: Room }) {
       </header>
 
       {room.id === 'cinema' && <NowShowing items={items} />}
-      {room.id === 'games' && <ConsoleBoard items={items} value={consoleKey} onPick={k => set({ family: k })} />}
+      {room.id === 'games' && <ConsoleBoard items={items} value={consoleKey} onPick={k => set({ family: k, platform: undefined })} />}
+      {platforms.length > 1 && (
+        <div role="group" aria-label="Console" className="-mx-5 mt-3 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
+          <Chip on={platform === 'all'} onClick={() => set({ platform: undefined })} count={inPick.length}>All</Chip>
+          {platforms.map(p => (
+            <Chip key={p} on={platform === p} onClick={() => set({ platform: platform === p ? undefined : p })} count={inPick.filter(i => i.platform === p).length}>{p === 'Steam' ? 'PC' : p}</Chip>
+          ))}
+        </div>
+      )}
 
       {room.id === 'living' && (
         <LivingRoom types={room.types} type={type} items={items} onType={t => set({ type: t, status: 'all' })}
@@ -191,7 +208,7 @@ export function Library({ room }: { room: Room }) {
       ) : !list.length ? (
         <p className="mt-10 text-center text-sm text-muted">
           Nothing here{s.q ? ` for “${s.q}”` : ''}.{' '}
-          <button type="button" className="cursor-pointer text-amber underline-offset-2 hover:underline" onClick={() => set({ q: '', status: 'all', family: 'all' })}>Clear filters</button>
+          <button type="button" className="cursor-pointer text-amber underline-offset-2 hover:underline" onClick={() => set({ q: '', status: 'all', family: 'all', platform: undefined })}>Clear filters</button>
         </p>
       ) : (s.view || (room.id === 'reading' ? 'shelf' : 'grid')) === 'shelf' ? (
         <Shelf items={list} />

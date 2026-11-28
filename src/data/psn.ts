@@ -98,7 +98,7 @@ export async function trophiesFor(name: string) {
 function applyToItem(item: Item, t: PsnTitle, list: Trophy[]) {
   syncPlatinum(list);
   const plat = list.find(x => x.tier === 'platinum');
-  const patch: Partial<Item> = { trophies: list, trophySource: 'psn', psnId: t.id, psnService: t.service };
+  const patch: Partial<Item> = { trophies: list, trophySource: 'psn', psnId: t.id, psnService: t.service, psnIcon: t.icon || item.psnIcon };
   if ((plat && plat.done) || (!plat && list.length && list.every(x => x.done))) {
     patch.status = 'done';
     patch.finishedAt = plat?.doneAt || list.map(x => x.doneAt).filter(Boolean).sort().pop() || item.finishedAt || null;
