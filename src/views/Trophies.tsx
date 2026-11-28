@@ -1,6 +1,7 @@
 /** Trophy list of one game: tick, filter, paste a list, generate one, refresh from PlayStation/Steam. */
 import { useState } from 'react';
 import { isPS } from '../data/constants';
+import { guessGenre } from '../data/lookup';
 import * as PSN from '../data/psn';
 import * as Steam from '../data/steam';
 import { store } from '../data/store';
@@ -159,7 +160,7 @@ function PasteSheet({ item, open, onClose }: { item: Item; open: boolean; onClos
 }
 
 function GenerateSheet({ item, open, onClose }: { item: Item; open: boolean; onClose: () => void }) {
-  const [genre, setGenre] = useState<GenreKey>(item.genre || 'other');
+  const [genre, setGenre] = useState<GenreKey>(() => (item.genre && item.genre !== 'other' ? item.genre : guessGenre(item.genres)));
   const [size, setSize] = useState<'short' | 'normal' | 'long'>('normal');
   return (
     <Sheet open={open} onClose={onClose} title="Make a trophy list">

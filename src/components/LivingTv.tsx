@@ -11,7 +11,7 @@ import { TYPES } from '../data/constants';
 import { currentSeason, newCount, seasonDone, seasonsOf, showsNew } from '../data/items';
 import type { Item, ItemType } from '../data/types';
 import { href } from '../router';
-import { cn } from '../ui/kit';
+import { cn, useRandomPick } from '../ui/kit';
 
 const CHANNEL: Partial<Record<ItemType, number>> = { series: 1, anime: 2 };
 const hue = (s: string) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h) % 360; };
@@ -158,7 +158,7 @@ function Remote({ types, type, onType, newBy }: { types: ItemType[]; type: ItemT
 export function LivingRoom({ types, type, onType, items, newBy }: {
   types: ItemType[]; type: ItemType; onType: (t: ItemType) => void; items: Item[]; newBy: Partial<Record<ItemType, number>>;
 }) {
-  const pick = items.filter(i => i.status !== 'dropped').sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''))[0] || null;
+  const pick = useRandomPick(items) || null;
   return (
     <LivingScene>
       <Tv item={pick} type={type} link className="mx-auto w-[86%] max-w-[460px] select-none sm:w-[52%]"

@@ -114,7 +114,7 @@ const PLATFORM_MAP: [RegExp, string][] = [
   [/xbox series/i, 'Xbox Series'], [/^xbox one$/i, 'Xbox One'], [/^xbox 360$/i, 'Xbox 360'], [/^xbox( \(console\))?$/i, 'Xbox'],
   [/^(steam|steam deck|microsoft windows|linux|macos)$/i, 'Steam'], [/^(ios|android)$/i, 'Mobile'],
 ];
-const GENRE_RULES: [RegExp, GenreKey][] = [
+export const GENRE_RULES: [RegExp, GenreKey][] = [
   [/role-playing/i, 'rpg'], [/platform game|platformer/i, 'platformer'], [/shooter/i, 'shooter'], [/racing|kart/i, 'racing'],
   [/sports|football|basketball|golf|tennis/i, 'sports'], [/fighting|beat 'em up/i, 'fighting'], [/strategy|tactics|4x/i, 'strategy'],
   [/puzzle/i, 'puzzle'], [/horror/i, 'horror'], [/sandbox|survival game|city-building|crafting/i, 'sandbox'], [/party/i, 'party'],
@@ -285,3 +285,6 @@ const DETAIL: Record<ItemType, (h: Hit) => Promise<Detail>> = { series: detailSe
 export const hasKey = (type: ItemType) => type !== 'movie' || !!(keys().tmdb || '').trim();
 export const search = (type: ItemType, q: string) => SEARCH[type](q);
 export const detail = (type: ItemType, hit: Hit) => DETAIL[type](hit);
+
+/** The trophy-template genre for a list of genre names (from Wikidata, IGDB, a store), or 'other'. */
+export const guessGenre = (names: string[] = []): GenreKey => GENRE_RULES.find(([re]) => names.some(n => re.test(n)))?.[1] || 'other';

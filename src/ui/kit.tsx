@@ -180,6 +180,26 @@ export function HoldButton({ onStep, disabled, className, children, label }: { o
   );
 }
 
+/**
+ * A random item to feature (a room's "now playing / showing"): picked fresh each time the room is opened,
+ * then kept while you stay, so it does not jump on every change. Dropped items are left out, and ones with a
+ * cover are preferred.
+ */
+export function useRandomPick<T extends { id: string; status: string; cover?: string }>(items: T[]): T | undefined {
+  const [seed] = useState(() => Math.random());
+  const pool = items.filter(i => i.status !== 'dropped');
+  const withCover = pool.filter(i => i.cover);
+  const from = withCover.length ? withCover : pool;
+  const key = from.map(i => i.id).sort().join(',');
+  const chosen = useRef<{ key: string; id: string } | null>(null);
+  if (!from.length) return undefined;
+  // keep the earlier pick while it is still there; otherwise draw again from the seed
+  if (!chosen.current || !from.some(i => i.id === chosen.current!.id)) {
+    chosen.current = { key, id: from[Math.floor(seed * from.length)].id };
+  }
+  return from.find(i => i.id === chosen.current!.id);
+}
+
 /** Async button that shows a busy label while it runs. */
 export function BusyButton({ onClick, children, className, busy: busyText = 'Working…' }: { onClick: () => Promise<unknown>; children: ReactNode; className?: string; busy?: string }) {
   const [busy, setBusy] = useState(false);

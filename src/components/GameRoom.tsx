@@ -11,20 +11,21 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { familyOf } from '../data/constants';
 import type { Item } from '../data/types';
 import { href } from '../router';
-import { cn } from '../ui/kit';
+import { cn, useRandomPick } from '../ui/kit';
 import { Cover, kindOf } from './Cover';
 
 export type ConsoleKey = 'all' | 'ps5' | 'ps4' | 'switch' | 'pc' | 'xbox' | 'other';
 /** The board shows the main consoles only: older PlayStation games stand with the PS5, every Switch game with the Switch 2. Other platforms are under All. */
 export const CONSOLE_KEYS: ConsoleKey[] = ['all', 'ps5', 'switch', 'pc', 'xbox'];
-const LABEL: Record<ConsoleKey, string> = { all: 'All games', ps5: 'PS5', ps4: 'PS4', switch: 'Switch 2', pc: 'PC', xbox: 'Xbox', other: 'Other' };
+const LABEL: Record<ConsoleKey, string> = { all: 'All games', ps5: 'PlayStation', ps4: 'PS4', switch: 'Nintendo', pc: 'PC', xbox: 'Xbox', other: 'Other' };
 
 /** Which console on the board a game belongs to. */
 export function consoleOf(item: Item): Exclude<ConsoleKey, 'all'> {
   const k = kindOf(item);
   if (k === 'ps4') return 'ps5';
   if (k === 'ps5' || k === 'switch' || k === 'switch2' || k === 'pc' || k === 'xbox') return k === 'switch2' ? 'switch' : k;
-  return familyOf(item.platform) === 'Nintendo' ? 'switch' : 'other';
+  const fam = familyOf(item.platform);
+  return fam === 'Nintendo' ? 'switch' : fam === 'PlayStation' ? 'ps5' : fam === 'Xbox' ? 'xbox' : 'other';
 }
 
 const LED = 'var(--color-room-games)';
@@ -154,7 +155,7 @@ const MODEL: Record<ConsoleKey, { el: (on: boolean) => ReactNode; h: string }> =
 
 /** The game touched last plays on the wall TV. */
 function WallTv({ items }: { items: Item[] }) {
-  const pick = items.filter(i => i.status !== 'dropped').sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''))[0];
+  const pick = useRandomPick(items);
   const screen = (
     <div className="relative aspect-video overflow-hidden rounded-[3px] bg-[#06060a] shadow-[0_0_0_4px_#0c0c10,0_0_40px_-4px_var(--color-room-games)] [container-type:inline-size]">
       {pick ? (

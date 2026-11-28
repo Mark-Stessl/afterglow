@@ -7,12 +7,35 @@ import { familyOf } from '../data/constants';
 import type { Item } from '../data/types';
 import { cn } from '../ui/kit';
 
-type Kind = 'poster' | 'box' | 'obi' | 'ps5' | 'ps4' | 'switch' | 'switch2' | 'xbox' | 'pc' | 'case' | 'manga';
+type Kind = 'poster' | 'box' | 'obi' | 'ps5' | 'ps4' | 'switch' | 'switch2' | 'xbox' | 'console' | 'pc' | 'case' | 'manga';
 
 /** Width of each case as a share of the slot, so all cases end up the same height. */
-const WIDTH: Record<Kind, number> = { poster: 1, obi: 1, box: 1, ps5: 1, ps4: 1, xbox: 1, case: 1, pc: 0.96, switch: 0.8, switch2: 0.8, manga: 0.84 };
+const WIDTH: Record<Kind, number> = { poster: 1, obi: 1, box: 1, ps5: 1, ps4: 1, xbox: 1, console: 1, case: 1, pc: 0.96, switch: 0.8, switch2: 0.8, manga: 0.84 };
 /** Width / height of the case. */
-const RATIO: Record<Kind, number> = { poster: 2 / 3, obi: 0.79, box: 0.79, ps5: 0.79, ps4: 0.79, xbox: 0.79, case: 0.79, pc: 0.76, switch: 0.632, switch2: 0.632, manga: 0.665 };
+const RATIO: Record<Kind, number> = { poster: 2 / 3, obi: 0.79, box: 0.79, ps5: 0.79, ps4: 0.79, xbox: 0.79, console: 0.79, case: 0.79, pc: 0.76, switch: 0.632, switch2: 0.632, manga: 0.665 };
+
+/**
+ * Every other console's game case, after the real boxes, all at the standard case size (handhelds too,
+ * so a row lines up): case plastic colour, the band with the console name, and its mark.
+ */
+interface ConsoleStyle { rim: string; band: string; text: string; label: string; mark?: 'ps' | 'cube' | 'n64'; side?: boolean; serif?: boolean }
+const CONSOLE: Record<string, ConsoleStyle> = {
+  'PS3': { rim: '#1c2333', band: '#0b0b0d', text: '#ffffff', label: 'PS3', mark: 'ps' },
+  'PS2': { rim: '#141416', band: '#0b0b0d', text: '#ffffff', label: 'PlayStation 2', mark: 'ps' },
+  'PS1': { rim: '#1a1a1d', band: '#0c0c0e', text: '#ffffff', label: 'PlayStation', mark: 'ps', side: true },
+  'PS Vita': { rim: '#1f6fd0', band: '#0a5fc0', text: '#ffffff', label: 'PS Vita', mark: 'ps' },
+  'PSP': { rim: '#16171a', band: '#0b0b0d', text: '#ffffff', label: 'PSP' },
+  'Xbox One': { rim: '#0e7a0d', band: '#107c10', text: '#ffffff', label: 'XBOX ONE' },
+  'Xbox 360': { rim: '#3c9a1b', band: 'linear-gradient(90deg,#4bb321,#2a8a14)', text: '#ffffff', label: 'XBOX 360' },
+  'Xbox': { rim: '#151515', band: 'linear-gradient(90deg,#1d8a1d,#0c5c0c)', text: '#ffffff', label: 'XBOX' },
+  'Wii U': { rim: '#159bd6', band: '#0f8ccc', text: '#ffffff', label: 'Wii U' },
+  'Wii': { rim: '#eeeef0', band: '#f8f8f9', text: '#8f9096', label: 'Wii' },
+  'GameCube': { rim: '#18181b', band: '#121214', text: '#ffffff', label: 'NINTENDO GAMECUBE', mark: 'cube' },
+  '3DS': { rim: '#efeff1', band: '#d0122c', text: '#ffffff', label: 'NINTENDO 3DS' },
+  'DS': { rim: '#e4e5e8', band: 'linear-gradient(90deg,#d8dade,#b9bcc3)', text: '#26272c', label: 'NINTENDO DS' },
+  'N64': { rim: '#0d0d0f', band: '#0d0d0f', text: '#ffffff', label: 'NINTENDO 64', mark: 'n64' },
+};
+export const consoleStyle = (platform?: string) => CONSOLE[platform || ''];
 
 export function kindOf(item: Item): Kind {
   switch (item.type) {
@@ -23,9 +46,10 @@ export function kindOf(item: Item): Kind {
     case 'game': {
       const p = item.platform || '';
       if (p === 'PS5') return 'ps5';
-      if (/^PS/.test(p)) return 'ps4';
+      if (p === 'PS4') return 'ps4';
       if (p === 'Switch 2') return 'switch2';
       if (/Switch/.test(p)) return 'switch';
+      if (CONSOLE[p]) return 'console';
       if (familyOf(p) === 'Xbox') return 'xbox';
       if (familyOf(p) === 'Steam') return 'pc';
       return 'case';
@@ -62,6 +86,22 @@ const PsMark = () => (
     <path d="M2 14V2h5.5a3.5 3.5 0 0 1 0 7H5v5Z M5 4.6v1.9h2.3a.95.95 0 0 0 0-1.9Z" fill="currentColor" fillRule="evenodd" />
     <path d="M10.5 12.6c1.2.9 2.8 1.4 4.4 1.4 2.2 0 3.6-1 3.6-2.6 0-1.4-1-2.1-3-2.6l-1-.3c-.8-.2-1.1-.4-1.1-.8s.4-.7 1.1-.7c.9 0 1.8.3 2.6.9l1.2-1.9a6.3 6.3 0 0 0-3.8-1.2c-2.1 0-3.5 1.1-3.5 2.7 0 1.4 1 2.1 2.9 2.6l1 .3c.9.2 1.2.4 1.2.8s-.4.7-1.2.7c-1.1 0-2.2-.4-3.1-1.1Z" fill="currentColor" />
   </svg>
+);
+
+/** A small purple cube for the GameCube band. */
+const CubeMark = () => (
+  <svg viewBox="0 0 20 20" className="h-[60%] w-auto shrink-0" aria-hidden="true">
+    <path d="M10 1 18 5.5v9L10 19 2 14.5v-9Z" fill="#6a4fc8" />
+    <path d="M10 1 18 5.5 10 10 2 5.5Z" fill="#8d74e8" /><path d="M10 10v9l8-4.5v-9Z" fill="#4a3596" />
+    <path d="M10 6.5 14 8.8v4.4L10 15.5 6 13.2V8.8Z" fill="#121214" />
+  </svg>
+);
+
+/** The "64" with its four colours for the N64 band. */
+const N64Mark = () => (
+  <span className="font-display text-[1.2em] font-black italic leading-none tracking-[-0.04em]">
+    <span style={{ color: '#2f6fd6' }}>N</span><span style={{ color: '#e2262b' }}>6</span><span style={{ color: '#f2b400' }}>4</span>
+  </span>
 );
 
 /** Console name on the red Switch band: a white pill with the two Joy-Con halves, the name, and "2" for Switch 2. */
@@ -128,6 +168,37 @@ function Case({ kind, item }: { kind: Kind; item: Item }) {
               <span className="font-display text-[8.5cqw] font-semibold leading-none tracking-[0.06em]">{kind === 'ps5' ? 'PS5' : kind === 'ps4' ? 'PS4' : 'XBOX'}</span>
             </div>
             <div className="absolute inset-x-0 bottom-0 top-[12.5%] overflow-hidden"><Art item={item} /></div>
+          </div>
+          {shine}
+        </div>
+      );
+    }
+    case 'console': {
+      const st = CONSOLE[item.platform || '']!;
+      const label = (
+        <span className={cn('flex items-center gap-[0.35em] font-display font-semibold leading-none tracking-[0.05em]', st.label.length > 8 ? 'text-[5.4cqw]' : 'text-[8cqw]')} style={{ color: st.text }}>
+          {st.mark === 'ps' && <span className="flex h-[1.1em] items-center"><PsMark /></span>}
+          {st.mark === 'cube' && <span className="flex h-[1.4em] items-center"><CubeMark /></span>}
+          {st.mark === 'n64' ? <><N64Mark /><span className="text-[0.7em]">NINTENDO</span></> : st.label}
+        </span>
+      );
+      return (
+        <div className="absolute inset-0 overflow-hidden rounded-[5px] p-[2.5%]" style={{ background: `linear-gradient(90deg, ${st.rim}, color-mix(in srgb, ${st.rim} 72%, white) 50%, ${st.rim})` }}>
+          <div className="relative h-full w-full overflow-hidden rounded-[2px] bg-black">
+            {st.side ? (
+              // PS1: the black spine strip down the left with the name printed along it
+              <>
+                <div className="absolute inset-y-0 left-0 z-10 flex w-[13%] items-center justify-center" style={{ background: st.band }}>
+                  <span className="whitespace-nowrap font-display text-[5cqw] font-semibold tracking-[0.12em] [writing-mode:vertical-rl] rotate-180" style={{ color: st.text }}>{st.label}</span>
+                </div>
+                <div className="absolute inset-y-0 left-[13%] right-0 overflow-hidden"><Art item={item} /></div>
+              </>
+            ) : (
+              <>
+                <div className="absolute inset-x-0 top-0 z-10 flex h-[12.5%] items-center pl-[6%]" style={{ background: st.band }}>{label}</div>
+                <div className="absolute inset-x-0 bottom-0 top-[12.5%] overflow-hidden"><Art item={item} /></div>
+              </>
+            )}
           </div>
           {shine}
         </div>

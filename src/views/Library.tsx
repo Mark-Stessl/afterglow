@@ -13,7 +13,7 @@ import { RoomArt } from '../components/RoomArt';
 import type { Room } from '../rooms';
 import { href } from '../router';
 import { checkNow } from '../news';
-import { BusyButton, Chip, Plus, SearchIcon, btn, cn, input } from '../ui/kit';
+import { BusyButton, Chip, Plus, SearchIcon, btn, cn, input, useRandomPick } from '../ui/kit';
 import { AddSheet } from './AddSheet';
 
 type Sort = 'added' | 'title' | 'rating' | 'progress' | 'playtime';
@@ -48,7 +48,7 @@ function sorter(sort: Sort) {
 
 /** Cinema: the screen above the list plays the movie touched last. */
 function NowShowing({ items }: { items: Item[] }) {
-  const pick = items.filter(i => i.status !== 'dropped').sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''))[0];
+  const pick = useRandomPick(items);
   return (
     <div className="mt-6">
       {pick ? (

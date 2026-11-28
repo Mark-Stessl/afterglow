@@ -13,13 +13,15 @@ import { canDo3D } from '../components/Overview';
 import { RoomArt } from '../components/RoomArt';
 import type { Room } from '../rooms';
 import { href } from '../router';
-import { cn } from '../ui/kit';
+import { btn, cn } from '../ui/kit';
 import { TrophyCup } from './Trophies';
 
 type Tab = 'trophies' | 'stats' | 'calendar';
 const TABS: [Tab, string][] = [['trophies', 'Display case'], ['stats', 'Scoreboard'], ['calendar', 'Departures']];
 const fmt = (n: number) => n.toLocaleString('en');
 const Vitrine = lazy(() => import('../three/Vitrine'));
+/** + / − for the case's zoom: the 3D chunk loads lazily, so the buttons reach it through its event target. */
+const zoomCase = async (k: number) => { const m = await import('../three/Vitrine'); m.vitrineZoom.dispatchEvent(new CustomEvent('zoom', { detail: k })); };
 
 /** The glass case in 3D. Nothing shows when the device cannot do 3D: the panels below carry everything. */
 function CaseStage({ games }: { games: Item[] }) {
@@ -34,8 +36,14 @@ function CaseStage({ games }: { games: Item[] }) {
           <Vitrine cups={games.map(item => ({ item }))} onReady={() => setReady(true)} onPick={id => { location.hash = href('item', id); }} />
         </Suspense>
       </div>
+      {games.length > 0 && ready && (
+        <div role="group" aria-label="Zoom" className="absolute right-3 top-3 flex flex-col gap-1.5">
+          <button type="button" aria-label="Zoom in" onClick={() => zoomCase(0.75)} className={cn(btn.secondary, 'min-h-10 w-10 px-0 text-lg')}>+</button>
+          <button type="button" aria-label="Zoom out" onClick={() => zoomCase(1 / 0.75)} className={cn(btn.secondary, 'min-h-10 w-10 px-0 text-lg')}>−</button>
+        </div>
+      )}
       <p className="pointer-events-none absolute inset-x-0 bottom-3 m-0 px-4 text-center text-[13px] text-muted">
-        {games.length ? `${games.length} platinum · drag to look, click a cup for its trophies` : 'No platinum yet. The case is waiting.'}
+        {games.length ? `${games.length} platinum · drag to look, pinch or scroll to zoom, click a cup for its trophies` : 'No platinum yet. The case is waiting.'}
       </p>
     </section>
   );

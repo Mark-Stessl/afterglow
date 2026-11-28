@@ -144,7 +144,7 @@ function PanY() {
 }
 
 function Fit({ rows, cols }: { rows: number; cols: number }) {
-  const { camera, size } = useThree();
+  const { camera, size, controls, invalidate } = useThree();
   useEffect(() => {
     const cam = camera as THREE.PerspectiveCamera;
     const h = rows * SHELF_H + 0.4, w = cols * CELL_W + 0.4;
@@ -152,7 +152,33 @@ function Fit({ rows, cols }: { rows: number; cols: number }) {
     const dist = Math.max(h / 2 / t, w / 2 / (t * (size.width / size.height))) * 1.08 + 0.3;
     cam.position.set(0, h / 2, dist);
     cam.updateProjectionMatrix();
-  }, [camera, size, rows, cols]);
+    const c = controls as unknown as { minDistance: number; maxDistance: number; target: THREE.Vector3; update: () => void } | null;
+    if (c) { c.minDistance = 0.55; c.maxDistance = dist; c.target.set(0, h / 2 - 0.12, 0); c.update(); }
+    invalidate();
+  }, [camera, size, rows, cols, controls, invalidate]);
+  return null;
+}
+
+/** Zoom requests from the + / − buttons outside the canvas. */
+export const vitrineZoom = new EventTarget();
+
+/** Moves the camera towards or away from what it looks at, within the controls' range. */
+function ZoomButtons() {
+  const { camera, controls, invalidate } = useThree();
+  useEffect(() => {
+    const on = (e: Event) => {
+      const c = controls as unknown as { minDistance: number; maxDistance: number; target: THREE.Vector3; update: () => void } | null;
+      if (!c) return;
+      const k = (e as CustomEvent<number>).detail;
+      const dir = camera.position.clone().sub(c.target);
+      const d = THREE.MathUtils.clamp(dir.length() * k, c.minDistance, c.maxDistance);
+      camera.position.copy(c.target).add(dir.setLength(d));
+      c.update();
+      invalidate();
+    };
+    vitrineZoom.addEventListener('zoom', on);
+    return () => vitrineZoom.removeEventListener('zoom', on);
+  }, [camera, controls, invalidate]);
   return null;
 }
 
@@ -185,6 +211,7 @@ export default function Vitrine({ cups, onPick, onReady }: { cups: Cup[]; onPick
       camera={{ fov: 32, near: 0.1, far: 30 }} onCreated={() => onReady?.()}
       style={{ background: 'transparent' }}>
       <Fit rows={rows} cols={cols} />
+      <ZoomButtons />
       <Settle />
       <ambientLight intensity={0.25} />
       <hemisphereLight args={['#c9e8ff', '#1a120c', 0.5]} />
@@ -202,7 +229,7 @@ export default function Vitrine({ cups, onPick, onReady }: { cups: Cup[]; onPick
         <Cabinet rows={rows} cols={cols} />
         {cups.map((cup, i) => <TrophyCup key={cup.item.id} cup={cup} pos={place(i)} onPick={onPick} />)}
       </group>
-      <OrbitControls makeDefault target={[0, cy, 0]} enablePan={false} enableZoom={false} enableDamping={!matchMedia("(prefers-reduced-motion: reduce)").matches} dampingFactor={0.12}
+      <OrbitControls makeDefault target={[0, cy, 0]} enablePan screenSpacePanning enableZoom zoomToCursor zoomSpeed={0.8} enableDamping={!matchMedia("(prefers-reduced-motion: reduce)").matches} dampingFactor={0.12}
         minAzimuthAngle={-0.55} maxAzimuthAngle={0.55} minPolarAngle={Math.PI / 2 - 0.35} maxPolarAngle={Math.PI / 2 + 0.12} />
       <PanY />
       <EffectComposer multisampling={4}>
