@@ -17,6 +17,7 @@ import { Halo, Spill } from '../glow';
 import { Instanced, Model, modelUrl, Surface } from '../models';
 import { B, D, H, Led, Shell, Track, type V3 } from '../parts';
 import { DEPTH } from '../scene';
+import { loadCanvasImage } from '../corsImage';
 import { rng } from '../textures';
 
 const BLUE = '#3f6dff';
@@ -90,9 +91,7 @@ function useHomeScreen(games: Item[]) {
     tex.needsUpdate = true;
     games.slice(0, 6).forEach((it, k) => {
       if (!it.cover) return;
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.onload = () => {
+      loadCanvasImage(it.cover, img => {
         try {
           const t = tiles[k + 1];
           const s = Math.max(t.w / img.width, t.h / img.height);
@@ -103,8 +102,7 @@ function useHomeScreen(games: Item[]) {
           tex.needsUpdate = true;
           invalidate();
         } catch { /* keep the coloured tile */ }
-      };
-      img.src = it.cover.startsWith('data:') ? it.cover : it.cover + (it.cover.includes('?') ? '&' : '?') + 'cors=1';
+      });
     });
     // "+" tile at the end
     g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(48 + 7 * 128, 430, 52, 52);

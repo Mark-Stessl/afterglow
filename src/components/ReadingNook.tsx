@@ -7,7 +7,9 @@
  */
 import { useEffect, useState } from 'react';
 import { STATUS } from '../data/constants';
-import { mangaBehind, showsNew, statusLabel } from '../data/items';
+import { currentSeason, hoursOf, mangaBehind, mediaProgress, newCount, seasonsOf, showsNew, statusLabel } from '../data/items';
+import { progress } from '../data/trophies';
+import { consoleStyle } from './Cover';
 import type { Item } from '../data/types';
 import { href } from '../router';
 import { cn } from '../ui/kit';
@@ -32,31 +34,74 @@ function SpineArt({ item }: { item: Item }) {
   );
 }
 
+/** Short console name and case colour for a game's spine band. */
+function gameBand(p = ''): { bg: string; fg: string; text: string } {
+  if (p === 'PS5') return { bg: '#f4f4f6', fg: '#111', text: 'PS5' };
+  if (p === 'PS4') return { bg: '#1d5fd8', fg: '#fff', text: 'PS4' };
+  if (p === 'Switch' || p === 'Switch 2') return { bg: '#e4000f', fg: '#fff', text: p === 'Switch 2' ? 'NS2' : 'NS' };
+  if (p === 'Xbox Series') return { bg: '#107c10', fg: '#fff', text: 'XB' };
+  if (p === 'Steam') return { bg: '#16181d', fg: '#fff', text: 'PC' };
+  const st = consoleStyle(p);
+  if (st) {
+    const short: Record<string, string> = { 'PS Vita': 'VITA', 'Xbox One': 'XB1', 'Xbox 360': '360', 'Xbox': 'XB', 'GameCube': 'GC', 'Wii U': 'WiiU' };
+    return { bg: st.band.startsWith('linear') ? st.rim : st.band, fg: st.text, text: short[p] || p };
+  }
+  return { bg: '#2a2a30', fg: '#ddd', text: (p || 'GAME').slice(0, 4).toUpperCase() };
+}
+
+/** The band at the top of a spine (games: console, movies: Blu-ray) and the label at its foot, per type. */
+function spineParts(item: Item): { top?: { bg: string; fg: string; text: string }; foot: [string, string]; foot2?: string } {
+  switch (item.type) {
+    case 'manga': return { foot: ['ch', String(Math.floor(item.chaptersRead || 0) || '–')] };
+    case 'game': {
+      const t = item.trophies?.length ? `${Math.round(progress(item.trophies).pct)}%` : '';
+      const hrs = hoursOf(item);
+      return { top: gameBand(item.platform), foot: t ? ['trophy', t] : hrs != null ? ['hours', String(Math.round(hrs))] : ['', '–'] };
+    }
+    case 'movie': return { top: { bg: '#0a4fb4', fg: '#fff', text: 'BD' }, foot: ['', item.year ? String(item.year) : '–'] };
+    case 'series': {
+      const n = seasonsOf(item).filter(x => x.format !== 'MOVIE').length;
+      return { foot: ['seasons', String(n || '–')] };
+    }
+    case 'anime': {
+      const x = currentSeason(item);
+      return { foot: ['ep', String(x?.seen || '–')], foot2: 'obi' };
+    }
+  }
+}
+
 function Spine({ item }: { item: Item }) {
   const h = hue(item.title);
+  const share = item.type === 'manga' ? readShare(item) : mediaProgress(item);
+  const fresh = showsNew(item) ? (item.type === 'manga' ? mangaBehind(item) : newCount(item)) : 0;
+  const parts = spineParts(item);
   const read = Math.floor(item.chaptersRead || 0);
-  const share = readShare(item);
-  const fresh = showsNew(item) ? mangaBehind(item) : 0;
   // a little variety in width and height, the same every time for the same title
   const w = 30 + (h % 4) * 4;
   const tall = 88 + (h % 3) * 6;
-  const label = `${item.title}, ${statusLabel(item)}${read ? `, chapter ${read}` : ''}${item.chapters ? ` of ${Math.floor(item.chapters)}` : ''}${fresh ? `, ${fresh} new` : ''}`;
+  const label = item.type === 'manga'
+    ? `${item.title}, ${statusLabel(item)}${read ? `, chapter ${read}` : ''}${item.chapters ? ` of ${Math.floor(item.chapters)}` : ''}${fresh ? `, ${fresh} new` : ''}`
+    : `${item.title}, ${statusLabel(item)}${parts.foot[1] !== '–' ? `, ${parts.foot[0]} ${parts.foot[1]}` : ''}${fresh ? `, ${fresh} new` : ''}`;
   return (
     <a href={href('item', item.id)} aria-label={label} title={item.title}
       className={cn('spine group relative flex h-full shrink-0 items-end no-underline', item.status === 'dropped' && 'opacity-60 grayscale')} style={{ width: w }}>
       <span className="relative flex w-full flex-col items-center overflow-hidden rounded-[2px_2px_1px_1px] shadow-[inset_2px_0_0_rgba(255,255,255,.12),inset_-3px_0_0_rgba(0,0,0,.25),0_0_0_1px_rgba(0,0,0,.35)] transition-transform duration-300 ease-[var(--ease-out-quint)] group-hover:-translate-y-2 group-focus-visible:-translate-y-2"
         style={{ height: `${tall}%`, background: `linear-gradient(90deg, hsl(${h} 38% 30%), hsl(${h} 42% 38%) 45%, hsl(${h} 38% 28%))` }}>
         <SpineArt item={item} />
-        {/* status dot at the top, the obi band at the bottom */}
+        {/* games and movies: the case's band across the top */}
+        {parts.top && (
+          <span className="relative flex w-full shrink-0 items-center justify-center py-[3px] font-display text-[9px] font-bold leading-none tracking-wide" style={{ background: parts.top.bg, color: parts.top.fg }}>{parts.top.text}</span>
+        )}
+        {/* status dot at the top, the label band at the bottom */}
         <span aria-hidden="true" className={cn('relative mt-[7%] block h-2 w-2 shrink-0 rounded-full shadow-[0_0_0_1.5px_#f2ead8]', STATUS_DOT[item.status])} />
         <span className="relative mt-[8%] line-clamp-1 min-h-0 flex-1 px-0.5 font-display [text-shadow:0_1px_3px_rgba(0,0,0,.9)] text-[12px] font-semibold leading-none tracking-wide text-[#f6efe0] [writing-mode:vertical-rl]">{item.title}</span>
         {/* bookmark ribbon down the spine, as long as your progress */}
         {share != null && share > 0 && (
           <span aria-hidden="true" className="ribbon absolute right-[12%] top-0 w-[4px]" style={{ height: `${Math.max(8, share * 100)}%`, background: RIBBON }} />
         )}
-        <span className="relative mb-[4%] mt-[6%] flex w-full flex-col items-center bg-[#f2ead8] py-1 text-[#2a1d14]">
-          <span className="text-[8px] uppercase leading-none tracking-wider opacity-70">ch</span>
-          <span className="font-display text-[12px] font-bold leading-tight tabular-nums">{read || '–'}</span>
+        <span className={cn('relative mb-[4%] mt-[6%] flex w-full flex-col items-center py-1', parts.foot2 === 'obi' ? 'bg-white text-[#111]' : item.type === 'manga' ? 'bg-[#f2ead8] text-[#2a1d14]' : 'bg-black/55 text-[#f2ead8]')}>
+          {parts.foot[0] && <span className="text-[8px] uppercase leading-none tracking-wider opacity-70">{parts.foot[0]}</span>}
+          <span className="font-display text-[12px] font-bold leading-tight tabular-nums">{parts.foot[1]}</span>
         </span>
       </span>
       {fresh > 0 && (
@@ -77,7 +122,7 @@ export function Shelf({ items }: { items: Item[] }) {
       </ul>
       {/* what the dots on the spines mean */}
       <p className="relative m-0 flex flex-wrap gap-x-4 gap-y-1 px-2 py-2.5 text-[12px] text-[#d8c9b0]">
-        {Object.entries(STATUS.manga).filter(([k]) => items.some(i => i.status === k)).map(([k, l]) => (
+        {Object.entries(STATUS[items[0]?.type || 'manga']).filter(([k]) => items.some(i => i.status === k)).map(([k, l]) => (
           <span key={k} className="inline-flex items-center gap-1.5"><i aria-hidden="true" className={cn('block h-2 w-2 rounded-full', STATUS_DOT[k as Item['status']])} />{l}</span>
         ))}
       </p>

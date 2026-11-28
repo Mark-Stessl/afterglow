@@ -4,6 +4,7 @@ import { readNightshelfLocal, store, useStoreVersion } from '../data/store';
 import { allTrophyStats } from '../data/items';
 import { href } from '../router';
 import { Connections } from './Connections';
+import { ask } from '../ui/kit';
 
 type Note = { kind: 'ok' | 'error'; text: string } | null;
 
@@ -38,9 +39,9 @@ export function DataPage() {
   const items = store.all();
   const trophies = allTrophyStats();
 
-  function importText(text: string, from: string) {
+  async function importText(text: string, from: string) {
     try {
-      if (replace && !window.confirm(`Replace all ${items.length} items here with the backup? Items that are not in the backup will be deleted.`)) return;
+      if (replace && !(await ask(`Replace all ${items.length} items here with the backup?`, { text: 'Items that are not in the backup will be deleted.', ok: 'Replace', danger: true }))) return;
       const n = store.importJSON(text, replace ? 'replace' : 'merge');
       setNote({ kind: 'ok', text: replace ? `Loaded ${plural(n, 'item')} from ${from}.` : n ? `Added ${plural(n, 'new item')} from ${from}.` : `Nothing new in ${from}: every item is already here.` });
     } catch (e) {

@@ -101,6 +101,10 @@
 @keyframes cine-flicker { 0% { opacity: 0 } 14% { opacity: .75 } 22% { opacity: .12 } 36% { opacity: .9 } 44% { opacity: .4 } 58%, 100% { opacity: 1 } }
 /* slow pan over the (portrait) cover inside the wide screen */
 .cine[data-open] .cine-zoom { animation: cine-zoom 24s ease-in-out 1s infinite alternate both; }
+/* slow crossfade when a room's featured item changes */
+.fade-swap { animation: fade-swap 1.4s ease both; }
+@keyframes fade-swap { from { opacity: 0 } to { opacity: 1 } }
+@media (prefers-reduced-motion: reduce) { .fade-swap { animation-duration: 1ms; } }
 @keyframes cine-zoom { from { transform: scale(1) } to { transform: scale(1.06) } }
 @media (prefers-reduced-motion: reduce) { .cine[data-open] .cine-zoom { animation: none; } }
 .cine[data-open] .cine-pan { animation: cine-pan 28s ease-in-out 1s infinite alternate both; }

@@ -92,7 +92,7 @@ export function CinemaScreen({ item, caption, className, compact }: {
         <div className="relative h-full w-full overflow-hidden rounded-[3px] bg-[#050406] shadow-[0_0_0_3px_#151017,0_0_0_5px_#0a070b]">
           {playing && (
             <div className="cine-flicker absolute inset-0">
-              <Film item={item!} onShape={setRatio} />
+              <div key={item!.id} className="fade-swap absolute inset-0"><Film item={item!} onShape={setRatio} /></div>
               <div aria-hidden="true" className="cine-grain pointer-events-none absolute -inset-[30%] opacity-[0.10] mix-blend-overlay" />
               <div aria-hidden="true" className="pointer-events-none absolute inset-0 shadow-[inset_0_0_60px_rgba(0,0,0,.75)]" />
             </div>

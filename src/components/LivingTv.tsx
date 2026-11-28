@@ -84,7 +84,7 @@ function useChannelSwipe(onSwipe?: (dir: 1 | -1) => void) {
 }
 
 export function Tv({ item, type, className, link, onSwipe }: { item?: Item | null; type: ItemType; className?: string; link?: boolean; onSwipe?: (dir: 1 | -1) => void }) {
-  const zap = useZap(`${type}:${item?.id || ''}`);
+  const zap = useZap(type);
   const swipe = useChannelSwipe(onSwipe);
   const n = item && showsNew(item) ? newCount(item) : 0;
   const ch = CHANNEL[type] || 1;
@@ -93,7 +93,7 @@ export function Tv({ item, type, className, link, onSwipe }: { item?: Item | nul
   const screen = (
     <div className="tv-screen relative aspect-video overflow-hidden rounded-[3px] bg-[#050507] [container-type:inline-size]">
       <div className="tv-pic absolute inset-0">
-        {item ? <Picture item={item} /> : (
+        {item ? <div key={item.id} className="fade-swap absolute inset-0"><Picture item={item} /></div> : (
           <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(80%_90%_at_50%_40%,#1d1830,#07070b)]">
             <span className="text-[clamp(11px,3cqw,15px)] tracking-[0.2em] text-white/55 uppercase">No signal · add a {TYPES[type].label.toLowerCase()}</span>
           </div>
@@ -104,7 +104,7 @@ export function Tv({ item, type, className, link, onSwipe }: { item?: Item | nul
         </div>
         {/* lower third */}
         {item && (
-          <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-[linear-gradient(0deg,rgba(0,0,0,.82),rgba(0,0,0,.5)_60%,transparent)] px-[4%] pt-[8%] pb-[3.5%]">
+          <div key={item.id} className="fade-swap absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-[linear-gradient(0deg,rgba(0,0,0,.82),rgba(0,0,0,.5)_60%,transparent)] px-[4%] pt-[8%] pb-[3.5%]">
             <span className="min-w-0 truncate font-display text-[clamp(13px,3.6cqw,24px)] font-semibold text-white">{item.title}</span>
             {tag && <span className="shrink-0 rounded-[3px] bg-room-living px-[1.4cqw] py-[0.4cqw] font-display text-[clamp(11px,2.6cqw,16px)] font-semibold tabular-nums text-ink">{tag}</span>}
           </div>

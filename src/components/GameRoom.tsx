@@ -153,13 +153,13 @@ const MODEL: Record<ConsoleKey, { el: (on: boolean) => ReactNode; h: string }> =
   other: { el: on => <OtherBox on={on} />, h: 'h-[22px] sm:h-[38px] md:h-[44px]' },
 };
 
-/** The game touched last plays on the wall TV. */
+/** A random game of yours plays on the wall TV, changing slowly while you look. */
 function WallTv({ items }: { items: Item[] }) {
   const pick = useRandomPick(items);
   const screen = (
     <div className="relative aspect-video overflow-hidden rounded-[3px] bg-[#06060a] shadow-[0_0_0_4px_#0c0c10,0_0_40px_-4px_var(--color-room-games)] [container-type:inline-size]">
       {pick ? (
-        <>
+        <div key={pick.id} className="fade-swap absolute inset-0">
           <Art item={pick} className="scale-110 blur-xl saturate-150 opacity-70" />
           <div className="absolute inset-y-[8%] left-[6%] aspect-[3/4] overflow-hidden rounded-[2px] shadow-[0_6px_20px_rgba(0,0,0,.6)]"><Art item={pick} /></div>
           <div className="absolute inset-y-0 left-[44%] right-[5%] flex flex-col justify-center">
@@ -167,7 +167,7 @@ function WallTv({ items }: { items: Item[] }) {
             <span className="mt-1 line-clamp-2 font-display text-[clamp(12px,6.4cqw,24px)] font-semibold leading-tight text-white">{pick.title}</span>
             {pick.platform && <span className="mt-1 text-[clamp(9px,3.6cqw,13px)] text-white/70">{pick.platform}</span>}
           </div>
-        </>
+        </div>
       ) : (
         <div className="absolute inset-0 bg-[radial-gradient(80%_90%_at_30%_30%,#2a2f7a,#0b0b1c)]">
           <div className="absolute inset-x-[8%] bottom-[16%] flex gap-[3%]">

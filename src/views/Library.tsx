@@ -53,7 +53,7 @@ function NowShowing({ items }: { items: Item[] }) {
     <div className="mt-6">
       {pick ? (
         <a href={href('item', pick.id)} aria-label={`Now showing: ${pick.title}`} className="block rounded-xl no-underline">
-          <CinemaScreen key={pick.id} item={pick} compact caption={<>Now showing · <span className="text-text">{pick.title}</span></>} />
+          <CinemaScreen item={pick} compact caption={<>Now showing · <span className="text-text">{pick.title}</span></>} />
         </a>
       ) : (
         <CinemaScreen compact caption="Nothing showing yet" />
@@ -132,10 +132,10 @@ export function Library({ room }: { room: Room }) {
               <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"><SearchIcon /></span>
               <input type="search" value={s.q} onChange={e => set({ q: e.target.value })} placeholder="Search" className={cn(input, 'pl-10')} />
             </label>
-            {room.id === 'reading' && (
+            {(
               <div role="group" aria-label="View" className="inline-flex rounded-xl border border-line bg-surface p-1">
                 {([['shelf', 'Shelf'], ['grid', 'Covers']] as const).map(([v, l]) => {
-                  const on = (s.view || 'shelf') === v;
+                  const on = (s.view || (room.id === 'reading' ? 'shelf' : 'grid')) === v;
                   return (
                     <button key={v} type="button" aria-pressed={on} onClick={() => set({ view: v })}
                       className={cn('min-h-9 cursor-pointer rounded-lg px-3 text-sm font-semibold transition-colors', on ? 'text-ink' : 'text-muted hover:text-text')}
@@ -182,7 +182,7 @@ export function Library({ room }: { room: Room }) {
           Nothing here{s.q ? ` for “${s.q}”` : ''}.{' '}
           <button type="button" className="cursor-pointer text-amber underline-offset-2 hover:underline" onClick={() => set({ q: '', status: 'all', family: 'all' })}>Clear filters</button>
         </p>
-      ) : room.id === 'reading' && (s.view || 'shelf') === 'shelf' ? (
+      ) : (s.view || (room.id === 'reading' ? 'shelf' : 'grid')) === 'shelf' ? (
         <Shelf items={list} />
       ) : (
         <ul className="m-0 mt-6 grid list-none grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-x-4 gap-y-6 p-0 sm:grid-cols-[repeat(auto-fill,minmax(184px,1fr))] sm:gap-x-6">

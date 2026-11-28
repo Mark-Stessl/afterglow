@@ -119,9 +119,41 @@ export function toast(text: string, sub?: string, action?: Toast['action']) {
   emit();
   setTimeout(() => { toasts = toasts.filter(x => x.id !== t.id); emit(); }, action ? 6000 : 3500);
 }
+/* ---------- Confirm ---------- */
+type Ask = { title: string; text?: string; ok: string; danger?: boolean; resolve: (yes: boolean) => void };
+let asking: Ask | null = null;
+const askSubs = new Set<() => void>();
+/** In-app replacement for window.confirm: resolves true when the user agrees. */
+export function ask(title: string, opts: { text?: string; ok?: string; danger?: boolean } = {}): Promise<boolean> {
+  asking?.resolve(false);
+  return new Promise(resolve => {
+    asking = { title, text: opts.text, ok: opts.ok || 'OK', danger: opts.danger, resolve };
+    askSubs.forEach(f => f());
+  });
+}
+function Confirmer() {
+  const a = useSyncExternalStore(cb => { askSubs.add(cb); return () => { askSubs.delete(cb); }; }, () => asking);
+  const done = (yes: boolean) => { if (!a) return; asking = null; askSubs.forEach(f => f()); a.resolve(yes); };
+  return (
+    <Sheet open={!!a} onClose={() => done(false)} title={a?.title || ''}>
+      {a && (
+        <div>
+          {a.text && <p className="m-0 text-[15px] text-muted">{a.text}</p>}
+          <div className="mt-5 flex flex-wrap justify-end gap-2">
+            <button type="button" className={btn.secondary} onClick={() => done(false)}>Cancel</button>
+            <button type="button" data-autofocus className={a.danger ? btn.danger : btn.primary} onClick={() => done(true)}>{a.ok}</button>
+          </div>
+        </div>
+      )}
+    </Sheet>
+  );
+}
+
 export function Toaster() {
   const list = useSyncExternalStore(cb => { subs.add(cb); return () => { subs.delete(cb); }; }, () => toasts);
   return (
+    <>
+    <Confirmer />
     <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-20 z-50 flex flex-col items-center gap-2 px-4 md:bottom-6">
       {list.map(t => (
         <div key={t.id} className="toast pointer-events-auto flex max-w-md items-center gap-4 rounded-xl border border-line bg-raised px-4 py-3 shadow-[0_12px_32px_-12px_rgba(0,0,0,.8)]">
@@ -137,6 +169,7 @@ export function Toaster() {
         </div>
       ))}
     </div>
+    </>
   );
 }
 
@@ -181,23 +214,32 @@ export function HoldButton({ onStep, disabled, className, children, label }: { o
 }
 
 /**
- * A random item to feature (a room's "now playing / showing"): picked fresh each time the room is opened,
- * then kept while you stay, so it does not jump on every change. Dropped items are left out, and ones with a
- * cover are preferred.
+ * The item a room features ("now playing / showing"): a random one when the room opens, then another random
+ * one every `everyMs` while you look (never the same twice in a row; paused while the tab is hidden).
+ * Dropped items are left out, ones with a cover are preferred. Show it with a crossfade (`.fade-swap`).
  */
-export function useRandomPick<T extends { id: string; status: string; cover?: string }>(items: T[]): T | undefined {
-  const [seed] = useState(() => Math.random());
+export function useRandomPick<T extends { id: string; status: string; cover?: string }>(items: T[], everyMs = 9000): T | undefined {
   const pool = items.filter(i => i.status !== 'dropped');
   const withCover = pool.filter(i => i.cover);
   const from = withCover.length ? withCover : pool;
-  const key = from.map(i => i.id).sort().join(',');
-  const chosen = useRef<{ key: string; id: string } | null>(null);
-  if (!from.length) return undefined;
-  // keep the earlier pick while it is still there; otherwise draw again from the seed
-  if (!chosen.current || !from.some(i => i.id === chosen.current!.id)) {
-    chosen.current = { key, id: from[Math.floor(seed * from.length)].id };
-  }
-  return from.find(i => i.id === chosen.current!.id);
+  const [id, setId] = useState<string | null>(null);
+  const ids = from.map(i => i.id);
+  const key = ids.join(',');
+  const current = id && ids.includes(id) ? id : null;
+  useEffect(() => {
+    if (!ids.length) return;
+    if (!current) setId(ids[Math.floor(Math.random() * ids.length)]);
+    if (ids.length < 2) return;
+    const t = window.setInterval(() => {
+      if (document.hidden) return;
+      setId(prev => {
+        const others = ids.filter(x => x !== prev);
+        return others[Math.floor(Math.random() * others.length)];
+      });
+    }, everyMs);
+    return () => clearInterval(t);
+  }, [key, everyMs, current]); // eslint-disable-line react-hooks/exhaustive-deps
+  return from.find(i => i.id === (current || ids[0]));
 }
 
 /** Async button that shows a busy label while it runs. */

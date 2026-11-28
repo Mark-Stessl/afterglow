@@ -8,7 +8,7 @@ import { store } from '../data/store';
 import { GENRES, TIERS, TIER_ORDER, generate, parse, progress, syncPlatinum } from '../data/trophies';
 import type { GenreKey, Item, Tier, Trophy } from '../data/types';
 import type { CodedError } from '../data/worker';
-import { BusyButton, Check, Chip, Sheet, btn, cn, input, toast } from '../ui/kit';
+import { BusyButton, Check, Chip, Sheet, ask, btn, cn, input, toast } from '../ui/kit';
 
 export function TrophyCup({ tier, size = 22 }: { tier: Tier; size?: number }) {
   const c = TIERS[tier].hex;
@@ -148,8 +148,8 @@ function PasteSheet({ item, open, onClose }: { item: Item; open: boolean; onClos
       <textarea value={text} onChange={e => setText(e.target.value)} rows={8} className={cn(input, 'mt-3 py-2 font-mono text-[13px]')} aria-label="Trophy list" />
       <p className="m-0 mt-2 text-[13px] text-muted">{parsed.length ? `${parsed.length} trophies found, ${parsed.filter(t => t.done).length} already earned` : 'Nothing found yet'}</p>
       <button type="button" className={cn(btn.primary, 'mt-4 w-full')} disabled={!parsed.length}
-        onClick={() => {
-          if ((item.trophies || []).length && !confirm(`Replace the ${item.trophies!.length} trophies of ${item.title}?`)) return;
+        onClick={async () => {
+          if ((item.trophies || []).length && !(await ask(`Replace the ${item.trophies!.length} trophies of ${item.title}?`, { ok: 'Replace', danger: true }))) return;
           setList(item, parsed.map(t => ({ ...t, doneAt: t.done ? new Date().toISOString() : null })), 'imported');
           toast(`${parsed.length} trophies added`, item.title); setText(''); onClose();
         }}>
@@ -178,8 +178,8 @@ function GenerateSheet({ item, open, onClose }: { item: Item; open: boolean; onC
         </div>
       </div>
       <button type="button" className={cn(btn.primary, 'mt-5 w-full')}
-        onClick={() => {
-          if ((item.trophies || []).length && !confirm(`Replace the ${item.trophies!.length} trophies of ${item.title}?`)) return;
+        onClick={async () => {
+          if ((item.trophies || []).length && !(await ask(`Replace the ${item.trophies!.length} trophies of ${item.title}?`, { ok: 'Replace', danger: true }))) return;
           const list = generate(item.title, genre, size);
           setList(item, list, 'generated');
           store.update(item.id, { genre });

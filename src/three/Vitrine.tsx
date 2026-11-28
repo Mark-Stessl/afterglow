@@ -11,6 +11,7 @@ import { ToneMappingMode } from 'postprocessing';
 import { useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three';
 import type { Item } from '../data/types';
+import { loadCanvasImage } from './corsImage';
 
 export interface Cup { item: Item }
 
@@ -40,10 +41,8 @@ function medalTexture(item: Item, onUpdate: () => void) {
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   if (item.cover) {
-    // covers only show when their host sends CORS headers; otherwise the initials stay
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
+    // directly when the host allows canvas use, else through the image proxy; the initials stay if both fail
+    loadCanvasImage(item.cover, img => {
       try {
         const s = Math.min(img.width, img.height);
         g.drawImage(img, (img.width - s) / 2, (img.height - s) / 4, s, s, 0, 0, 256, 256);
@@ -51,9 +50,7 @@ function medalTexture(item: Item, onUpdate: () => void) {
         tex.needsUpdate = true;
         onUpdate();
       } catch { /* keep the initials */ }
-    };
-    // a separate URL: the page's own <img> copies are cached without CORS and would taint the canvas
-    img.src = item.cover.startsWith('data:') ? item.cover : item.cover + (item.cover.includes('?') ? '&' : '?') + 'cors=1';
+    });
   }
   return tex;
 }

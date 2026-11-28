@@ -10,15 +10,15 @@ import { cn } from '../ui/kit';
 type Kind = 'poster' | 'box' | 'obi' | 'ps5' | 'ps4' | 'switch' | 'switch2' | 'xbox' | 'console' | 'pc' | 'case' | 'manga';
 
 /** Width of each case as a share of the slot, so all cases end up the same height. */
-const WIDTH: Record<Kind, number> = { poster: 1, obi: 1, box: 1, ps5: 1, ps4: 1, xbox: 1, console: 1, case: 1, pc: 0.96, switch: 0.8, switch2: 0.8, manga: 0.84 };
+const WIDTH: Record<Kind, number> = { poster: 1, obi: 1, box: 1, ps5: 1, ps4: 1, xbox: 1, console: 1, case: 1, pc: 0.91, switch: 0.8, switch2: 0.8, manga: 0.84 };
 /** Width / height of the case. */
-const RATIO: Record<Kind, number> = { poster: 2 / 3, obi: 0.79, box: 0.79, ps5: 0.79, ps4: 0.79, xbox: 0.79, console: 0.79, case: 0.79, pc: 0.76, switch: 0.632, switch2: 0.632, manga: 0.665 };
+const RATIO: Record<Kind, number> = { poster: 2 / 3, obi: 0.79, box: 0.79, ps5: 0.79, ps4: 0.79, xbox: 0.79, console: 0.79, case: 0.79, pc: 0.72, switch: 0.632, switch2: 0.632, manga: 0.665 };
 
 /**
  * Every other console's game case, after the real boxes, all at the standard case size (handhelds too,
  * so a row lines up): case plastic colour, the band with the console name, and its mark.
  */
-interface ConsoleStyle { rim: string; band: string; text: string; label: string; mark?: 'ps' | 'cube' | 'n64'; side?: boolean; serif?: boolean }
+interface ConsoleStyle { rim: string; band: string; text: string; label: string; mark?: 'ps' | 'cube' | 'n64' | 'three'; side?: boolean; serif?: boolean }
 const CONSOLE: Record<string, ConsoleStyle> = {
   'PS3': { rim: '#1c2333', band: '#0b0b0d', text: '#ffffff', label: 'PS3', mark: 'ps' },
   'PS2': { rim: '#141416', band: '#0b0b0d', text: '#ffffff', label: 'PlayStation 2', mark: 'ps' },
@@ -31,7 +31,7 @@ const CONSOLE: Record<string, ConsoleStyle> = {
   'Wii U': { rim: '#159bd6', band: '#0f8ccc', text: '#ffffff', label: 'Wii U' },
   'Wii': { rim: '#eeeef0', band: '#f8f8f9', text: '#8f9096', label: 'Wii' },
   'GameCube': { rim: '#18181b', band: '#121214', text: '#ffffff', label: 'NINTENDO GAMECUBE', mark: 'cube' },
-  '3DS': { rim: '#efeff1', band: '#d0122c', text: '#ffffff', label: 'NINTENDO 3DS' },
+  '3DS': { rim: '#efeff1', band: '#ffffff', text: '#3a3b40', label: 'NINTENDO 3DS', mark: 'three' },
   'DS': { rim: '#e4e5e8', band: 'linear-gradient(90deg,#d8dade,#b9bcc3)', text: '#26272c', label: 'NINTENDO DS' },
   'N64': { rim: '#0d0d0f', band: '#0d0d0f', text: '#ffffff', label: 'NINTENDO 64', mark: 'n64' },
 };
@@ -179,7 +179,9 @@ function Case({ kind, item }: { kind: Kind; item: Item }) {
         <span className={cn('flex items-center gap-[0.35em] font-display font-semibold leading-none tracking-[0.05em]', st.label.length > 8 ? 'text-[5.4cqw]' : 'text-[8cqw]')} style={{ color: st.text }}>
           {st.mark === 'ps' && <span className="flex h-[1.1em] items-center"><PsMark /></span>}
           {st.mark === 'cube' && <span className="flex h-[1.4em] items-center"><CubeMark /></span>}
-          {st.mark === 'n64' ? <><N64Mark /><span className="text-[0.7em]">NINTENDO</span></> : st.label}
+          {st.mark === 'n64' ? <><N64Mark /><span className="text-[0.7em]">NINTENDO</span></>
+            : st.mark === 'three' ? <span>NINTENDO <span className="text-[1.25em] font-bold" style={{ color: '#d0122c' }}>3</span>DS</span>
+            : st.label}
         </span>
       );
       return (
@@ -219,10 +221,17 @@ function Case({ kind, item }: { kind: Kind; item: Item }) {
         </div>
       );
     case 'pc':
+      // black PC DVD case: a slim black rim, the art to the edges, the white "PC DVD" tab in the top-left corner
       return (
-        <div className="absolute inset-0 overflow-hidden rounded-[2px] bg-[#16181d] shadow-[inset_-5px_0_0_#0c0d10]">
-          <div className="absolute inset-y-0 left-0 right-[5px] overflow-hidden"><Art item={item} /></div>
-          <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-[5px] bg-gradient-to-l from-black/60 to-white/5" />
+        <div className="absolute inset-0 overflow-hidden rounded-[4px] bg-[linear-gradient(90deg,#0c0c0e,#2a2b30_50%,#0c0c0e)] p-[2%]">
+          <div className="relative h-full w-full overflow-hidden rounded-[2px] bg-black">
+            <Art item={item} />
+            <div className="absolute left-0 top-0 z-10 flex flex-col items-center rounded-br-[4px] bg-[#f4f4f2] px-[3%] pb-[1.5%] pt-[1%] leading-none text-[#111] shadow-[1px_1px_3px_rgba(0,0,0,.35)]">
+              <span className="font-display text-[7cqw] font-black tracking-[-0.02em]">PC</span>
+              <span className="mt-[0.15em] border-t border-[#111] pt-[0.1em] text-[3.4cqw] font-bold tracking-[0.06em]">DVD</span>
+            </div>
+          </div>
+          {shine}
         </div>
       );
     case 'manga':

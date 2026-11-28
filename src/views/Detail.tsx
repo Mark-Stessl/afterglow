@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { STATUS, TYPES } from '../data/constants';
 import {
-  catchUp, currentSeason, epTotal, hoursOf, materialize, parseHours, plusOne, plusOneLabel, released, releaseInfo, saveManga, saveSeasons, seasonDone, seasonsOf,
+  catchUp, currentSeason, epTotal, mangaBehind, hoursOf, materialize, parseHours, plusOne, plusOneLabel, released, releaseInfo, saveManga, saveSeasons, seasonDone, seasonsOf,
 } from '../data/items';
 import { store, useStoreVersion } from '../data/store';
 import type { Item, Season, Status } from '../data/types';
@@ -12,7 +12,7 @@ import { LivingScene, Sideboard, Tv } from '../components/LivingTv';
 import { OpenBook } from '../components/ReadingNook';
 import { ROOMS } from '../rooms';
 import { href } from '../router';
-import { Chip, HoldButton, Sheet, Stars, btn, cn, input, toast } from '../ui/kit';
+import { Chip, HoldButton, Sheet, Stars, ask, btn, cn, input, toast } from '../ui/kit';
 import { TrophySection } from './Trophies';
 
 const roomOf = (it: Item) => ROOMS.find(r => r.types.includes(it.type))!;
@@ -97,7 +97,7 @@ function Manga({ item }: { item: Item }) {
       <h2 className="m-0 text-xl font-semibold">Chapters</h2>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-line bg-surface px-4 py-3">
         <div className="text-sm text-muted">
-          {item.chapters ? `${Math.max(0, Math.floor(item.chapters) - read)} left` : 'Total unknown'}
+          {item.chapters ? `${mangaBehind(item)} left` : 'Total unknown'}
           {item.mdStatus && ` · ${item.mdStatus}`}
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -230,8 +230,8 @@ export function Detail({ id }: { id: string }) {
   const plus = plusOneLabel(item);
   const rel = releaseInfo(item);
   const meta = [TYPES[item.type].label, item.platform, item.year, item.runtime ? `${item.runtime} min` : '', item.kind && item.type === 'manga' ? item.kind : ''].filter(Boolean);
-  const del = () => {
-    if (!confirm(`Delete ${item.title}?`)) return;
+  const del = async () => {
+    if (!(await ask(`Delete ${item.title}?`, { text: 'You can undo it right after.', ok: 'Delete', danger: true }))) return;
     const copy = JSON.parse(JSON.stringify(item)) as Item;
     store.remove(item.id);
     location.hash = href(room.id);

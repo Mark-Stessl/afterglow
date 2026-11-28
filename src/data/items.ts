@@ -113,7 +113,8 @@ export function episodesBehind(item: Item) {
   if (!['anime', 'series'].includes(item.type) || !item.seasonList?.length) return 0;
   return item.seasonList.filter(countsAsNew).reduce((a, x) => a + Math.max(0, released(x) - (x.seen || 0)), 0);
 }
-export const mangaBehind = (m: Item) => (m.chapters != null ? Math.max(0, m.chapters - (m.chaptersRead || 0)) : 0);
+/** Chapters not read yet, as a whole number: bonus chapters like 370.1 count as one, never as "0.1000000002". */
+export const mangaBehind = (m: Item) => (m.chapters != null ? Math.max(0, Math.ceil(m.chapters - (m.chaptersRead || 0) - 1e-6)) : 0);
 export const newCount = (it: Item) => it.type === 'manga' ? mangaBehind(it) : episodesBehind(it);
 export const showsNew = (it: Item) => ['active', 'paused', 'done'].includes(it.status) && newCount(it) > 0;
 export const newItems = () => store.all().filter(showsNew).sort((a, b) =>
