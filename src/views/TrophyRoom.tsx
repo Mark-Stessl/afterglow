@@ -87,13 +87,18 @@ function Panel({ title, children, className }: { title?: string; children: React
   );
 }
 
-function Display() {
+function Display({ light }: { light: string }) {
   const s = allTrophyStats();
   const games = store.all('game');
-  const plats = games
+  // the case shows one year at a time, this year first; back three years, or all of them
+  const now = new Date().getFullYear();
+  const [year, setYear] = useState<number | 'all'>(now);
+  const years: (number | 'all')[] = [now, now - 1, now - 2, now - 3, 'all'];
+  const allPlats = games
     .map(g => ({ g, p: (g.trophies || []).find(t => t.tier === 'platinum' && t.done) }))
     .filter(x => x.p)
     .sort((a, b) => (b.p!.doneAt || '').localeCompare(a.p!.doneAt || ''));
+  const plats = year === 'all' ? allPlats : allPlats.filter(x => x.p!.doneAt && new Date(x.p!.doneAt).getFullYear() === year);
   const going = games
     .map(g => ({ g, p: progress(g.trophies) }))
     .filter(x => x.p.total && x.p.done < x.p.total && x.p.done > 0)
@@ -103,7 +108,18 @@ function Display() {
 
   return (
     <div className="grid gap-4">
-      <CaseStage games={plats.map(x => x.g)} />
+      <div className="flex flex-wrap items-center gap-3">
+        <PillTrack label="Year" color={light} active={String(year)} className="max-w-full overflow-x-auto [scrollbar-width:none]">
+          {years.map(y => (
+            <button key={y} type="button" data-pill={String(y)} aria-pressed={year === y} onClick={() => setYear(y)}
+              className={cn('min-h-9 shrink-0 cursor-pointer rounded-lg px-3 text-sm font-semibold tabular-nums transition-colors duration-200', year === y ? 'text-ink' : 'text-muted hover:text-text')}>
+              {y === 'all' ? 'All years' : y}
+            </button>
+          ))}
+        </PillTrack>
+        <span className="text-sm text-muted">{plats.length ? `${plats.length} platinum` : year === 'all' ? 'No platinum yet' : `No platinum in ${year}${year === now ? " yet" : ""}`}</span>
+      </div>
+      <CaseStage key={String(year)} games={plats.map(x => x.g)} />
       <Panel>
         <div className="flex flex-wrap items-center gap-6">
           <div>
@@ -125,7 +141,7 @@ function Display() {
         </div>
       </Panel>
 
-      <Panel title={`Platinum · ${plats.length}`}>
+      <Panel title={`Platinum${year === 'all' ? '' : ` ${year}`} · ${plats.length}`}>
         {plats.length ? (
           <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-4 p-0">
             {plats.map(({ g, p }) => (
@@ -138,7 +154,7 @@ function Display() {
               </li>
             ))}
           </ul>
-        ) : <p className="m-0 text-sm text-muted">No platinum yet. The case is waiting.</p>}
+        ) : <p className="m-0 text-sm text-muted">{year === 'all' || !allPlats.length ? 'No platinum yet. The case is waiting.' : `None earned in ${year}. Pick another year, or All years.`}</p>}
       </Panel>
 
       <div className="grid gap-4 md:grid-cols-2">
@@ -328,7 +344,7 @@ export function TrophyRoom({ room, tab = 'trophies' }: { room: Room; tab?: strin
           </a>
         ))}
       </PillTrack>
-      <div className="mt-6">{active === 'trophies' ? <Display /> : active === 'stats' ? <Score /> : <Departures light={room.light} />}</div>
+      <div className="mt-6">{active === 'trophies' ? <Display light={room.light} /> : active === 'stats' ? <Score /> : <Departures light={room.light} />}</div>
     </section>
   );
 }
