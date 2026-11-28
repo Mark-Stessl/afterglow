@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { STATUS, TYPES } from '../data/constants';
 import {
-  currentSeason, epTotal, hoursOf, materialize, parseHours, plusOne, plusOneLabel, released, releaseInfo, saveManga, saveSeasons, seasonDone, seasonsOf,
+  catchUp, currentSeason, epTotal, hoursOf, materialize, parseHours, plusOne, plusOneLabel, released, releaseInfo, saveManga, saveSeasons, seasonDone, seasonsOf,
 } from '../data/items';
 import { store, useStoreVersion } from '../data/store';
 import type { Item, Season, Status } from '../data/types';
@@ -12,18 +12,20 @@ import { LivingScene, Sideboard, Tv } from '../components/LivingTv';
 import { OpenBook } from '../components/ReadingNook';
 import { ROOMS } from '../rooms';
 import { href } from '../router';
-import { Chip, Sheet, Stars, btn, cn, input, toast } from '../ui/kit';
+import { Chip, HoldButton, Sheet, Stars, btn, cn, input, toast } from '../ui/kit';
 import { TrophySection } from './Trophies';
 
 const roomOf = (it: Item) => ROOMS.find(r => r.types.includes(it.type))!;
 const fmtDate = (d: string) => new Date(d.length === 10 ? d + 'T00:00:00' : d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 
-function Stepper({ value, max, onChange, label }: { value: number; max?: number | null; onChange: (n: number) => void; label: string }) {
+/** − value + ; hold either button to keep counting. `get` reads the live value so held repeats never use a stale one. */
+function Stepper({ value, max, onChange, label, get }: { value: number; max?: number | null; onChange: (n: number) => void; label: string; get: () => number }) {
+  const step = (d: number) => { const n = get() + d; if (n < 0 || (max && n > max)) return; onChange(n); };
   return (
     <div className="flex items-center gap-1" role="group" aria-label={label}>
-      <button type="button" className={cn(btn.secondary, 'min-h-10 w-10 px-0 text-lg')} aria-label={`One less (${label})`} disabled={value <= 0} onClick={() => onChange(value - 1)}>−</button>
+      <HoldButton className={cn(btn.secondary, 'min-h-10 w-10 touch-none select-none px-0 text-lg')} label={`One less (${label})`} disabled={value <= 0} onStep={() => step(-1)}>−</HoldButton>
       <span className="min-w-[4.5rem] text-center text-[15px] font-semibold tabular-nums">{value}{max ? <span className="font-normal text-muted"> / {max}</span> : null}</span>
-      <button type="button" className={cn(btn.secondary, 'min-h-10 w-10 px-0 text-lg')} aria-label={`One more (${label})`} disabled={!!max && value >= max} onClick={() => onChange(value + 1)}>+</button>
+      <HoldButton className={cn(btn.secondary, 'min-h-10 w-10 touch-none select-none px-0 text-lg')} label={`One more (${label})`} disabled={!!max && value >= max} onStep={() => step(1)}>+</HoldButton>
     </div>
   );
 }
@@ -31,10 +33,12 @@ function Stepper({ value, max, onChange, label }: { value: number; max?: number 
 function Seasons({ item, light }: { item: Item; light: string }) {
   const list = seasonsOf(item);
   const edit = (i: number, patch: Partial<Season>) => {
-    const next = materialize(item);
+    const fresh = store.get(item.id)!;
+    const next = materialize(fresh);
     Object.assign(next[i], patch);
-    saveSeasons(item, next);
+    saveSeasons(fresh, next);
   };
+  const behind = list.some(x => x.format !== 'MOVIE' && released(x) > (x.seen || 0));
   // the season you are on is "On now" in the guide
   const now = list.every(seasonDone) ? null : currentSeason(item)?.id;
   const shows = list.filter(x => x.format !== 'MOVIE');
@@ -43,7 +47,10 @@ function Seasons({ item, light }: { item: Item; light: string }) {
     <section className="mt-10">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="m-0 text-xl font-semibold">TV guide</h2>
-        <span className="text-[13px] text-muted">{item.type === 'anime' ? 'Seasons and movies' : 'Seasons'}</span>
+        <span className="flex items-center gap-3 text-[13px] text-muted">
+          {item.type === 'anime' ? 'Seasons and movies' : 'Seasons'}
+          {behind && <button type="button" className={cn(btn.secondary, btn.small)} onClick={() => catchUp(store.get(item.id)!)}>Mark all watched</button>}
+        </span>
       </div>
       <ul className="m-0 mt-3 list-none overflow-hidden rounded-xl border border-line bg-surface p-0">
         {list.map((x, i) => {
@@ -72,7 +79,7 @@ function Seasons({ item, light }: { item: Item; light: string }) {
               {x.format === 'MOVIE' || (!max && item.type === 'series' && !item.seasonList?.length) ? (
                 <Chip on={done} onClick={() => edit(i, { complete: !done, seen: !done ? (x.episodes || 1) : 0 })}>{done ? 'Seen' : 'Mark seen'}</Chip>
               ) : (
-                <Stepper label={`${x.label} episodes`} value={x.seen || 0} max={max} onChange={n => edit(i, { seen: n, complete: !!max && n >= max })} />
+                <Stepper label={`${x.label} episodes`} value={x.seen || 0} max={max} get={() => seasonsOf(store.get(item.id)!)[i]?.seen || 0} onChange={n => edit(i, { seen: n, complete: !!max && n >= max })} />
               )}
             </div>
             </li>
@@ -93,7 +100,13 @@ function Manga({ item }: { item: Item }) {
           {item.chapters ? `${Math.max(0, Math.floor(item.chapters) - read)} left` : 'Total unknown'}
           {item.mdStatus && ` · ${item.mdStatus}`}
         </div>
-        <Stepper label="Chapters read" value={read} max={item.chapters ? Math.floor(item.chapters) : null} onChange={n => saveManga(item, { chaptersRead: n })} />
+        <div className="flex flex-wrap items-center gap-3">
+          {!!item.chapters && read < Math.floor(item.chapters) && (
+            <button type="button" className={cn(btn.secondary, btn.small)} onClick={() => catchUp(store.get(item.id)!)}>Mark all read</button>
+          )}
+          <Stepper label="Chapters read" value={read} max={item.chapters ? Math.floor(item.chapters) : null}
+            get={() => Math.floor(store.get(item.id)?.chaptersRead || 0)} onChange={n => saveManga(store.get(item.id)!, { chaptersRead: n })} />
+        </div>
       </div>
     </section>
   );
@@ -258,9 +271,9 @@ export function Detail({ id }: { id: string }) {
           <div className="mt-3 flex flex-wrap items-center gap-4">
             <Stars value={item.rating || 0} onChange={n => store.update(item.id, { rating: n })} />
             {plus && (
-              <button type="button" className={btn.primary} onClick={() => { plusOne(store.get(item.id)!); }}>
+              <HoldButton className={cn(btn.primary, 'touch-none select-none')} onStep={() => { const it = store.get(item.id); if (it) plusOne(it); }}>
                 +1 {plus.toLowerCase()}
-              </button>
+              </HoldButton>
             )}
             <CoverEditor item={item} />
           </div>

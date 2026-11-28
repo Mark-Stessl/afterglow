@@ -155,6 +155,31 @@ export function Stars({ value, onChange }: { value: number; onChange?: (n: numbe
   );
 }
 
+/**
+ * A button you can tap or hold: a tap is one step; holding repeats after a short delay (0.45 s),
+ * getting faster the longer you hold. Keyboard Enter/Space steps once.
+ */
+export function HoldButton({ onStep, disabled, className, children, label }: { onStep: () => void; disabled?: boolean; className?: string; children: ReactNode; label?: string }) {
+  const timer = useRef<number | null>(null);
+  const stop = () => { if (timer.current != null) { clearTimeout(timer.current); timer.current = null; } };
+  useEffect(() => stop, []);
+  useEffect(() => { if (disabled) stop(); }, [disabled]);
+  const start = () => {
+    onStep();
+    let wait = 160;
+    const tick = () => { onStep(); wait = Math.max(40, wait * 0.85); timer.current = window.setTimeout(tick, wait); };
+    timer.current = window.setTimeout(tick, 450);
+  };
+  return (
+    <button type="button" className={className} disabled={disabled} aria-label={label}
+      onPointerDown={e => { if (e.button !== 0) return; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* not capturable: still works without */ } start(); }}
+      onPointerUp={stop} onPointerCancel={stop} onLostPointerCapture={stop} onContextMenu={e => e.preventDefault()}
+      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onStep(); } }}>
+      {children}
+    </button>
+  );
+}
+
 /** Async button that shows a busy label while it runs. */
 export function BusyButton({ onClick, children, className, busy: busyText = 'Working…' }: { onClick: () => Promise<unknown>; children: ReactNode; className?: string; busy?: string }) {
   const [busy, setBusy] = useState(false);

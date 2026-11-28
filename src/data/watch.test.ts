@@ -102,3 +102,26 @@ describe('chapter check', () => {
     expect((await checkChapters({ force: true })).error).toBe('key_required');
   });
 });
+
+describe('catch up (mark all)', () => {
+  it('reads every chapter of a manga', async () => {
+    const { catchUp } = await import('./items');
+    const m = store.add({ type: 'manga', title: 'M', status: 'active', chapters: 120, chaptersRead: 40 });
+    catchUp(store.get(m.id)!);
+    expect(store.get(m.id)!.chaptersRead).toBe(120);
+  });
+
+  it('watches every released episode, but no further, and skips movies', async () => {
+    const { catchUp } = await import('./items');
+    const a = store.add({ type: 'anime', title: 'A', status: 'active', seasonList: [
+      { id: 's1', episodes: 12, seen: 3, aired: 12 },
+      { id: 's2', episodes: 12, seen: 0, aired: 5, airing: 'RELEASING' },
+      { id: 'm1', format: 'MOVIE', episodes: 1, seen: 0 },
+    ] });
+    catchUp(store.get(a.id)!);
+    const list = store.get(a.id)!.seasonList!;
+    expect(list.map(x => x.seen)).toEqual([12, 5, 0]);
+    expect(list[0].complete).toBe(true);
+    expect(list[1].complete).toBe(false);
+  });
+});

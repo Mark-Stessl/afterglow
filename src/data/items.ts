@@ -171,6 +171,19 @@ export function plusOne(item: Item) {
   saveSeasons(item, list);
 }
 
+/** Mark everything that is out as seen or read: all chapters of a manga, all released episodes of a show. */
+export function catchUp(item: Item) {
+  if (item.type === 'manga') { if (item.chapters) saveManga(item, { chaptersRead: Math.floor(item.chapters) }); return; }
+  const list = materialize(item);
+  list.forEach(x => {
+    if (x.format === 'MOVIE') return;
+    const out = released(x);
+    if (out > (x.seen || 0)) x.seen = out;
+    x.complete = !!x.episodes && (x.seen || 0) >= x.episodes;
+  });
+  saveSeasons(item, list);
+}
+
 /* ---------- Releases and the calendar ---------- */
 
 const isoDay = /^\d{4}-\d{2}-\d{2}/;
