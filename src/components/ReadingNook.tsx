@@ -66,8 +66,11 @@ function spineParts(item: Item): { top?: { bg: string; fg: string; text: string 
     }
     case 'movie': return { top: { bg: '#0a4fb4', fg: '#fff', text: 'BD' }, foot: ['', item.year ? String(item.year) : '–'] };
     case 'series': {
-      const n = seasonsOf(item).filter(x => x.format !== 'MOVIE').length;
-      return { foot: ['seasons', String(n || '–')] };
+      // the season you are on, as S1, S2 …
+      const shows = seasonsOf(item).filter(x => x.format !== 'MOVIE');
+      const cur = currentSeason(item);
+      const i = cur ? shows.findIndex(x => x.id === cur.id) : -1;
+      return { foot: ['', i >= 0 ? `S${i + 1}` : shows.length ? 'S1' : '–'] };
     }
     case 'anime': {
       const x = currentSeason(item);
@@ -87,7 +90,7 @@ function Spine({ item }: { item: Item }) {
   const tall = 88 + (h % 3) * 6;
   const label = item.type === 'manga'
     ? `${item.title}, ${statusLabel(item)}${read ? `, chapter ${read}` : ''}${item.chapters ? ` of ${Math.floor(item.chapters)}` : ''}${fresh ? `, ${fresh} new` : ''}`
-    : `${item.title}, ${statusLabel(item)}${parts.foot[1] !== '–' ? `, ${parts.foot[0]} ${parts.foot[1]}` : ''}${fresh ? `, ${fresh} new` : ''}`;
+    : `${item.title}, ${statusLabel(item)}${parts.foot[1] !== '–' ? `, ${[parts.foot[0], parts.foot[1]].filter(Boolean).join(' ')}` : ''}${fresh ? `, ${fresh} new` : ''}`;
   return (
     <a href={href('item', item.id)} aria-label={label} title={item.title}
       className={cn('spine group relative flex h-full shrink-0 items-end no-underline', item.status === 'dropped' && 'opacity-60 grayscale')} style={{ width: w }}>
