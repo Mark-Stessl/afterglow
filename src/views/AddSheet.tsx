@@ -8,6 +8,7 @@ import { Cover } from '../components/Cover';
 import { href } from '../router';
 import { checkNewItem } from '../news';
 import { Chip, SearchIcon, Sheet, btn, cn, input, toast } from '../ui/kit';
+import { burst } from '../ui/fx';
 
 type Draft = NewItem & { platforms?: string[] };
 
@@ -77,6 +78,7 @@ export function AddSheet({ open, type, onClose }: { open: boolean; type: ItemTyp
     if (it.type === 'anime' || it.type === 'series') checkNewItem(it.id);
     onClose();
     toast(`${it.title} added`, TYPES[it.type].label);
+    burst({ x: innerWidth / 2, y: innerHeight * 0.3 }, { kind: 'confetti', count: 60, colors: ['#f5b54a', '#5eead4', '#f472b6', '#ffffff', '#a78bfa'] });
     location.hash = href('item', it.id);
   }
 

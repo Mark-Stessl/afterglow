@@ -43,7 +43,7 @@ function CaseStage({ cups }: { cups: FlatCup[] }) {
   const switcher = canDo3D() && (
     <button type="button" onClick={() => pick(mode === 'flat' ? '3d' : 'flat')}
       className="relative z-[5] mx-auto mt-3 block min-h-10 cursor-pointer rounded-full px-4 text-[13px] text-muted underline-offset-2 hover:text-text hover:underline">
-      {mode === 'flat' ? 'View in 3D' : 'Flat case (saves battery)'}
+      {mode === 'flat' ? 'View in 3D' : 'Flat case'}
     </button>
   );
   if (mode === 'flat') return <FlatCase cups={cups} footer={switcher} />;
@@ -101,7 +101,7 @@ const fmtDay = (t: number) => new Date(t).toLocaleDateString('en-GB', { weekday:
 
 function Panel({ title, children, className }: { title?: string; children: React.ReactNode; className?: string }) {
   return (
-    <section className={cn('rounded-xl border border-line bg-surface p-5', className)}>
+    <section data-spot className={cn('rounded-xl border border-line bg-surface p-5', className)}>
       {title && <h2 className="m-0 mb-4 text-lg font-semibold">{title}</h2>}
       {children}
     </section>

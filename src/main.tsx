@@ -5,6 +5,9 @@ import { App } from './App';
 import { startSync } from './data/sync';
 import { registerServiceWorker } from './pwa';
 import { startNewsChecks } from './news';
+import { startFx } from './ui/fx';
+
+startFx();
 
 startSync();
 registerServiceWorker();

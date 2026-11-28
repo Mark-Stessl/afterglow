@@ -53,8 +53,8 @@ export function ItemCard({ item, light }: { item: Item; light: string }) {
   const n = showsNew(item) ? newCount(item) : 0;
   const prog = item.status === 'active' ? mediaProgress(item) : null;
   return (
-    <a href={href('item', item.id)} className="item-card group block min-w-0 rounded-lg text-text no-underline">
-      <div className="relative transition-transform duration-200 ease-[var(--ease-out-quint)] group-hover:-translate-y-1">
+    <a href={href('item', item.id)} data-vt-card={item.id} className="item-card group block min-w-0 rounded-lg text-text no-underline">
+      <div data-tilt data-vt-cover className="relative rounded-[inherit]">
         <Cover item={item} />
         <StatusBadge item={item} />
         {releaseInfo(item) && <ComingRibbon />}

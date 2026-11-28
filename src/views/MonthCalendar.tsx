@@ -43,7 +43,7 @@ export function MonthCalendar({ entries }: { entries: CalendarEntry[] }) {
   const navBtn = 'grid h-10 w-10 cursor-pointer place-items-center rounded-lg border border-line bg-surface text-lg text-text hover:bg-raised';
 
   return (
-    <section aria-label="Calendar" className="overflow-hidden rounded-xl border border-line bg-surface">
+    <section aria-label="Calendar" data-spot className="overflow-hidden rounded-xl border border-line bg-surface">
       <div className="flex items-center gap-2 border-b border-line px-3 py-3 sm:px-5">
         <h2 className="m-0 min-w-0 flex-1 text-lg font-semibold">
           {month.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}

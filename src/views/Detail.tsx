@@ -13,6 +13,7 @@ import { OpenBook } from '../components/ReadingNook';
 import { ROOMS } from '../rooms';
 import { href } from '../router';
 import { Chip, HoldButton, Num, Sheet, Stars, ask, btn, cn, input, toast } from '../ui/kit';
+import { burst, celebrate } from '../ui/fx';
 import { TrophySection } from './Trophies';
 
 const roomOf = (it: Item) => ROOMS.find(r => r.types.includes(it.type))!;
@@ -244,11 +245,11 @@ export function Detail({ id }: { id: string }) {
         <span aria-hidden="true">←</span> {room.name}
       </a>
 
-      {item.type === 'movie' && <CinemaScreen key={item.id} item={item} className="mt-4" />}
-      {item.type === 'game' && <GameStage key={item.id} item={item} className="mt-4" />}
-      {item.type === 'manga' && <OpenBook key={item.id} item={item} className="mt-4" />}
+      {item.type === 'movie' && <CinemaScreen key={item.id} item={item} className="vt-stage mt-4" />}
+      {item.type === 'game' && <GameStage key={item.id} item={item} className="vt-stage mt-4" />}
+      {item.type === 'manga' && <OpenBook key={item.id} item={item} className="vt-stage mt-4" />}
       {(item.type === 'series' || item.type === 'anime') && (
-        <LivingScene className="mt-4">
+        <LivingScene className="vt-stage mt-4">
           <Tv key={item.id} item={item} type={item.type} className="mx-auto w-full max-w-[560px] sm:w-[66%]" />
           <Sideboard />
           <div aria-hidden="true" className="-mx-4 h-5 bg-[linear-gradient(180deg,#4a3b2f,#2c2219)] sm:-mx-8" />
@@ -256,7 +257,11 @@ export function Detail({ id }: { id: string }) {
       )}
 
       <header className="mt-4 grid gap-6 sm:grid-cols-[200px_1fr] sm:gap-8">
-        <div className="mx-auto w-44 max-sm:hidden sm:mx-0 sm:w-full"><Cover item={item} /></div>
+        <div className="relative isolate mx-auto w-44 max-sm:hidden sm:mx-0 sm:w-full">
+          {/* backlight (Magic UI): the cover glows behind itself in its own colours */}
+          {item.cover && <img src={item.cover} alt="" aria-hidden="true" className="backlight-glow h-[88%] w-[88%] object-cover" />}
+          <div className="vt-hero"><Cover item={item} /></div>
+        </div>
         <div className="min-w-0">
           <h1 className="m-0 text-3xl font-bold leading-tight text-balance sm:text-4xl">{item.title}</h1>
           <p className="m-0 mt-2 text-muted">{meta.join(' · ')}</p>
@@ -276,13 +281,24 @@ export function Detail({ id }: { id: string }) {
 
           <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label="Status">
             {(Object.entries(STATUS[item.type]) as [Status, string][]).map(([k, l]) => (
-              <Chip key={k} on={item.status === k} onClick={() => store.update(item.id, { status: k })}>{l}</Chip>
+              <Chip key={k} on={item.status === k} onClick={e => {
+                if (k === 'done' && item.status !== 'done') celebrate(e.currentTarget, [room.light, '#f5b54a', '#ffffff', '#f472b6']);
+                else if (k !== item.status) burst(e.currentTarget, { colors: [room.light, '#ffffff'] });
+                store.update(item.id, { status: k });
+              }}>{l}</Chip>
             ))}
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-4">
             <Stars value={item.rating || 0} onChange={n => store.update(item.id, { rating: n })} />
             {plus && (
-              <HoldButton className={cn(btn.primary, 'touch-none select-none')} onStep={() => { const it = store.get(item.id); if (it) plusOne(it); }}>
+              <HoldButton className={cn(btn.primary, 'plus-one touch-none select-none')} onStep={() => {
+                const it = store.get(item.id);
+                if (!it) return;
+                const was = it.status;
+                plusOne(it);
+                const el = document.querySelector('.plus-one');
+                if (el) { if (was !== 'done' && store.get(item.id)?.status === 'done') celebrate(el, [room.light, '#f5b54a', '#ffffff']); else burst(el, { colors: ['#f5b54a', '#ffe3a3', room.light, '#ffffff'] }); }
+              }}>
                 +1 {plus.toLowerCase()}
               </HoldButton>
             )}
