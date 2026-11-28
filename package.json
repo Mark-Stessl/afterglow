@@ -11,12 +11,15 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@number-flow/react": "^0.6.2",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "@react-three/postprocessing": "^3.2.2",
+    "cmdk": "^1.1.1",
     "postprocessing": "^6.39.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "sonner": "^2.0.8",
     "three": "^0.187.0"
   },
   "devDependencies": {

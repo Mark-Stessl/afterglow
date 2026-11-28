@@ -12,7 +12,7 @@ import { LivingScene, Sideboard, Tv } from '../components/LivingTv';
 import { OpenBook } from '../components/ReadingNook';
 import { ROOMS } from '../rooms';
 import { href } from '../router';
-import { Chip, HoldButton, Sheet, Stars, ask, btn, cn, input, toast } from '../ui/kit';
+import { Chip, HoldButton, Num, Sheet, Stars, ask, btn, cn, input, toast } from '../ui/kit';
 import { TrophySection } from './Trophies';
 
 const roomOf = (it: Item) => ROOMS.find(r => r.types.includes(it.type))!;
@@ -24,7 +24,7 @@ function Stepper({ value, max, onChange, label, get }: { value: number; max?: nu
   return (
     <div className="flex items-center gap-1" role="group" aria-label={label}>
       <HoldButton className={cn(btn.secondary, 'min-h-10 w-10 touch-none select-none px-0 text-lg')} label={`One less (${label})`} disabled={value <= 0} onStep={() => step(-1)}>−</HoldButton>
-      <span className="min-w-[4.5rem] text-center text-[15px] font-semibold tabular-nums">{value}{max ? <span className="font-normal text-muted"> / {max}</span> : null}</span>
+      <span className="min-w-[4.5rem] text-center text-[15px] font-semibold tabular-nums"><Num value={value} />{max ? <span className="font-normal text-muted"> / {max}</span> : null}</span>
       <HoldButton className={cn(btn.secondary, 'min-h-10 w-10 touch-none select-none px-0 text-lg')} label={`One more (${label})`} disabled={!!max && value >= max} onStep={() => step(1)}>+</HoldButton>
     </div>
   );

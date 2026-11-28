@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { PLATFORM_GROUPS, STATUS, TYPES, familyOf } from '../data/constants';
+import { useEffect, useState } from 'react';
+import { PLATFORM_GROUPS, STATUS, TYPES, countOf, familyOf } from '../data/constants';
 import { hoursOf, newCount, showsNew } from '../data/items';
 import { store, useStoreVersion } from '../data/store';
 import { progress } from '../data/trophies';
@@ -13,8 +13,9 @@ import { RoomArt } from '../components/RoomArt';
 import type { Room } from '../rooms';
 import { href } from '../router';
 import { checkNow } from '../news';
-import { BusyButton, Chip, Plus, SearchIcon, btn, cn, input, useRandomPick } from '../ui/kit';
+import { BusyButton, Chip, PillTrack, Plus, SearchIcon, btn, cn, input, useRandomPick } from '../ui/kit';
 import { AddSheet } from './AddSheet';
+import { ADD_EVENT } from '../components/commandBus';
 
 type Sort = 'added' | 'title' | 'rating' | 'progress' | 'playtime';
 interface LibState { type: ItemType; status: Status | 'all' | 'new'; q: string; sort: Sort; family: string; view?: 'shelf' | 'grid' }
@@ -67,6 +68,17 @@ export function Library({ room }: { room: Room }) {
   const [s, setS] = useState<LibState>(() => memory.get(room.id) || { type: room.types[0], status: 'all', q: '', sort: 'added', family: 'all' });
   const set = (p: Partial<LibState>) => setS(prev => { const next = { ...prev, ...p }; memory.set(room.id, next); return next; });
   const [adding, setAdding] = useState(false);
+  // "Add …" from the command menu
+  useEffect(() => {
+    const on = (e: Event) => {
+      const t = (e as CustomEvent<ItemType>).detail;
+      if (!room.types.includes(t)) return;
+      set({ type: t });
+      setAdding(true);
+    };
+    window.addEventListener(ADD_EVENT, on);
+    return () => window.removeEventListener(ADD_EVENT, on);
+  }, [room.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const type = room.types.includes(s.type) ? s.type : room.types[0];
   const items = store.all(type);
@@ -96,7 +108,7 @@ export function Library({ room }: { room: Room }) {
           <div>
             <h1 className="m-0 text-3xl font-bold">{room.name}</h1>
             <p className="m-0 mt-1 text-muted">
-              {room.types.map(t => `${store.all(t).length.toLocaleString('en')} ${TYPES[t].plural.toLowerCase()}`).join(' · ')}
+              {room.types.map(t => countOf(store.all(t).length, t)).join(' · ')}
             </p>
           </div>
         </div>
@@ -133,16 +145,15 @@ export function Library({ room }: { room: Room }) {
               <input type="search" value={s.q} onChange={e => set({ q: e.target.value })} placeholder="Search" className={cn(input, 'pl-10')} />
             </label>
             {(
-              <div role="group" aria-label="View" className="inline-flex rounded-xl border border-line bg-surface p-1">
+              <PillTrack label="View" color={room.light} active={s.view || (room.id === 'reading' ? 'shelf' : 'grid')}>
                 {([['shelf', 'Shelf'], ['grid', 'Covers']] as const).map(([v, l]) => {
                   const on = (s.view || (room.id === 'reading' ? 'shelf' : 'grid')) === v;
                   return (
-                    <button key={v} type="button" aria-pressed={on} onClick={() => set({ view: v })}
-                      className={cn('min-h-9 cursor-pointer rounded-lg px-3 text-sm font-semibold transition-colors', on ? 'text-ink' : 'text-muted hover:text-text')}
-                      style={on ? { background: room.light } : undefined}>{l}</button>
+                    <button key={v} type="button" data-pill={v} aria-pressed={on} onClick={() => set({ view: v })}
+                      className={cn('min-h-9 cursor-pointer rounded-lg px-3 text-sm font-semibold transition-colors duration-200', on ? 'text-ink' : 'text-muted hover:text-text')}>{l}</button>
                   );
                 })}
-              </div>
+              </PillTrack>
             )}
             <label className="flex items-center gap-2 text-sm text-muted">
               <span className="sr-only sm:not-sr-only">Sort</span>

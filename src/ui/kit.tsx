@@ -1,5 +1,7 @@
 /** Small shared UI pieces: buttons, chips, sheet, toasts, stars. */
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { Toaster as SonnerToaster, toast as sonner } from 'sonner';
+import NumberFlow from '@number-flow/react';
 
 export const cn = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
@@ -109,16 +111,61 @@ export function Sheet({ open, onClose, title, children, wide }: { open: boolean;
 }
 
 /* ---------- Toasts ---------- */
-type Toast = { id: number; text: string; sub?: string; action?: { label: string; run: () => void } };
-let toasts: Toast[] = [];
-const subs = new Set<() => void>();
-const emit = () => subs.forEach(f => f());
-export function toast(text: string, sub?: string, action?: Toast['action']) {
-  const t = { id: Date.now() + Math.random(), text, sub, action };
-  toasts = [...toasts.slice(-2), t];
-  emit();
-  setTimeout(() => { toasts = toasts.filter(x => x.id !== t.id); emit(); }, action ? 6000 : 3500);
+type ToastAction = { label: string; run: () => void };
+/**
+ * Toasts by Sonner (stacked, swipe to dismiss, enter and leave from the same edge). Same call as before:
+ * toast(title, line under it, optional action such as Undo). Actions stay a little longer.
+ */
+export function toast(text: string, sub?: string, action?: ToastAction) {
+  sonner(text, {
+    description: sub,
+    duration: action ? 6000 : 3500,
+    action: action ? { label: action.label, onClick: () => action.run() } : undefined,
+  });
 }
+
+/* ---------- Sliding pill ---------- */
+/**
+ * A segmented track whose highlight slides to the chosen option (after RareUI's animated tabs, in plain CSS):
+ * the pill is measured against the option marked `data-pill={key}` and moves with a strong ease-out.
+ * The first placement does not animate, so a page never opens with the pill flying in.
+ */
+export function PillTrack({ active, color, label, className, as = 'div', children }: {
+  active: string; color: string; label: string; className?: string; as?: 'div' | 'nav'; children: ReactNode;
+}) {
+  const ref = useRef<HTMLElement>(null);
+  const [pill, setPill] = useState<{ x: number; w: number; ready: boolean } | null>(null);
+  useLayoutEffect(() => {
+    const box = ref.current;
+    const el = box?.querySelector<HTMLElement>(`[data-pill="${CSS.escape(active)}"]`);
+    if (!box || !el) return;
+    const place = () => setPill(p => ({ x: el.offsetLeft, w: el.offsetWidth, ready: !!p }));
+    place();
+    const ro = new ResizeObserver(place);
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [active]);
+  const Tag = as;
+  return (
+    <Tag ref={ref as never} aria-label={label} role={as === 'div' ? 'group' : undefined} className={cn('relative isolate inline-flex rounded-xl border border-line bg-surface p-1', className)}>
+      {pill && (
+        <span aria-hidden="true" className={cn('absolute inset-y-1 left-0 -z-10 rounded-lg', pill.ready && 'transition-[transform,width] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]')}
+          style={{ transform: `translateX(${pill.x}px)`, width: pill.w, background: color }} />
+      )}
+      {children}
+    </Tag>
+  );
+}
+
+/* ---------- Numbers ---------- */
+/**
+ * A number whose digits roll to the new value (NumberFlow) instead of jumping: for counters you change
+ * (episodes, chapters) and stats that move (trophy level, points, percentages).
+ */
+export function Num({ value, suffix, className }: { value: number; suffix?: string; className?: string }) {
+  return <NumberFlow value={value} suffix={suffix} className={className} format={{ useGrouping: true }} locales="en" />;
+}
+
 /* ---------- Confirm ---------- */
 type Ask = { title: string; text?: string; ok: string; danger?: boolean; resolve: (yes: boolean) => void };
 let asking: Ask | null = null;
@@ -150,25 +197,19 @@ function Confirmer() {
 }
 
 export function Toaster() {
-  const list = useSyncExternalStore(cb => { subs.add(cb); return () => { subs.delete(cb); }; }, () => toasts);
   return (
     <>
-    <Confirmer />
-    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-20 z-50 flex flex-col items-center gap-2 px-4 md:bottom-6">
-      {list.map(t => (
-        <div key={t.id} className="toast pointer-events-auto flex max-w-md items-center gap-4 rounded-xl border border-line bg-raised px-4 py-3 shadow-[0_12px_32px_-12px_rgba(0,0,0,.8)]">
-          <div className="min-w-0">
-            <div className="text-sm font-semibold text-text">{t.text}</div>
-            {t.sub && <div className="truncate text-[13px] text-muted">{t.sub}</div>}
-          </div>
-          {t.action && (
-            <button type="button" className={cn(btn.ghost, btn.small, 'text-amber')} onClick={() => { t.action!.run(); toasts = toasts.filter(x => x.id !== t.id); emit(); }}>
-              {t.action.label}
-            </button>
-          )}
-        </div>
-      ))}
-    </div>
+      <Confirmer />
+      <SonnerToaster theme="dark" position="bottom-center" gap={8} visibleToasts={3}
+        offset={{ bottom: 24 }} mobileOffset={{ bottom: 'calc(72px + env(safe-area-inset-bottom))' }}
+        toastOptions={{
+          classNames: {
+            toast: '!rounded-xl !border !border-line !bg-raised !text-text !shadow-[0_12px_32px_-12px_rgba(0,0,0,.8)] !font-sans',
+            title: '!text-sm !font-semibold',
+            description: '!text-[13px] !text-muted',
+            actionButton: '!bg-transparent !text-amber !font-semibold hover:!bg-surface',
+          },
+        }} />
     </>
   );
 }

@@ -7,6 +7,11 @@ export const TYPES: Record<ItemType, { label: string; plural: string }> = {
   manga: { label: 'Manga', plural: 'Manga' },
   movie: { label: 'Movie', plural: 'Movies' },
 };
+const plurals = new Intl.PluralRules('en');
+/** "1 movie", "12 movies", "1 series" — a count with the right form of the type's name, lower case. */
+export const countOf = (n: number, type: ItemType) =>
+  `${n.toLocaleString('en')} ${(plurals.select(n) === 'one' ? TYPES[type].label : TYPES[type].plural).toLowerCase()}`;
+
 export const ORDER_TYPES: ItemType[] = ['movie', 'game', 'series', 'anime', 'manga'];
 
 export const STATUS: Record<ItemType, Partial<Record<Status, string>>> = {

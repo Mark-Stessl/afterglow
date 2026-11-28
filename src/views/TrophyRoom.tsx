@@ -13,7 +13,7 @@ import { canDo3D } from '../components/Overview';
 import { RoomArt } from '../components/RoomArt';
 import type { Room } from '../rooms';
 import { href } from '../router';
-import { btn, cn } from '../ui/kit';
+import { Num, PillTrack, btn, cn } from '../ui/kit';
 import { TrophyCup } from './Trophies';
 
 type Tab = 'trophies' | 'stats' | 'calendar';
@@ -107,10 +107,10 @@ function Display() {
         <div className="flex flex-wrap items-center gap-6">
           <div>
             <div className="text-[13px] text-muted">Trophy level</div>
-            <div className="font-display text-5xl font-bold tabular-nums">{s.level.level}</div>
+            <div className="font-display text-5xl font-bold tabular-nums"><Num value={s.level.level} /></div>
           </div>
           <div className="min-w-48 flex-1">
-            <div className="flex justify-between text-[13px] text-muted"><span>{fmt(s.pts)} points</span><span>{s.level.need - s.level.into} to level {s.level.level + 1}</span></div>
+            <div className="flex justify-between text-[13px] text-muted"><span><Num value={s.pts} /> points</span><span>{s.level.need - s.level.into} to level {s.level.level + 1}</span></div>
             <div className="mt-2 h-2 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-room-trophies" style={{ width: `${s.level.pct}%` }} /></div>
           </div>
           <div className="flex gap-5">
@@ -309,15 +309,14 @@ export function TrophyRoom({ room, tab = 'trophies' }: { room: Room; tab?: strin
           <p className="m-0 mt-1 text-muted">{room.holds}</p>
         </div>
       </header>
-      <nav aria-label="Trophy room" className="mt-6 inline-flex rounded-xl border border-line bg-surface p-1">
+      <PillTrack as="nav" label="Trophy room" color={room.light} active={active} className="mt-6">
         {TABS.map(([k, l]) => (
-          <a key={k} href={href(room.id, k)} aria-current={active === k ? 'page' : undefined}
-            className={cn('inline-flex min-h-10 items-center whitespace-nowrap rounded-lg px-3 text-sm font-semibold no-underline transition-colors sm:px-4', active === k ? 'text-ink' : 'text-muted hover:text-text')}
-            style={active === k ? { background: room.light } : undefined}>
+          <a key={k} href={href(room.id, k)} data-pill={k} aria-current={active === k ? 'page' : undefined}
+            className={cn('inline-flex min-h-10 items-center whitespace-nowrap rounded-lg px-3 text-sm font-semibold no-underline transition-colors duration-200 sm:px-4', active === k ? 'text-ink' : 'text-muted hover:text-text')}>
             {l}
           </a>
         ))}
-      </nav>
+      </PillTrack>
       <div className="mt-6">{active === 'trophies' ? <Display /> : active === 'stats' ? <Score /> : <Departures />}</div>
     </section>
   );

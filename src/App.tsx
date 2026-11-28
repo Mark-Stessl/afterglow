@@ -1,11 +1,28 @@
-import { useEffect } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { ROOMS, roomById } from './rooms';
 import { href, useRoute } from './router';
 import { Overview } from './components/Overview';
 import { Library } from './views/Library';
 import { Detail } from './views/Detail';
 import { TrophyRoom } from './views/TrophyRoom';
-import { Toaster } from './ui/kit';
+import { SearchIcon, Toaster } from './ui/kit';
+import { OPEN_EVENT, openCommandMenu } from './components/commandBus';
+
+const CommandMenu = lazy(() => import('./components/CommandMenu'));
+
+/** Loads the command menu the first time it is asked for (Ctrl/⌘K or the search button). */
+function CommandMenuLoader() {
+  const [wanted, setWanted] = useState(false);
+  useEffect(() => {
+    if (wanted) return;
+    const want = () => setWanted(true);
+    const onKey = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); want(); } };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener(OPEN_EVENT, want);
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener(OPEN_EVENT, want); };
+  }, [wanted]);
+  return wanted ? <Suspense fallback={null}><CommandMenu /></Suspense> : null;
+}
 import { store } from './data/store';
 import { DataPage } from './views/DataPage';
 
@@ -31,6 +48,10 @@ function TopBar({ active }: { active?: string }) {
             </a>
           ))}
         </nav>
+          <button type="button" onClick={openCommandMenu} aria-label="Search (Ctrl+K)" title="Search (Ctrl+K)"
+            className="grid h-10 w-10 cursor-pointer place-items-center rounded-md text-muted transition-colors hover:text-text md:ml-1">
+            <SearchIcon />
+          </button>
           <a
             href={href('data')}
             aria-current={active === 'data' ? 'page' : undefined}
@@ -107,6 +128,7 @@ export function App() {
       </main>
       <BottomNav active={room?.id} />
       <Toaster />
+      <CommandMenuLoader />
     </div>
   );
 }

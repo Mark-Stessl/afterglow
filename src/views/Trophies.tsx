@@ -8,7 +8,7 @@ import { store } from '../data/store';
 import { GENRES, TIERS, TIER_ORDER, generate, parse, progress, syncPlatinum } from '../data/trophies';
 import type { GenreKey, Item, Tier, Trophy } from '../data/types';
 import type { CodedError } from '../data/worker';
-import { BusyButton, Check, Chip, Sheet, ask, btn, cn, input, toast } from '../ui/kit';
+import { BusyButton, Check, Chip, Num, Sheet, ask, btn, cn, input, toast } from '../ui/kit';
 
 export function TrophyCup({ tier, size = 22 }: { tier: Tier; size?: number }) {
   const c = TIERS[tier].hex;
@@ -113,8 +113,8 @@ export function TrophySection({ item }: { item: Item }) {
         <>
           <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-line bg-surface px-4 py-3">
             <div className="min-w-40 flex-1">
-              <div className="flex justify-between text-[13px]"><span className="text-muted">{p.done} of {p.total} earned</span><span className="font-semibold tabular-nums">{p.pct}%</span></div>
-              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-room-trophies" style={{ width: `${p.pct}%` }} /></div>
+              <div className="flex justify-between text-[13px]"><span className="text-muted"><Num value={p.done} /> of {p.total} earned</span><span className="font-semibold tabular-nums"><Num value={p.pct} suffix="%" /></span></div>
+              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-room-trophies transition-[width] duration-500 ease-[var(--ease-out-quint)]" style={{ width: `${p.pct}%` }} /></div>
             </div>
             <div className="flex gap-4">
               {TIER_ORDER.map(t => p.counts[t][1] > 0 && (
