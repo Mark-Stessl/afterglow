@@ -212,3 +212,10 @@
   .fcase-medal { width: 56px; height: 33px; bottom: 4px; }
 }
 @media (prefers-reduced-motion: reduce) { .fcase-cup, .fcase-cup.fresh .fcase-trophy::after { animation: none; } .fcase-trophy { transition: none; } }
+
+/* ---------- Home: the house (src/three/House.tsx) ---------- */
+/* the whole window under the top bar (phones: also above the bottom nav) */
+.house { height: max(420px, calc(100dvh - 7rem - 1px - env(safe-area-inset-top) - env(safe-area-inset-bottom))); cursor: grab; }
+@media (min-width: 768px) { .house { height: max(480px, calc(100dvh - 3.5rem - 1px - env(safe-area-inset-top))); } }
+.house[data-dragging] { cursor: grabbing; }
+@media (min-width: 768px) { .house { cursor: default; } }

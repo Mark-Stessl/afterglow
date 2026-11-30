@@ -119,10 +119,9 @@ export function App() {
         ) : room ? (
           <Library key={room.id} room={room} />
         ) : (
-          <section className="flex min-h-[calc(100dvh-3.5rem)] flex-col justify-center pt-4 pb-24 md:pb-6">
+          <section>
             <h1 className="sr-only">Afterglow</h1>
             <Overview />
-            <p className="m-0 mt-1 text-center text-xs text-muted">Build {__BUILD__}</p>
           </section>
         )}
       </main>
