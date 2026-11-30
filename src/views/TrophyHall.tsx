@@ -95,35 +95,39 @@ function RankPlaque() {
 function Portrait({ item, at }: { item: Item; at?: string | null }) {
   const [failed, setFailed] = useState(false);
   return (
-    <a href={href('item', item.id)} className="group relative flex flex-col items-center pt-4 text-inherit no-underline">
+    <a href={href('item', item.id)} className="group relative mx-auto flex w-full max-w-[150px] flex-col items-center pt-4 text-inherit no-underline">
       <span aria-hidden="true" className="pointer-events-none absolute -top-5 left-1/2 h-[120px] w-[150px] -translate-x-1/2 bg-[radial-gradient(50%_60%_at_50%_0%,#fff4d633,transparent_70%)] transition-opacity group-hover:opacity-100 sm:opacity-80" />
       <span aria-hidden="true" className="absolute top-1 h-[5px] w-[34px] rounded-[3px] bg-[linear-gradient(#cfb37a,#6e5522)] shadow-[0_2px_0_#0008]" />
-      <span className="block aspect-[3/4] w-full rounded p-[7px] shadow-[0_14px_26px_#000c,inset_0_1px_0_#fff6] transition-transform duration-300 group-hover:-translate-y-0.5" style={{ background: BRASS }}>
-        <span className="relative block h-full w-full overflow-hidden rounded-sm bg-[#1a140b] shadow-[inset_0_0_0_3px_#1a140b]">
+      <span className="relative block aspect-[3/4] w-full overflow-hidden rounded shadow-[0_14px_26px_#000c,inset_0_1px_0_#fff6] transition-transform duration-300 group-hover:-translate-y-0.5" style={{ background: BRASS }}>
+        <span className="absolute inset-[7px] block overflow-hidden rounded-sm bg-[#1a140b] shadow-[inset_0_0_0_3px_#1a140b]">
           {item.cover && !failed
-            ? <img src={item.cover} alt="" loading="lazy" onError={() => setFailed(true)} className="h-full w-full object-cover" />
+            ? <img src={item.cover} alt="" loading="lazy" onError={() => setFailed(true)} className="absolute inset-0 h-full w-full object-cover" />
             : <span className="grid h-full place-items-center px-2 text-center font-serif text-[13px] text-[#f3e6c8]">{item.title}</span>}
           <span aria-hidden="true" className="pointer-events-none absolute inset-0 shadow-[inset_0_0_18px_#0009]" />
         </span>
       </span>
-      <span className="mt-2.5 block max-w-full rounded-[3px] bg-[linear-gradient(180deg,#e8cf8f,#a57d33)] px-2.5 pb-1.5 pt-1 text-center text-[#2a1d08] shadow-[inset_0_1px_0_#fff8,0_3px_6px_#0008]">
-        <b className="block max-w-[118px] truncate font-serif text-[11.5px] font-bold">{item.title}</b>
-        {at && <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em] opacity-75">{new Date(at).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</span>}
+      <span className="mt-2.5 flex h-[38px] w-full flex-col items-center justify-center rounded-[3px] bg-[linear-gradient(180deg,#e8cf8f,#a57d33)] px-2 text-center text-[#2a1d08] shadow-[inset_0_1px_0_#fff8,0_3px_6px_#0008]">
+        <b className="block w-full truncate font-serif text-[11.5px] font-bold leading-tight">{item.title}</b>
+        <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em] opacity-75">{at ? new Date(at).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) : 'Platinum'}</span>
       </span>
     </a>
   );
 }
 
-/** A trophy cup filled with teal light up to the game's progress. */
+/** A sturdy trophy cup filled with teal light up to the game's progress (all cups one size). */
 function FillCup({ pct, id }: { pct: number; id: string }) {
-  const clip = `hall-cup-${id}`;
+  const clip = 'hall-cup-' + id;
+  const bowl = 'M14 10h36v12a18 18 0 0 1-36 0z';
   return (
-    <svg viewBox="0 0 64 72" aria-hidden="true" className="h-[62px] w-[56px] sm:h-[72px] sm:w-16">
-      <defs><clipPath id={clip}><path d="M14 4h36v20a18 18 0 0 1-36 0z" /></clipPath></defs>
-      <path d="M14 4h36v20a18 18 0 0 1-36 0z" fill="#0c0b09" stroke="#c9b07a" strokeWidth="1.6" />
-      <rect x="14" y={4 + 38 * (1 - pct / 100)} width="36" height="40" fill="#5EEAD4" clipPath={`url(#${clip})`} opacity=".9" style={{ filter: 'drop-shadow(0 0 6px #5eead4)' }} />
-      <path d="M14 8H6a8 8 0 0 0 10 12M50 8h8a8 8 0 0 1-10 12" stroke="#c9b07a" strokeWidth="1.6" fill="none" />
-      <path d="M29 42h6l2 10H27z M22 54h20v6H22z" fill="#c9b07a" />
+    <svg viewBox="0 0 64 64" aria-hidden="true" className="h-[52px] w-[52px] sm:h-14 sm:w-14">
+      <defs><clipPath id={clip}><path d={bowl} /></clipPath></defs>
+      <path d="M14 14H8a7 7 0 0 0 8 10M50 14h6a7 7 0 0 1-8 10" stroke="#c9b07a" strokeWidth="3" fill="none" strokeLinecap="round" />
+      <path d={bowl} fill="#0c0b09" />
+      <rect x="14" y={10 + 30 * (1 - pct / 100)} width="36" height="32" fill="#5EEAD4" clipPath={'url(#' + clip + ')'} style={{ filter: 'drop-shadow(0 0 5px #5eead4)' }} />
+      <path d={bowl} fill="none" stroke="#c9b07a" strokeWidth="3" strokeLinejoin="round" />
+      <path d="M28 40h8l1.5 8h-11z" fill="#c9b07a" />
+      <rect x="20" y="48" width="24" height="7" rx="1.5" fill="#c9b07a" />
+      <rect x="23" y="50.5" width="18" height="2" rx="1" fill="#8a6a2a" />
     </svg>
   );
 }
@@ -146,7 +150,7 @@ export function TrophyHall({ plats, year, hasAny }: { plats: { g: Item; p?: Trop
 
       <Eyebrow className="mt-6">Hall of fame · {plats.length} platinum{year === 'all' ? '' : ` in ${year}`}</Eyebrow>
       {plats.length ? (
-        <div className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-[repeat(auto-fill,minmax(130px,1fr))] sm:gap-x-[18px] sm:gap-y-[22px]">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-[repeat(auto-fill,minmax(130px,150px))] sm:justify-between sm:gap-x-[18px] sm:gap-y-[22px]">
           {plats.map(({ g, p }) => <Portrait key={g.id} item={g} at={p?.doneAt} />)}
         </div>
       ) : (
@@ -157,7 +161,7 @@ export function TrophyHall({ plats, year, hasAny }: { plats: { g: Item; p?: Trop
         <div className="rounded-[18px] bg-[linear-gradient(180deg,#15120e,#0e0c09)] p-4 shadow-[inset_0_0_0_1px_#2c251b] sm:p-[18px]">
           <Eyebrow>Almost there</Eyebrow>
           {going.length ? (
-            <div className="grid grid-cols-3 gap-x-2.5 gap-y-3.5">
+            <div className="grid grid-cols-3 gap-x-2.5 gap-y-4">
               {going.map(({ g, p }) => (
                 <a key={g.id} href={href('item', g.id)} className="flex min-w-0 flex-col items-center gap-1.5 text-center text-text no-underline">
                   <FillCup pct={p.pct} id={g.id} />
