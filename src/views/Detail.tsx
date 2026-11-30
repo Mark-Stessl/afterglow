@@ -34,7 +34,17 @@ function Stepper({ value, max, onChange, label, get }: { value: number; max?: nu
   );
 }
 
-function Seasons({ item, light }: { item: Item; light: string }) {
+/** The picked season's own cover, fading in when you switch seasons; gone if it does not load. */
+function SeasonCover({ src }: { src: string }) {
+  const [state, setState] = useState<'loading' | 'ok' | 'failed'>('loading');
+  if (state === 'failed') return null;
+  return (
+    <img src={src} alt="" loading="lazy" onLoad={() => setState('ok')} onError={() => setState('failed')}
+      className={cn('aspect-[2/3] w-[64px] shrink-0 rounded-md object-cover shadow-[0_6px_16px_#000a,0_0_0_1px_#ffffff14] transition-opacity duration-300 sm:w-[76px]', state === 'ok' ? 'opacity-100' : 'opacity-0')} />
+  );
+}
+
+function Seasons({ item, light, onCover }: { item: Item; light: string; onCover?: (url: string | undefined) => void }) {
   const list = seasonsOf(item);
   const edit = (i: number, patch: Partial<Season>) => {
     const fresh = store.get(item.id)!;
@@ -51,6 +61,8 @@ function Seasons({ item, light }: { item: Item; light: string }) {
   // the picked season (its episodes are counted below the tiles): the one you are on to start with
   const [sel, setSel] = useState(Math.max(0, nowAt));
   const cur = list[Math.min(sel, list.length - 1)];
+  // the page's big cover shows the picked season too
+  useEffect(() => { onCover?.(cur?.cover || undefined); }, [cur?.cover]); // eslint-disable-line react-hooks/exhaustive-deps
   const rail = useRef<HTMLDivElement>(null);
   useEffect(() => {
     setSel(Math.max(0, nowAt));
@@ -62,7 +74,7 @@ function Seasons({ item, light }: { item: Item; light: string }) {
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="m-0 text-xl font-semibold">TV guide</h2>
         <span className="flex items-center gap-3 text-[13px] text-muted">
-          {item.type === 'anime' ? 'Seasons and movies' : 'Seasons'}
+          <span className="max-sm:hidden">{item.type === 'anime' ? 'Seasons and movies' : 'Seasons'}</span>
           {behind && <button type="button" className={cn(btn.secondary, btn.small)} onClick={() => catchUp(store.get(item.id)!)}>Mark all watched</button>}
         </span>
       </div>
@@ -101,6 +113,7 @@ function Seasons({ item, light }: { item: Item; light: string }) {
         const movie = x.format === 'MOVIE';
         return (
           <div role="tabpanel" className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-xl border border-line bg-surface px-4 py-3">
+            {x.cover && <SeasonCover key={x.id} src={x.cover} />}
             <div className="min-w-0 flex-1 basis-40">
               <div className="flex items-center gap-2 font-semibold">
                 {x.label}
@@ -264,7 +277,9 @@ export function Detail({ id }: { id: string }) {
 
   const room = roomOf(item);
   const plus = plusOneLabel(item);
-  const tint = useCoverTint(item.cover);
+  const [seasonCover, setSeasonCover] = useState<string | undefined>();
+  useEffect(() => setSeasonCover(undefined), [item.id]);
+  const tint = useCoverTint(seasonCover || item.cover);
   const rel = releaseInfo(item);
   const meta = [TYPES[item.type].label, item.platform, item.year, item.runtime ? `${item.runtime} min` : '', item.kind && item.type === 'manga' ? item.kind : ''].filter(Boolean);
   const del = async () => {
@@ -299,7 +314,7 @@ export function Detail({ id }: { id: string }) {
       <header className="relative mt-4 grid gap-6 sm:grid-cols-[200px_1fr] sm:gap-8">
         {/* the cover's own colour, a soft light behind cover and title */}
         <div aria-hidden="true" className={cn('cover-glow', tint && 'is-on')} style={tint ? { '--tint': tint } as React.CSSProperties : undefined} />
-        <div className="mx-auto w-44 max-sm:hidden sm:mx-0 sm:w-full"><div className="card-frame relative"><Cover item={item} /></div></div>
+        <div className="mx-auto w-44 max-sm:hidden sm:mx-0 sm:w-full"><div className="card-frame relative"><Cover key={seasonCover || 'main'} item={seasonCover ? { ...item, cover: seasonCover } : item} /></div></div>
         <div className="min-w-0">
           <h1 className="item-title m-0 text-3xl font-bold leading-tight text-balance sm:text-4xl">{item.title}</h1>
           <p className="m-0 mt-2 text-muted">{meta.join(' · ')}</p>
@@ -351,7 +366,7 @@ export function Detail({ id }: { id: string }) {
         </div>
       </header>
 
-      {(item.type === 'anime' || item.type === 'series') && <Seasons item={item} light={room.light} />}
+      {(item.type === 'anime' || item.type === 'series') && <Seasons item={item} light={room.light} onCover={setSeasonCover} />}
       {item.type === 'manga' && <Manga item={item} />}
       {item.type === 'game' && <TrophySection item={item} />}
 
