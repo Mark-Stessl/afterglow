@@ -26,7 +26,8 @@ export async function pushState(): Promise<PushState> {
   return sub ? 'on' : 'off';
 }
 
-const keyBytes = (b64: string) => {
+/** The server's public key (base64url) as the bytes PushManager wants. */
+export const keyBytes = (b64: string) => {
   const s = atob(b64.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((b64.length + 3) % 4));
   return Uint8Array.from(s, c => c.charCodeAt(0));
 };

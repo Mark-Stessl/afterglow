@@ -5,7 +5,7 @@ import * as PSN from '../data/psn';
 import { disablePush, enablePush, pushState, testPush, type PushState } from '../data/push';
 import * as Steam from '../data/steam';
 import * as Sync from '../data/sync';
-import { DEFAULT_WORKER, setWorkerUrl, workerUrl, type CodedError } from '../data/worker';
+import { DEFAULT_WORKER, serverAddress, setWorkerUrl, workerUrl, type CodedError } from '../data/worker';
 import { BusyButton, ask, btn, cn, input, toast } from '../ui/kit';
 
 function Row({ title, state, children }: { title: string; state: string; children: ReactNode }) {
@@ -50,8 +50,8 @@ function ServerRow() {
     setTimeout(() => location.reload(), 700);
   };
   const check = async () => {
-    const u = url.trim().replace(/\/+$/, '');
-    if (!/^https:\/\/[^\s/]+$/.test(u)) { toast('That is not a server address', 'It looks like https://afterglow-server.name.workers.dev'); return; }
+    const u = serverAddress(url);
+    if (!u) { toast('That is not a server address', 'It looks like https://afterglow-server.name.workers.dev'); return; }
     try {
       const r = await fetch(u + '/');
       const d = await r.json();

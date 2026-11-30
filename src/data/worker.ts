@@ -19,6 +19,12 @@ export function lsMerge<T extends object>(key: string, patch: Partial<T>): Parti
 export const workerUrl = () => {
   try { return (localStorage.getItem(WORKER_KEY) || DEFAULT_WORKER).replace(/\/+$/, ''); } catch { return DEFAULT_WORKER; }
 };
+/** A server address as typed: https, a host and nothing after it (a trailing slash is fine). Null when it is not one. */
+export function serverAddress(input: string): string | null {
+  const u = input.trim().replace(/\/+$/, '');
+  return /^https:\/\/[^\s/]+$/.test(u) ? u : null;
+}
+
 export const setWorkerUrl = (url: string) => { try { localStorage.setItem(WORKER_KEY, url.trim()); } catch { /* ignore */ } };
 
 /** The sync key header, when sync is set up. */

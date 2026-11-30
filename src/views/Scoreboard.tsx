@@ -5,7 +5,8 @@
  * year day by day. Dated history: episode and chapter logs, trophy dates, finish dates.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { allTrophyStats, hoursOf, seasonsOf } from '../data/items';
+import { allTrophyStats, hoursOf } from '../data/items';
+import { dayActivity, dayKey, scoreNumbers, topActivity } from '../data/stats';
 import { store, useStoreVersion } from '../data/store';
 import { progress } from '../data/trophies';
 import type { Item } from '../data/types';
@@ -53,34 +54,9 @@ function Dots({ value, color, className }: { value: number; color: string; class
 
 /* ---------- numbers ---------- */
 
-const inYear = (iso: string | null | undefined, y: number) => !!iso && new Date(iso).getFullYear() === y;
-const inMonth = (iso: string | null | undefined) => { if (!iso) return false; const d = new Date(iso), n = new Date(); return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth(); };
-const logSum = (items: Item[], key: 'watchLog' | 'readLog', test: (at: string) => boolean) =>
-  items.reduce((a, i) => a + (i[key] || []).reduce((b, e) => b + (test(e.at) ? e.n : 0), 0), 0);
-
 function useNumbers(year: number | 'all') {
-  const all = store.all();
-  const shows = all.filter(i => i.type === 'anime' || i.type === 'series');
-  const manga = all.filter(i => i.type === 'manga');
-  const movies = all.filter(i => i.type === 'movie' && i.status === 'done');
-  const games = all.filter(i => i.type === 'game');
-  const plats = games.flatMap(g => (g.trophies || []).filter(t => t.tier === 'platinum' && t.done));
-  const y = year === 'all' ? 0 : year;
-  const t = (iso?: string | null) => year === 'all' || inYear(iso, y);
-  return {
-    hours: games.reduce((a, g) => a + (hoursOf(g) || 0), 0),
-    hoursSub: `${games.filter(g => (hoursOf(g) || 0) > 0).length} games · all time`,
-    // all time: the counters, or the log when it holds more (the log only starts once Afterglow keeps it)
-    episodes: year === 'all' ? Math.max(shows.reduce((a, i) => a + seasonsOf(i).reduce((b, s) => b + (s.seen || 0), 0), 0), logSum(shows, 'watchLog', () => true)) : logSum(shows, 'watchLog', t),
-    episodesMonth: logSum(shows, 'watchLog', inMonth),
-    chapters: year === 'all' ? Math.max(manga.reduce((a, i) => a + Math.floor(i.chaptersRead || 0), 0), logSum(manga, 'readLog', () => true)) : logSum(manga, 'readLog', t),
-    chaptersMonth: logSum(manga, 'readLog', inMonth),
-    movies: movies.filter(m => year === 'all' || inYear(m.finishedAt, y)).length,
-    moviesMonth: movies.filter(m => inMonth(m.finishedAt)).length,
-    platinum: plats.filter(p => t(p.doneAt)).length,
-    platinumMonth: plats.filter(p => inMonth(p.doneAt)).length,
-    finished: all.filter(i => i.status === 'done' && (year === 'all' || inYear(i.finishedAt, y))).length,
-  };
+  const n = scoreNumbers(store.all(), year);
+  return { ...n, hoursSub: `${n.gamesPlayed} games · all time` };
 }
 
 /* ---------- parts ---------- */
@@ -224,20 +200,8 @@ function YearGrid({ year }: { year: number | 'all' }) {
     const end = year === 'all' ? new Date() : new Date(year, 11, 31);
     const start = year === 'all' ? new Date(end.getFullYear(), end.getMonth(), end.getDate() - 364) : new Date(year, 0, 1);
     start.setDate(start.getDate() - ((start.getDay() + 6) % 7)); // weeks start on Monday
-    const key = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-    const acts = new Map<string, { watched: number; read: number; trophies: number; movies: number }>();
-    const add = (iso: string | null | undefined, k: 'watched' | 'read' | 'trophies' | 'movies', n = 1) => {
-      if (!iso) return;
-      const d = new Date(iso), id = key(d);
-      const a = acts.get(id) || { watched: 0, read: 0, trophies: 0, movies: 0 };
-      a[k] += n; acts.set(id, a);
-    };
-    store.all().forEach(i => {
-      (i.watchLog || []).forEach(e => add(e.at, 'watched', e.n));
-      (i.readLog || []).forEach(e => add(e.at, 'read', e.n));
-      (i.trophies || []).forEach(t => { if (t.done) add(t.doneAt, 'trophies'); });
-      if (i.type === 'movie' && i.status === 'done') add(i.finishedAt, 'movies', 3);
-    });
+    const acts = dayActivity(store.all());
+    const key = dayKey;
     const out: { date: Date; act?: { watched: number; read: number; trophies: number; movies: number }; future: boolean; outside: boolean }[] = [];
     const today = new Date();
     for (const d = new Date(start); d <= end || out.length % 7; d.setDate(d.getDate() + 1)) {
@@ -261,7 +225,7 @@ function YearGrid({ year }: { year: number | 'all' }) {
             const n = total(d.act);
             let style: React.CSSProperties | undefined;
             if (n > 0 && !d.outside) {
-              const top = (Object.entries(d.act!) as [keyof typeof colour, number][]).sort((a, b) => b[1] - a[1])[0][0];
+              const top = topActivity(d.act!);
               const k = Math.min(1, 0.3 + (n / peak) * 0.9);
               style = { background: colour[top], opacity: k, boxShadow: n >= peak * 0.7 ? `0 0 6px ${colour[top]}` : undefined };
             }

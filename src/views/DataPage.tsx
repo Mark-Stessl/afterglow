@@ -4,6 +4,7 @@ import { readNightshelfLocal, store, useStoreVersion } from '../data/store';
 import { allTrophyStats } from '../data/items';
 import { href } from '../router';
 import { Connections } from './Connections';
+import { AnimeImport } from './AnimeImport';
 import { ask } from '../ui/kit';
 
 type Note = { kind: 'ok' | 'error'; text: string } | null;
@@ -95,6 +96,8 @@ export function DataPage() {
             <p className="m-0">No Nightshelf data in this browser. Open Nightshelf on the device that has your data and use “Back up” there, then import the file below.</p>
           )}
         </Panel>
+
+        <AnimeImport />
 
         <Panel title="Backup file">
           <p className="m-0">Works with Afterglow and Nightshelf backups (.json).</p>

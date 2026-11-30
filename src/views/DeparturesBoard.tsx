@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { newCount, newItems, upcomingEntries, upcomingText, type CalendarEntry } from '../data/items';
 import type { Item } from '../data/types';
 import { useStoreVersion } from '../data/store';
+import { countdown, dayDiff, dayLabel, startOfDay, status, type Status } from '../data/departures';
 import { href } from '../router';
 import { cn } from '../ui/kit';
 import { MonthCalendar } from './MonthCalendar';
@@ -43,37 +44,7 @@ function useNow() {
 }
 
 const hhmm = (t: number) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-const startOfDay = (t: number) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
-const dayDiff = (t: number, now: number) => Math.round((startOfDay(t) - startOfDay(now)) / 864e5);
-
-function dayLabel(t: number, now: number) {
-  const n = dayDiff(t, now);
-  const date = new Date(t).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
-  if (n <= 0) return ['Today', date];
-  if (n === 1) return ['Tomorrow', date];
-  if (n < 7) return [new Date(t).toLocaleDateString('en-GB', { weekday: 'long' }), new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })];
-  if (n < 14) return ['Next week', date];
-  return [`In ${Math.round(n / 7)} weeks`, date];
-}
-
-/** Countdown on the flaps: "00:18" (hours:minutes) today, "2D 04H" within a week, "12 DAYS" later. */
-function countdown(e: CalendarEntry, now: number): [string, string] {
-  if (e.dateOnly) {
-    const n = dayDiff(e.t, now);
-    return n <= 0 ? ['TODAY', 'Out today'] : [`${n} ${n === 1 ? 'DAY' : 'DAYS'}`, n === 1 ? 'Out tomorrow' : 'Until it is out'];
-  }
-  const mins = Math.max(0, Math.round((e.t - now) / 60000));
-  if (mins < 24 * 60) return [`${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`, 'Hours : minutes'];
-  const d = Math.floor(mins / 1440), h = Math.floor((mins % 1440) / 60);
-  return d < 7 ? [`${d}D ${String(h).padStart(2, '0')}H`, 'Days and hours'] : [`${d} DAYS`, 'Until it is out'];
-}
-
-function status(e: CalendarEntry, now: number): { text: string; cls: string } {
-  if (e.kind === 'ep' && e.last) return { text: 'Finale', cls: 'text-[#ff7a59]' };
-  if (e.kind === 'start') return { text: 'Premiere', cls: 'text-amber' };
-  if (dayDiff(e.t, now) <= 0) return { text: 'Boarding', cls: 'text-[#5ee08a] motion-safe:animate-pulse' };
-  return { text: 'On time', cls: 'text-muted' };
-}
+const STATUS_CLS: Record<Status, string> = { Finale: 'text-[#ff7a59]', Premiere: 'text-amber', Boarding: 'text-[#5ee08a] motion-safe:animate-pulse', 'On time': 'text-muted' };
 
 function Cover({ item, className }: { item: Item; className?: string }) {
   const g = GATE[item.type];
@@ -152,7 +123,7 @@ function Board({ entries, now }: { entries: CalendarEntry[]; now: number }) {
             {d.label[0]}<span className="ml-2 text-muted">{d.label[1]}</span>
           </td></tr>
           {d.list.map((e, i) => {
-            const g = GATE[e.it.type], st = status(e, now);
+            const g = GATE[e.it.type], st = { text: status(e, now), cls: STATUS_CLS[status(e, now)] };
             const go = () => { location.hash = href('item', e.it.id); };
             return (
               <tr key={i} onClick={go} className="cursor-pointer border-t border-[#17171d] hover:bg-white/[0.025]">
