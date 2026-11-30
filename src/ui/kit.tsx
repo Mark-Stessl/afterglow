@@ -7,7 +7,7 @@ export const cn = (...c: (string | false | null | undefined)[]) => c.filter(Bool
 
 const base = 'inline-flex min-h-11 cursor-pointer select-none items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40';
 export const btn = {
-  primary: `${base} bg-amber text-[#1a1206] hover:bg-[#f8c56a]`,
+  primary: `${base} bg-amber text-[#1a1206] hover:brightness-110`,
   secondary: `${base} border border-line bg-raised text-text hover:border-muted`,
   ghost: `${base} text-muted hover:bg-raised hover:text-text`,
   danger: `${base} border border-danger/50 text-[#ff8a8d] hover:bg-danger/10`,

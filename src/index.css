@@ -335,8 +335,8 @@ select {
 /* Each room re-tints the neutral tokens, so panels, hairlines, buttons, fields and highlights inside it
    (seasons, chapters, playtime, trophies, notes, steppers) all sit in the same material. */
 [data-room="cinema"]  { --color-ink: #14050a; --color-surface: #1f080c; --color-raised: #2e0f15; --color-line: #4a1a1f; }
-[data-room="games"]   { --color-ink: #080a22; --color-surface: #0e1236; --color-raised: #171d4d; --color-line: #232c6a; }
-[data-room="living"]  { --color-ink: #120c20; --color-surface: #1d1530; --color-raised: #2a1f45; --color-line: #3a2b55; }
+[data-room="games"]   { --color-amber: #7aa2ff; --color-ink: #080a22; --color-surface: #0e1236; --color-raised: #171d4d; --color-line: #232c6a; }
+[data-room="living"]  { --color-amber: #b996ff; --color-ink: #120c20; --color-surface: #1d1530; --color-raised: #2a1f45; --color-line: #3a2b55; }
 [data-room="reading"] { --color-ink: #1a1007; --color-surface: #2a1b0d; --color-raised: #3a2613; --color-line: #4f3519; }
 [data-room] textarea { background-color: #00000055; }
 /* empty rating stars stay visible on the rooms' darker materials */
