@@ -12,7 +12,7 @@ import { LivingScene, Sideboard, Tv } from '../components/LivingTv';
 import { OpenBook } from '../components/ReadingNook';
 import { ROOMS } from '../rooms';
 import { href } from '../router';
-import { Chip, HoldButton, Num, Sheet, Stars, ask, btn, cn, input, toast } from '../ui/kit';
+import { BackLink, Chip, HoldButton, Num, Sheet, Stars, ask, btn, cn, input, toast } from '../ui/kit';
 import { TrophySection } from './Trophies';
 import { useCoverTint } from '../ui/coverTint';
 
@@ -251,9 +251,7 @@ export function Detail({ id }: { id: string }) {
       <div aria-hidden="true" className="room-backdrop" />
       {/* top row: back to the room, and the cover (it belongs to the picture, not to the rating and +1 below) */}
       <div className="flex items-center justify-between gap-3">
-        <a href={href(room.id)} className="inline-flex min-h-11 items-center gap-2 text-sm text-muted no-underline hover:text-text">
-          <span aria-hidden="true">←</span> {room.name}
-        </a>
+        <BackLink to={href(room.id)}>{room.name}</BackLink>
         <CoverEditor item={item} />
       </div>
 

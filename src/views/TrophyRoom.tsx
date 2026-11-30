@@ -8,7 +8,7 @@ import { canDo3D } from '../components/Overview';
 import { RoomArt } from '../components/RoomArt';
 import type { Room } from '../rooms';
 import { href } from '../router';
-import { PillTrack, btn, cn } from '../ui/kit';
+import { BackLink, PillTrack, btn, cn } from '../ui/kit';
 import { DeparturesBoard } from './DeparturesBoard';
 import { TrophyHall } from './TrophyHall';
 import { Scoreboard } from './Scoreboard';
@@ -117,9 +117,7 @@ export function TrophyRoom({ room, tab = 'trophies' }: { room: Room; tab?: strin
   return (
     <section data-room="trophies" className="room-page relative mx-auto w-full max-w-5xl px-5 pt-6 pb-28 md:pb-12">
       <div aria-hidden="true" className="room-backdrop" />
-      <a href={href()} className="inline-flex min-h-11 items-center gap-2 text-sm text-muted no-underline hover:text-text">
-        <span aria-hidden="true">←</span> Building
-      </a>
+      <BackLink to={href()}>Home</BackLink>
       <header className="mt-3 flex items-end gap-4">
         <span aria-hidden="true" className="relative hidden h-12 w-20 shrink-0 sm:block" style={{ color: room.light }}><RoomArt id={room.id} /></span>
         <div>

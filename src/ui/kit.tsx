@@ -323,3 +323,15 @@ export function BusyButton({ onClick, children, className, busy: busyText = 'Wor
 export const Plus = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>;
 export const Check = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>;
 export const SearchIcon = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>;
+
+/** Back to the room or home: a round arrow button with its label, the whole thing clickable. */
+export function BackLink({ to, children }: { to: string; children: ReactNode }) {
+  return (
+    <a href={to} className="group -ml-1 inline-flex min-h-11 items-center gap-2.5 rounded-full py-1 pl-1 pr-3 text-sm font-medium text-muted no-underline transition-colors hover:text-text">
+      <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line bg-surface/80 text-text shadow-[inset_0_1px_0_#ffffff10,0_2px_8px_#0006] backdrop-blur-sm transition-[border-color,transform] duration-150 group-hover:border-muted group-active:scale-90 pointer-coarse:h-10 pointer-coarse:w-10">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
+      </span>
+      {children}
+    </a>
+  );
+}

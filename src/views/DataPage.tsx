@@ -8,7 +8,7 @@ import { allTrophyStats } from '../data/items';
 import { store, useStoreVersion } from '../data/store';
 import type { ItemType } from '../data/types';
 import { href } from '../router';
-import { Num, ask, btn, cn } from '../ui/kit';
+import { BackLink, Num, ask, btn, cn } from '../ui/kit';
 import { ICONS, SettingRow, SettingsGroup, SettingsScope } from '../ui/settings';
 import { AnimeImport } from './AnimeImport';
 import { NotifyRow, PsnRow, ServerRow, SteamRow, SyncRow, TmdbRow, useSteamRefresh } from './Connections';
@@ -73,9 +73,7 @@ export function DataPage() {
   return (
     <section data-room="settings" className="room-page relative mx-auto w-full max-w-2xl px-5 pt-6 pb-28 md:pb-12">
       <div aria-hidden="true" className="room-backdrop" />
-      <a href={href()} className="inline-flex min-h-11 items-center gap-2 text-sm text-muted no-underline hover:text-text">
-        <span aria-hidden="true">←</span> Home
-      </a>
+      <BackLink to={href()}>Home</BackLink>
       <h1 className="m-0 mt-2 text-3xl font-bold">Settings</h1>
       <p className="m-0 mt-1 text-muted">Everything is saved on this device. Sync keeps your other devices in step.</p>
       <Glance />

@@ -14,7 +14,7 @@ import { RoomArt } from '../components/RoomArt';
 import type { Room } from '../rooms';
 import { href } from '../router';
 import { checkNow } from '../news';
-import { Chip, PillTrack, Plus, SearchIcon, btn, cn, input, useRandomPick } from '../ui/kit';
+import { BackLink, Chip, PillTrack, Plus, SearchIcon, btn, cn, input, useRandomPick } from '../ui/kit';
 import { AddSheet } from './AddSheet';
 import { ADD_EVENT } from '../components/commandBus';
 
@@ -124,9 +124,7 @@ export function Library({ room }: { room: Room }) {
     <section data-room={room.id} className="room-page relative mx-auto w-full max-w-6xl px-5 pt-6 pb-28 md:pb-12">
       {/* the room's own material behind the whole page (index.css: .room-backdrop) */}
       <div aria-hidden="true" className="room-backdrop" />
-      <a href={href()} className="inline-flex min-h-11 items-center gap-2 text-sm text-muted no-underline hover:text-text">
-        <span aria-hidden="true">←</span> Building
-      </a>
+      <BackLink to={href()}>Home</BackLink>
 
       <header className="mt-3 flex flex-wrap items-end justify-between gap-4">
         <div className="flex items-end gap-4">
