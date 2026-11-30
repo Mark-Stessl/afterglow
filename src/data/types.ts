@@ -35,6 +35,8 @@ export interface Season {
   /** AniList format; 'MOVIE' marks a movie inside a series. */
   format?: string;
   episodes?: number | null;
+  /** Minutes per episode (movie: its length), when known. */
+  runtime?: number | null;
   seen?: number;
   complete?: boolean;
   year?: number | null;

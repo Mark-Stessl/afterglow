@@ -1,13 +1,15 @@
 /* Afterglow service worker. Built by vite.config.ts, which fills in the version and the app-shell file list per build.
  * - The app shell (index, entry script and styles, icons) is cached on install, so the app opens offline.
  * - Hashed build files (/assets/…) are cached the first time they load (the 3D chunks included).
- * - Fonts are cached across versions.
+ * - Fonts and 3D models are cached across versions (models cache-first: they are big and rarely change;
+ *   bump MODELS when a file in public/models changes, so everyone fetches the new set once).
  * - Everything else (covers, PSN/Steam/TVmaze/AniList, the sync worker) always goes to the network.
  * Nightshelf lives on the same origin (mark-stessl.github.io): only caches named "afterglow-…" are touched. */
 const VERSION = '__BUILD__';
 const CORE = __CORE__;
 const SHELL = `afterglow-${VERSION}`;
 const FONTS = 'afterglow-fonts';
+const MODELS = 'afterglow-models-1';
 const BASE = new URL('./', self.location).pathname; // "/afterglow/"
 
 self.addEventListener('install', event => {
@@ -17,7 +19,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     for (const key of await caches.keys()) {
-      if (key.startsWith('afterglow-') && key !== SHELL && key !== FONTS) await caches.delete(key);
+      if (key.startsWith('afterglow-') && key !== SHELL && key !== FONTS && key !== MODELS) await caches.delete(key);
     }
     await self.clients.claim();
   })());
@@ -58,6 +60,10 @@ self.addEventListener('fetch', event => {
   }
   if (url.origin === self.location.origin && url.pathname.startsWith(`${BASE}assets/`)) {
     event.respondWith(cacheFirst(request, SHELL));
+    return;
+  }
+  if (url.origin === self.location.origin && url.pathname.startsWith(`${BASE}models/`)) {
+    event.respondWith(cacheFirst(request, MODELS));
     return;
   }
   if (url.origin === self.location.origin && url.pathname.startsWith(BASE)) {

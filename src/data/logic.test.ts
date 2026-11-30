@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { generate, levelFromPoints, parse, progress, syncPlatinum } from './trophies';
 import { merge } from './sync';
-import { episodesBehind, mangaBehind, mediaProgress, parseHours, plusOneLabel, relabel, releaseInfo, seasonTotals, seasonsOf } from './items';
+import { episodesBehind, mangaBehind, mediaProgress, parseHours, plusOneLabel, relabel, releaseInfo, seasonTotals, seasonsOf, watchTime } from './items';
 import type { Item, Season, Trophy } from './types';
 
 const T = (tier: Trophy['tier'], done = false, dlc?: boolean): Trophy => ({ id: Math.random().toString(36), name: tier, desc: '', tier, done, dlc });
@@ -142,5 +142,21 @@ describe('hold +1', () => {
     expect(r).toEqual({ n: 6, what: 'Season 2' });
     expect(store.get(it0.id)!.seasonList![1].seen).toBe(10);
     expect(finishCurrent(store.get(it0.id)!).n).toBe(0);
+  });
+});
+
+describe('watch time', () => {
+  it('uses defaults and flags them as estimated', () => {
+    const a = item({ type: 'anime', seasonList: [{ id: '1', episodes: 12, seen: 10 }, { id: '2', format: 'MOVIE', seen: 1, complete: true }] });
+    expect(watchTime(a)).toEqual({ hours: 5.8, estimated: true });
+  });
+  it('uses stored lengths, complete seasons count all episodes', () => {
+    const s = item({ type: 'series', seasonList: [{ id: '1', episodes: 10, complete: true, runtime: 60 }] });
+    expect(watchTime(s)).toEqual({ hours: 10, estimated: false });
+  });
+  it('is null for nothing seen, unknown whole seasons and other types', () => {
+    expect(watchTime(item({ type: 'anime', seasonList: [{ id: '1', episodes: 12, seen: 0 }] }))).toBeNull();
+    expect(watchTime(item({ type: 'series', seasons: 2, seasonSeen: 1 }))).toBeNull();
+    expect(watchTime(item({ type: 'game' }))).toBeNull();
   });
 });

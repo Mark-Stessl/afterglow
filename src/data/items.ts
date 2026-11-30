@@ -72,6 +72,30 @@ export function seasonTotals(list: Season[]) {
 
 export const seasonDone = (x: Season) => !!x.complete || (!!x.episodes && (x.seen || 0) >= x.episodes);
 
+export const DEFAULT_EP_MIN = { anime: 24, series: 45 };
+export const DEFAULT_MOVIE_MIN = 110;
+
+/** Hours spent on a series or anime: episodes seen x episode length, plus seen movies. Missing lengths use defaults (estimated). */
+export function watchTime(item: Item): { hours: number; estimated: boolean } | null {
+  if (item.type !== 'series' && item.type !== 'anime') return null;
+  let minutes = 0, estimated = false, any = false;
+  for (const x of seasonsOf(item)) {
+    const seen = x.seen || 0;
+    if (x.format === 'MOVIE') {
+      if (!x.complete && seen <= 0) continue;
+      if (!x.runtime) estimated = true;
+      minutes += x.runtime || DEFAULT_MOVIE_MIN; any = true;
+      continue;
+    }
+    const n = x.complete && x.episodes ? x.episodes : seen;
+    if (n <= 0) continue;
+    const len = x.runtime || item.runtime;
+    if (!len) estimated = true;
+    minutes += n * (len || DEFAULT_EP_MIN[item.type]); any = true;
+  }
+  return any ? { hours: Math.round(minutes / 6) / 10, estimated } : null;
+}
+
 const currentIndex = (list: Season[]) => {
   let i = list.findIndex(x => (x.seen || 0) > 0 && !seasonDone(x));
   if (i < 0) i = list.findIndex(x => !seasonDone(x));

@@ -5,6 +5,7 @@ import { App } from './App';
 import { startSync } from './data/sync';
 import { registerServiceWorker } from './pwa';
 import { startNewsChecks } from './news';
+import { startMissingCovers } from './data/covers';
 import { setOnRateLimit } from './data/lookup';
 import { cleanGamePlusOne } from './data/items';
 import { toast } from './ui/kit';
@@ -34,6 +35,7 @@ cleanGamePlusOne();
 startSync();
 registerServiceWorker();
 startNewsChecks();
+startMissingCovers();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

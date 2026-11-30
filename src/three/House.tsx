@@ -5,12 +5,12 @@
  * door, trophy room. A glass label on every window and a click on the window walks you in.
  * Lazy chunk, frameloop "demand": it only renders while the camera moves.
  */
-import { houseMood, type Mood } from './mood';
+import { houseMood, seasonDate, winter, type Mood, type MoodName } from './mood';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer, useTexture } from '@react-three/drei';
 import { Bloom, EffectComposer, N8AO, ToneMapping, Vignette } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
-import { Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { createContext, Suspense, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { ROOMS, type RoomId } from '../rooms';
 import { Halo, HaloScale } from './glow';
@@ -104,6 +104,74 @@ function skyTexture(m: Mood) {
   return t;
 }
 
+/* ---------- winter ---------- */
+
+/** December and January: snow on the roofs, sills and hedges, and the windows a little warmer (see `winter` in mood.ts). */
+const Snowy = createContext(false);
+/** How much stronger the window, porch and lantern light is in winter. */
+const COSY = 1.35;
+/** Pulls a light colour towards warm lamplight in winter. */
+const cosy = (c: string, on: boolean) => on ? `#${new THREE.Color(c).lerp(new THREE.Color('#ffa75a'), 0.3).getHexString()}` : c;
+/** Snow keeps a little of its own pale light (moonlight off the snow), most at night, hardly any by day. */
+const SNOW_GLOW: Record<MoodName, number> = { evening: 0.3, night: 0.26, dawn: 0.16, day: 0.04 };
+
+let snowParts: { box: THREE.BoxGeometry; tip: THREE.CylinderGeometry; mat: THREE.MeshStandardMaterial; patch: THREE.MeshStandardMaterial } | null = null;
+/** One box geometry and one material, shared by every bit of snow (sized by scale). */
+function snow(mood?: Mood) {
+  if (!snowParts) {
+    const mat = new THREE.MeshStandardMaterial({ color: '#e9eef7', roughness: 0.93, emissive: '#4a5a82', emissiveIntensity: 0.2 });
+    // soft, uneven patches for the ground: a few overlapping blobs fading out
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const g = c.getContext('2d')!;
+    g.fillStyle = '#000'; g.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 7; i++) {
+      const x = 64 + Math.cos(i * 2.4) * 11 * (i % 3), y = 64 + Math.sin(i * 2.4) * 8 * (i % 3), r = 30 + (i * 11) % 22;
+      const rg = g.createRadialGradient(x, y, 2, x, y, r);
+      rg.addColorStop(0, 'rgba(255,255,255,.3)'); rg.addColorStop(0.6, 'rgba(255,255,255,.12)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = rg; g.fillRect(0, 0, 128, 128);
+    }
+    const patch = mat.clone();
+    Object.assign(patch, { alphaMap: new THREE.CanvasTexture(c), color: new THREE.Color('#bfc8d8'), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+    snowParts = { box: new THREE.BoxGeometry(1, 1, 1), tip: new THREE.CylinderGeometry(0.02, 0.18, 0.75, 9), mat, patch };
+  }
+  if (mood) { snowParts.mat.emissiveIntensity = SNOW_GLOW[mood.name]; snowParts.patch.emissiveIntensity = 0; }
+  return snowParts;
+}
+
+/** A slab of snow (only drawn in winter). */
+function Snow({ p, s, rot }: { p: V3; s: V3; rot?: V3 }) {
+  const on = useContext(Snowy);
+  if (!on) return null;
+  const { box, mat } = snow();
+  return <mesh geometry={box} material={mat} position={p} scale={s} rotation={rot} />;
+}
+
+/** Snow on the ground: drifts against the flower beds, a layer on the beds, the fountain's lawn ring. */
+function GroundSnow() {
+  const { patch, mat } = snow();
+  const spots: [number, number, number, number][] = [ // x, z, width, depth
+    // drifted against the flower beds in front of the house
+    [-6.4, ZW + 1.75, 6.2, 1.5], [6.4, ZW + 1.75, 6.2, 1.5],
+    // (loose patches out on the lawn read as floating ovals from the camera: left out on purpose)
+  ];
+  return (
+    <group>
+      {spots.map(([x, z, w, d], i) => (
+        <mesh key={i} material={patch} position={[x, 0.012, z]} rotation={[-Math.PI / 2, 0, (i % 3) * 0.4]}>
+          <planeGeometry args={[w, d]} />
+        </mesh>
+      ))}
+      {/* a thin layer on the flower beds */}
+      {[-1, 1].map(sx => <Snow key={sx} p={[sx * (HW / 2 + 1.3), 0.175, ZW + 0.65]} s={[HW - 3.3, 0.03, 1.04]} />)}
+      {/* the lawn ring around the fountain */}
+      <mesh material={mat} position={[0, 0.245, ZW + 9]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[2.42, 3.5, 48]} />
+      </mesh>
+    </group>
+  );
+}
+
 /* ---------- the house ---------- */
 
 /** The front wall with the window and door openings cut out, in stone. */
@@ -164,6 +232,8 @@ function Gables() {
               <meshStandardMaterial {...slate} color="#6d6f78" roughness={0.75} />
             </mesh>
             <B p={[0, 0.04, ZW + 0.42]} s={[len, 0.32, 0.12]} c="#e9e4da" r={0.6} />
+            {/* snow on the slates, a little over the bargeboard so it shows from below */}
+            <Snow p={[0, 0.36, ZF - 1.31]} s={[len - 0.05, 0.24, 4.5]} />
           </group>
         ))}
         {/* a little round window in the centre gable, lit from inside */}
@@ -184,8 +254,12 @@ function Gables() {
         <boxGeometry args={[2 * HW + 0.9, 0.2, 6.2]} />
         <meshStandardMaterial {...slate} color="#5e6068" roughness={0.78} />
       </mesh>
+      <group position={[0, YT + 1.55, ZF - 2.2]} rotation={[-0.62, 0, 0]}>
+        <Snow p={[0, 0.17, 0.05]} s={[2 * HW + 0.8, 0.14, 6.3]} />
+      </group>
       {/* eaves: white fascia along the top of the wall */}
       <B p={[0, YT + 0.05, ZW + 0.18]} s={[2 * HW + 0.7, 0.3, 0.5]} c="#e9e4da" r={0.6} />
+      <Snow p={[0, YT + 0.24, ZW + 0.19]} s={[2 * HW + 0.6, 0.08, 0.46]} />
     </>
   );
 }
@@ -212,6 +286,9 @@ function Window({ id }: { id: RoomId }) {
       {/* stone sill and a lintel */}
       <B p={[o.x, o.y - o.h / 2 - 0.12, ZW + 0.1]} s={[o.w + 0.5, 0.16, 0.34]} c="#cfc6b8" r={0.8} />
       <B p={[o.x, o.y + o.h / 2 + 0.16, ZW + 0.04]} s={[o.w + 0.4, 0.26, 0.14]} c="#cfc6b8" r={0.8} />
+      {/* snow on the sill and a thin line on the lintel */}
+      <Snow p={[o.x, o.y - o.h / 2, ZW + 0.11]} s={[o.w + 0.44, 0.08, 0.31]} />
+      <Snow p={[o.x, o.y + o.h / 2 + 0.315, ZW + 0.05]} s={[o.w + 0.34, 0.05, 0.13]} />
       {shutterW > 0.25 && [-1, 1].map(sx => (
         <group key={sx} position={[o.x + sx * (o.w / 2 + 0.1 + shutterW / 2), o.y, ZW + 0.05]}>
           <B p={[0, 0, 0]} s={[shutterW, o.h * 0.96, 0.06]} c="#2b1e16" r={0.7} />
@@ -224,6 +301,7 @@ function Window({ id }: { id: RoomId }) {
 
 /** The front door under a timber porch, two lanterns, a lit hall behind it. */
 function Porch() {
+  const on = useContext(Snowy), k = on ? COSY : 1;
   const wood = '#4a2f1d', dark = '#2b1b12';
   const zp = ZW + 1.7, ph = 3.9, w = 4.4;
   const ang = Math.atan2(1.5, w / 2);
@@ -231,11 +309,11 @@ function Porch() {
     <group position={[0, Y0, 0]}>
       {/* hall behind the door, warm */}
       <B p={[0, 1.65, ZF - 0.5]} s={[DOOR.w + 0.6, 3.6, 0.1]} c="#5a3a22" e="#ff9f4a" ei={0.35} />
-      <Halo p={[0, 2.6, ZF - 0.4]} size={[2.6, 2.6]} color="#ffb36b" strength={0.55} />
+      <Halo p={[0, 2.6, ZF - 0.4]} size={[2.6, 2.6]} color={cosy('#ffb36b', on)} strength={0.55 * k} />
       {/* double door, half open, with glass */}
       <B p={[-0.58, 1.65, ZW - 0.12]} s={[1.08, 3.2, 0.1]} c={wood} r={0.55} />
       <B p={[0.95, 1.65, ZW - 0.5]} s={[1.08, 3.2, 0.1]} rot={[0, -1.1, 0]} c={wood} r={0.55} />
-      <B p={[-0.58, 2.35, ZW - 0.06]} s={[0.7, 1.1, 0.02]} c="#ffcf8a" e="#ffb060" ei={0.9} />
+      <B p={[-0.58, 2.35, ZW - 0.06]} s={[0.7, 1.1, 0.02]} c="#ffcf8a" e="#ffb060" ei={0.9 * k} />
       {/* steps */}
       {[0, 1, 2].map(i => <B key={i} p={[0, -0.09 - i * 0.18 + 0.27, ZW + 0.35 + i * 0.42]} s={[w + 0.4 + i * 0.6, 0.18, 0.5 + 0.0]} c="#bdb4a6" r={0.85} />)}
       {/* posts, beam and the little timber gable */}
@@ -245,6 +323,7 @@ function Porch() {
         <group key={sx} position={[sx * w / 4, ph + 0.95, (zp + ZW) / 2]} rotation={[0, 0, -sx * ang]}>
           <B p={[0, 0, 0]} s={[Math.hypot(w / 2, 1.5) + 0.35, 0.22, zp - ZW + 0.9]} c="#4d4f56" r={0.75} />
           <B p={[0, -0.06, (zp - ZW) / 2 + 0.46]} s={[Math.hypot(w / 2, 1.5) + 0.35, 0.3, 0.1]} c={dark} r={0.6} />
+          <Snow p={[0, 0.18, 0.03]} s={[Math.hypot(w / 2, 1.5) + 0.3, 0.14, zp - ZW + 0.96]} />
         </group>
       ))}
       <B p={[0, ph + 0.75, zp + 0.36]} s={[0.16, 1.2, 0.12]} c={dark} r={0.6} />
@@ -253,7 +332,8 @@ function Porch() {
         <group key={sx} position={[sx * (DOOR.w / 2 + 0.5), 2.4, ZW + 0.18]}>
           <B p={[0, 0, 0]} s={[0.24, 0.38, 0.24]} c="#ffd18f" e="#ffb45a" ei={3.2} />
           <B p={[0, 0.24, 0]} s={[0.32, 0.08, 0.32]} c="#111" />
-          <Halo p={[0, 0.1, 0.05]} size={[2.2, 2.6]} color="#ffb060" strength={0.5} />
+          <Snow p={[0, 0.3, 0]} s={[0.3, 0.05, 0.3]} />
+          <Halo p={[0, 0.1, 0.05]} size={[2.2, 2.6]} color={cosy('#ffb060', on)} strength={0.5 * k} />
         </group>
       ))}
     </group>
@@ -276,12 +356,18 @@ function Grounds() {
   const geo = useMemo(() => new THREE.IcosahedronGeometry(1, 1), []);
   const mat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#1d3322', roughness: 0.95, flatShading: true }), []);
   const ref = useRef<THREE.InstancedMesh>(null);
+  const caps = useRef<THREE.InstancedMesh>(null);
+  const on = useContext(Snowy), k = on ? COSY : 1;
   useEffect(() => {
     const m = ref.current; if (!m) return;
     const o = new THREE.Object3D();
     bushes.forEach((b, i) => { o.position.set(...b.p); o.scale.set(b.s, b.s * 0.85, b.s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); });
     m.instanceMatrix.needsUpdate = true;
-  }, [bushes]);
+    // winter: a flattened white cap on each bush, poking just out of its top
+    const c = caps.current; if (!c) return;
+    bushes.forEach((b, i) => { o.position.set(b.p[0], b.p[1] + b.s * 0.51, b.p[2]); o.scale.set(b.s * 0.82, b.s * 0.38, b.s * 0.82); o.rotation.y = i; o.updateMatrix(); c.setMatrixAt(i, o.matrix); });
+    c.instanceMatrix.needsUpdate = true;
+  }, [bushes, on]);
   return (
     <group>
       {/* wet slate driveway: low roughness so the lights catch in it */}
@@ -298,10 +384,13 @@ function Grounds() {
       <B p={[-HW / 2 - 1.3, 0.08, ZW + 0.65]} s={[HW - 3.2, 0.16, 1.1]} c="#16231a" r={1} />
       <B p={[HW / 2 + 1.3, 0.08, ZW + 0.65]} s={[HW - 3.2, 0.16, 1.1]} c="#16231a" r={1} />
       <instancedMesh ref={ref} args={[geo, mat, bushes.length]} />
+      {on && <instancedMesh ref={caps} args={[geo, snow().mat, bushes.length]} />}
+      {on && <GroundSnow />}
       {/* little conifers between the bays and at the corners */}
       {[-HW + 0.2, -BAY / 2, BAY / 2, HW - 0.2].map(x => (
         <group key={x} position={[x, 0, ZW + 0.75]}>
           <Cy p={[0, 1.45, 0]} rt={0.02} rb={0.55} h={2.7} seg={9} c="#18301e" r={0.95} />
+          {on && <mesh geometry={snow().tip} material={snow().mat} position={[0, 2.43, 0]} />}
           <Halo p={[0, 1.2, -0.3]} size={[1.2, 3.2]} color="#ffcf8a" strength={0.18} />
         </group>
       ))}
@@ -315,9 +404,9 @@ function Grounds() {
       <Halo p={[0, YT + 1.4, ZW + 0.05]} size={[3.4, 3.2]} color="#ffbf73" strength={0.3} />
       {/* window light falling on the driveway */}
       {(['reading', 'trophies'] as RoomId[]).map(id => (
-        <Halo key={id} p={[SLOT[id].x, 0.02, ZW + 3.2]} rot={[-Math.PI / 2, 0, 0]} size={[4.6, 5]} color="#ffc681" strength={0.28} />
+        <Halo key={id} p={[SLOT[id].x, 0.02, ZW + 3.2]} rot={[-Math.PI / 2, 0, 0]} size={[4.6, 5]} color={cosy('#ffc681', on)} strength={0.28 * k} />
       ))}
-      <Halo p={[0, 0.02, ZW + 4]} rot={[-Math.PI / 2, 0, 0]} size={[3.6, 6]} color="#ffb060" strength={0.32} />
+      <Halo p={[0, 0.02, ZW + 4]} rot={[-Math.PI / 2, 0, 0]} size={[3.6, 6]} color={cosy('#ffb060', on)} strength={0.32 * k} />
       {/* path lights */}
       {lamps.map(x => (
         <group key={x} position={[x, 0, ZW + 4.6]}>
@@ -396,13 +485,14 @@ const ROOM_VIEW: Record<RoomId, (p: { w: number }) => ReactNode> = {
 
 function RoomBehind({ i, onPick }: { i: number; onPick: (i: number) => void }) {
   const id = ROOMS[i].id, s = SLOT[id], o = opening(id);
+  const on = useContext(Snowy);
   return (
     <group>
       <group position={[s.x, s.y, 0]}>
         <group scale={[1, 1, DEPTH]}>{ROOM_VIEW[id]({ w: WIDTH[id] })}</group>
       </group>
       {/* the room's own light on the stone around its window */}
-      <Halo p={[o.x, o.y, ZW + 0.03]} size={[o.w + 1.6, o.h + 1.4]} color={LIGHT[id]} strength={0.1} />
+      <Halo p={[o.x, o.y, ZW + 0.03]} size={[o.w + 1.6, o.h + 1.4]} color={cosy(LIGHT[id], on)} strength={on ? 0.15 : 0.1} />
       <mesh position={[o.x, o.y, ZW + 0.2]}
         onClick={e => { e.stopPropagation(); onPick(i); }}
         onPointerOver={() => { document.body.style.cursor = 'pointer'; }}
@@ -462,7 +552,13 @@ function Rig({ nav }: { nav: HouseNav }) {
 export default function House({ nav, onReady, onPick }: { nav: HouseNav; onReady: () => void; onPick: (i: number) => void }) {
   useEffect(() => () => { document.body.style.cursor = ''; }, []);
   // the light follows the clock (read once per visit to the home screen)
-  const mood = useMemo(() => { const h = new URLSearchParams(location.search).get('hour'); return houseMood(h ? Number(h) : undefined); }, []); // ?hour=3 to look at another time
+  // ?hour=3 to look at another time, ?month=12 for the winter look
+  const { mood, cold } = useMemo(() => {
+    const q = new URLSearchParams(location.search), h = q.get('hour');
+    const mood = houseMood(h ? Number(h) : undefined), cold = winter(seasonDate(q.get('month')));
+    if (cold) snow(mood);
+    return { mood, cold };
+  }, []);
   return (
     <Canvas
       frameloop="demand"
@@ -486,6 +582,7 @@ export default function House({ nav, onReady, onPick }: { nav: HouseNav; onReady
       </Environment>
       <Rig nav={nav} />
       <Suspense fallback={null}>
+       <Snowy.Provider value={cold}>
         <Ready onReady={onReady} />
         <Sky mood={mood} />
         <Trees />
@@ -498,6 +595,7 @@ export default function House({ nav, onReady, onPick }: { nav: HouseNav; onReady
         <Porch />
         {ROOMS.map(r => <Window key={r.id} id={r.id} />)}
         {ROOMS.map((_, i) => <RoomBehind key={i} i={i} onPick={onPick} />)}
+       </Snowy.Provider>
       </Suspense>
       <EffectComposer multisampling={4}>
         <N8AO halfRes quality="performance" aoRadius={0.55} distanceFalloff={0.6} intensity={2.2} color="#000000" />

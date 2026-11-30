@@ -35,3 +35,16 @@ export const houseMood = (hour = new Date().getHours()): Mood => {
   const name = moodName(hour);
   return { name, ...MOODS[name] };
 };
+
+/** Winter look (snow on the house, cosier windows) in December and January, by the device's local date. */
+export const winter = (date = new Date()): boolean => {
+  const m = date.getMonth();
+  return m === 11 || m === 0;
+};
+
+/** `?month=12` (1–12) stands in for today's month, so the winter look can be checked any time of year. */
+export function seasonDate(month: string | null, now = new Date()): Date {
+  const m = Number(month);
+  if (!month || !Number.isInteger(m) || m < 1 || m > 12) return now;
+  return new Date(now.getFullYear(), m - 1, 15, now.getHours());
+}

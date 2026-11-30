@@ -2,7 +2,7 @@ import { tick } from '../ui/sound';
 import { useEffect, useRef, useState } from 'react';
 import { STATUS, TYPES } from '../data/constants';
 import {
-  catchUp, currentSeason, finishCurrent, epTotal, mangaBehind, hoursOf, materialize, parseHours, plusOne, plusOneLabel, released, releaseInfo, releaseWords, saveManga, saveSeasons, seasonDone, seasonsOf,
+  catchUp, currentSeason, finishCurrent, watchTime, epTotal, mangaBehind, hoursOf, materialize, parseHours, plusOne, plusOneLabel, released, releaseInfo, releaseWords, saveManga, saveSeasons, seasonDone, seasonsOf,
 } from '../data/items';
 import { store, useStoreVersion } from '../data/store';
 import type { Item, Season, Status } from '../data/types';
@@ -323,7 +323,7 @@ export function Detail({ id }: { id: string }) {
       {item.type === 'manga' && <OpenBook key={item.id} item={item} className="mt-4" />}
       {(item.type === 'series' || item.type === 'anime') && (
         <LivingScene className="mt-4">
-          <Tv key={item.id} item={item} type={item.type} className="mx-auto w-full max-w-[560px] sm:w-[66%]" />
+          <Tv key={item.id + (seasonCover || '')} item={seasonCover ? { ...item, cover: seasonCover } : item} type={item.type} className="mx-auto w-full max-w-[560px] sm:w-[66%]" />
           <Sideboard />
           <div aria-hidden="true" className="-mx-4 h-5 bg-[linear-gradient(180deg,#4a3b2f,#2c2219)] sm:-mx-8" />
         </LivingScene>
@@ -337,6 +337,13 @@ export function Detail({ id }: { id: string }) {
           <h1 className="item-title m-0 text-3xl font-bold leading-tight text-balance sm:text-4xl">{item.title}</h1>
           <p className="m-0 mt-2 text-muted">{meta.join(' · ')}</p>
           {item.genres?.length ? <p className="m-0 mt-1 text-[13px] text-muted/80">{item.genres.slice(0, 4).join(', ')}</p> : null}
+          {(() => {
+            // time spent: episodes seen × episode length (estimated when the length is not known)
+            const w = watchTime(item);
+            if (!w) return null;
+            const h = w.hours >= 10 ? Math.round(w.hours) : w.hours;
+            return <p className="m-0 mt-1 text-[13px] text-muted">{w.estimated ? 'About ' : ''}{h.toLocaleString('en')} h watched</p>;
+          })()}
           {rel && (() => {
             const w = releaseWords(rel);
             return (
