@@ -130,6 +130,38 @@ function QuickMenu({ room, id, from, onClose }: { room: RoomId; id: string; from
     return () => { removeEventListener('keydown', onKey); html.style.overflow = overflow; prev?.focus?.({ preventScroll: true }); };
   }, [onClose]);
 
+  // drag the menu down to close it (anywhere but on a button); the lifted cover goes along
+  const drag = useRef<{ y: number; t: number; dy: number; id: number } | null>(null);
+  const move = (dy: number, animate: boolean) => {
+    [panel.current, lift.current].forEach(el => {
+      if (!el) return;
+      el.style.transition = animate ? 'transform .26s cubic-bezier(.23,1,.32,1)' : 'none';
+      el.style.transform = dy ? `translateY(${dy}px)` : '';
+    });
+    const scrim = panel.current?.closest('.quick')?.querySelector<HTMLElement>('.quick-scrim');
+    if (scrim) scrim.style.opacity = dy ? String(Math.max(0.2, 1 - dy / 400)) : '';
+  };
+  const swipe = {
+    onPointerDown: (e: React.PointerEvent) => {
+      if ((e.target as Element).closest('button')) return;
+      drag.current = { y: e.clientY, t: performance.now(), dy: 0, id: e.pointerId };
+      (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    },
+    onPointerMove: (e: React.PointerEvent) => {
+      const g = drag.current;
+      if (!g) return;
+      g.dy = Math.max(0, e.clientY - g.y);
+      move(g.dy, false);
+    },
+    onPointerUp: () => {
+      const g = drag.current;
+      drag.current = null;
+      if (!g) return;
+      const v = g.dy / Math.max(1, performance.now() - g.t);
+      if (g.dy > 100 || (g.dy > 30 && v > 0.6)) onClose(); else move(0, true);
+    },
+  };
+
   if (!item) return null;
   const line = nextLine(item);
   const label = plusOneLabel(item);
@@ -145,7 +177,8 @@ function QuickMenu({ room, id, from, onClose }: { room: RoomId; id: string; from
         <div ref={lift} className="quick-lift w-[clamp(110px,34vw,150px)] shrink-0 origin-top-left">
           <div className="card-frame relative"><Cover item={item} /></div>
         </div>
-        <div ref={panel} className="quick-panel pointer-events-auto w-full rounded-[22px] bg-surface p-3.5 shadow-[0_0_0_1px_var(--color-line),0_24px_60px_#000c]">
+        <div ref={panel} {...swipe} onPointerCancel={swipe.onPointerUp} className="quick-panel pointer-events-auto w-full touch-none rounded-[22px] bg-surface p-3.5 shadow-[0_0_0_1px_var(--color-line),0_24px_60px_#000c]">
+          <div aria-hidden="true" className="mx-auto -mt-1 mb-2.5 h-1.5 w-10 rounded-full bg-line" />
           <div className="px-1">
             <div className="truncate font-display text-[18px] font-bold text-text">{item.title}</div>
             <div className="truncate text-[12.5px] text-muted">{meta}</div>
