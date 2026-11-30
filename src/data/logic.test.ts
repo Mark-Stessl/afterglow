@@ -125,3 +125,10 @@ describe('+1 on games', () => {
     expect(plusOneLabel({ id: 'm', type: 'movie', title: 'M', status: 'planned', addedAt: '', updatedAt: '' })).toBeNull();
   });
 });
+
+import { moodName } from '../three/mood';
+describe('house mood', () => {
+  it('follows the clock', () => {
+    expect([17, 21, 22, 3, 5, 8, 9, 16].map(moodName)).toEqual(['evening', 'evening', 'night', 'night', 'dawn', 'dawn', 'day', 'day']);
+  });
+});

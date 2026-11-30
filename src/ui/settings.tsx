@@ -33,6 +33,7 @@ export const ICONS = {
   list: sv(<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />),
   down: sv(<path d="M12 4v11M7 10l5 5 5-5M5 20h14" />),
   up: sv(<path d="M12 20V9M7 14l5-5 5 5M5 4h14" />),
+  sound: sv(<><path d="M4 9.5v5h4l5 4v-13l-5 4z" /><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11" /></>),
 };
 
 /** A real on/off switch with a knob that snaps across. */

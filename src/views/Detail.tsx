@@ -1,3 +1,4 @@
+import { tick } from '../ui/sound';
 import { useEffect, useState } from 'react';
 import { STATUS, TYPES } from '../data/constants';
 import {
@@ -23,7 +24,7 @@ const stepBtn = 'grid h-9 w-9 shrink-0 cursor-pointer touch-none select-none pla
 
 /** − value + ; hold either button to keep counting. `get` reads the live value so held repeats never use a stale one. */
 function Stepper({ value, max, onChange, label, get }: { value: number; max?: number | null; onChange: (n: number) => void; label: string; get: () => number }) {
-  const step = (d: number) => { const n = get() + d; if (n < 0 || (max && n > max)) return; onChange(n); };
+  const step = (d: number) => { const n = get() + d; if (n < 0 || (max && n > max)) return; tick(); onChange(n); };
   return (
     <div className="inline-flex items-center rounded-full border border-line bg-ink/60 p-1 shadow-[inset_0_1px_3px_#0006]" role="group" aria-label={label}>
       <HoldButton className={stepBtn} label={`One less (${label})`} disabled={value <= 0} onStep={() => step(-1)}>−</HoldButton>
@@ -295,7 +296,7 @@ export function Detail({ id }: { id: string }) {
           <div className="mt-3 flex flex-wrap items-center gap-4">
             <Stars value={item.rating || 0} onChange={n => store.update(item.id, { rating: n })} />
             {plus && (
-              <HoldButton className={cn(btn.primary, 'touch-none select-none')} onStep={() => { const it = store.get(item.id); if (it) plusOne(it); }}>
+              <HoldButton className={cn(btn.primary, 'touch-none select-none')} onStep={() => { const it = store.get(item.id); if (it && plusOneLabel(it)) { tick(); plusOne(it); } }}>
                 +1 {plus.toLowerCase()}
               </HoldButton>
             )}

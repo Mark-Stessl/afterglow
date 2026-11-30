@@ -2,7 +2,7 @@
  * Fake light spill for LED strips and backlights: additive gradient planes laid on the surfaces next to
  * a light. Far cheaper than real area lights and close enough at the overview's distance.
  */
-import { useMemo } from 'react';
+import { createContext, useContext, useMemo } from 'react';
 import * as THREE from 'three';
 import type { V3 } from './parts';
 
@@ -59,7 +59,11 @@ export function Spill({ p, size, rot, dir, color, strength = 0.24 }: {
 }
 
 /** A soft glow around a backlit thing (a TV's bias light, a neon sign), centred on `p`. */
+/** Dims a group of halos together (the house's garden lights follow the time of day). */
+export const HaloScale = createContext(1);
+
 export function Halo({ p, size, rot, color, strength = 0.5 }: { p: V3; size: [number, number]; rot?: V3; color: string; strength?: number }) {
+  strength *= useContext(HaloScale);
   return (
     <mesh position={p} rotation={rot}>
       <planeGeometry args={size} />

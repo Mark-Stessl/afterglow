@@ -1,4 +1,5 @@
 /** Trophy list of one game: tick, filter, paste a list, generate one, refresh from PlayStation/Steam. */
+import { chime, ding } from '../ui/sound';
 import { useState } from 'react';
 import { isPS } from '../data/constants';
 import { guessGenre } from '../data/lookup';
@@ -33,7 +34,8 @@ export function toggleTrophy(gameId: string, trophyId: string) {
   const list = g.trophies.map(x => x.id === trophyId ? { ...x, done: !x.done, doneAt: !x.done ? new Date().toISOString() : null } : { ...x });
   const plat = syncPlatinum(list);
   store.update(g.id, { trophies: list, ...(plat === 'earned' ? { status: 'done' as const } : {}) });
-  if (plat === 'earned') toast('Platinum!', g.title);
+  if (plat === 'earned') { chime(); toast('Platinum!', g.title); }
+  else if (!t.done) ding();
 }
 
 function setList(item: Item, list: Trophy[], source: string) {

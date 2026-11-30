@@ -5,6 +5,7 @@
  * door, trophy room. A glass label on every window and a click on the window walks you in.
  * Lazy chunk, frameloop "demand": it only renders while the camera moves.
  */
+import { houseMood, type Mood } from './mood';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer, useTexture } from '@react-three/drei';
 import { Bloom, EffectComposer, N8AO, ToneMapping, Vignette } from '@react-three/postprocessing';
@@ -12,7 +13,7 @@ import { ToneMappingMode } from 'postprocessing';
 import { Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { ROOMS, type RoomId } from '../rooms';
-import { Halo } from './glow';
+import { Halo, HaloScale } from './glow';
 import { modelUrl } from './models';
 import { B, Cy, type V3 } from './parts';
 import { Cinema } from './rooms/Cinema';
@@ -83,18 +84,19 @@ function useTiled(name: string, rx: number, ry: number) {
 }
 
 /** Dusk sky: deep blue above, a last glow at the horizon, a few soft clouds. */
-function skyTexture() {
+function skyTexture(m: Mood) {
   const c = document.createElement('canvas');
   c.width = 512; c.height = 512;
   const g = c.getContext('2d')!;
   const grad = g.createLinearGradient(0, 0, 0, 512);
-  grad.addColorStop(0, '#060b1d'); grad.addColorStop(0.45, '#13204a'); grad.addColorStop(0.78, '#3a4777'); grad.addColorStop(1, '#6b6c8f');
+  grad.addColorStop(0, m.sky[0]); grad.addColorStop(0.45, m.sky[1]); grad.addColorStop(0.78, m.sky[2]); grad.addColorStop(1, m.sky[3]);
   g.fillStyle = grad; g.fillRect(0, 0, 512, 512);
-  g.globalAlpha = 0.18;
+  g.globalAlpha = m.name === 'day' ? 0.32 : 0.18;
+  const cloud = new THREE.Color(m.clouds), rgb = `${Math.round(cloud.r * 255)},${Math.round(cloud.g * 255)},${Math.round(cloud.b * 255)}`;
   for (let i = 0; i < 14; i++) {
     const x = (i * 97) % 512, y = 150 + ((i * 53) % 220), r = 60 + ((i * 31) % 90);
     const cg = g.createRadialGradient(x, y, 4, x, y, r);
-    cg.addColorStop(0, '#9aa6d6'); cg.addColorStop(1, 'rgba(154,166,214,0)');
+    cg.addColorStop(0, `rgb(${rgb})`); cg.addColorStop(1, `rgba(${rgb},0)`);
     g.fillStyle = cg; g.save(); g.translate(x, y); g.scale(2.6, 0.45); g.translate(-x, -y); g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.restore();
   }
   const t = new THREE.CanvasTexture(c);
@@ -375,8 +377,8 @@ function Fountain() {
   );
 }
 
-function Sky() {
-  const tex = useMemo(skyTexture, []);
+function Sky({ mood }: { mood: Mood }) {
+  const tex = useMemo(() => skyTexture(mood), [mood]);
   return (
     <mesh position={[0, 12, -30]}>
       <planeGeometry args={[150, 60]} />
@@ -459,6 +461,8 @@ function Rig({ nav }: { nav: HouseNav }) {
 
 export default function House({ nav, onReady, onPick }: { nav: HouseNav; onReady: () => void; onPick: (i: number) => void }) {
   useEffect(() => () => { document.body.style.cursor = ''; }, []);
+  // the light follows the clock (read once per visit to the home screen)
+  const mood = useMemo(() => { const h = new URLSearchParams(location.search).get('hour'); return houseMood(h ? Number(h) : undefined); }, []); // ?hour=3 to look at another time
   return (
     <Canvas
       frameloop="demand"
@@ -466,15 +470,15 @@ export default function House({ nav, onReady, onPick }: { nav: HouseNav; onReady
       camera={{ fov: FOV, near: 0.1, far: 140, position: [0, 6, 30] }}
       gl={{ antialias: false, powerPreference: 'high-performance' }}
       onCreated={state => {
-        state.scene.background = new THREE.Color('#0a1024');
-        state.scene.fog = new THREE.Fog('#141c3a', 70, 150);
+        state.scene.background = new THREE.Color(mood.background);
+        state.scene.fog = new THREE.Fog(mood.fog, 70, 150);
         nav.invalidate = state.invalidate;
       }}
     >
-      <hemisphereLight args={['#6a6478', '#1a1712', 1.1]} />
-      <ambientLight intensity={0.3} />
-      {/* moonlight from the left, cool */}
-      <directionalLight position={[-12, 18, 20]} intensity={0.25} color="#9fb3e6" />
+      <hemisphereLight args={['#6a6478', '#1a1712', mood.hemi]} />
+      <ambientLight intensity={mood.ambient} />
+      {/* moonlight from the left, cool (a low sun by day) */}
+      <directionalLight position={[-12, 18, 20]} intensity={mood.key.intensity} color={mood.key.color} />
       <Environment resolution={128} frames={1} environmentIntensity={0.35}>
         <Lightformer form="rect" intensity={2.5} color="#ffe3b8" position={[0, 4, 2]} scale={[8, 2, 1]} />
         <Lightformer form="rect" intensity={1.2} color="#ffffff" position={[-5, 2, 3]} scale={[3, 4, 1]} />
@@ -483,13 +487,15 @@ export default function House({ nav, onReady, onPick }: { nav: HouseNav; onReady
       <Rig nav={nav} />
       <Suspense fallback={null}>
         <Ready onReady={onReady} />
-        <Sky />
+        <Sky mood={mood} />
         <Trees />
-        <Facade />
-        <Gables />
-        <Grounds />
+        <HaloScale.Provider value={mood.outdoor}>
+          <Facade />
+          <Gables />
+          <Grounds />
+          <Fountain />
+        </HaloScale.Provider>
         <Porch />
-        <Fountain />
         {ROOMS.map(r => <Window key={r.id} id={r.id} />)}
         {ROOMS.map((_, i) => <RoomBehind key={i} i={i} onPick={onPick} />)}
       </Suspense>

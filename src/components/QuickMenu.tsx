@@ -3,6 +3,7 @@
  * small menu offers the quick things: +1, status, rating, open. A normal tap still opens the item.
  * The room listens once for all its item links (cards, spines, screens), so the cards stay as they are.
  */
+import { tick } from '../ui/sound';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { STATUS, TYPES } from '../data/constants';
@@ -145,7 +146,7 @@ function QuickMenu({ room, id, from, onClose }: { room: RoomId; id: string; from
     onPointerDown: (e: React.PointerEvent) => {
       if ((e.target as Element).closest('button')) return;
       drag.current = { y: e.clientY, t: performance.now(), dy: 0, id: e.pointerId };
-      (e.currentTarget as Element).setPointerCapture(e.pointerId);
+      try { (e.currentTarget as Element).setPointerCapture(e.pointerId); } catch { /* not capturable: works without */ }
     },
     onPointerMove: (e: React.PointerEvent) => {
       const g = drag.current;
@@ -190,7 +191,7 @@ function QuickMenu({ room, id, from, onClose }: { room: RoomId; id: string; from
                 <b className="block truncate text-[14px] text-text">{line.next}</b>
                 <small className="block truncate text-[12px] text-muted">{line.where}</small>
               </div>
-              {label && <button type="button" className={cn(btn.primary, 'shrink-0')} onClick={() => { const it = store.get(id); if (it) plusOne(it); }}>+1 {label.toLowerCase()}</button>}
+              {label && <button type="button" className={cn(btn.primary, 'shrink-0')} onClick={() => { const it = store.get(id); if (it && plusOneLabel(it)) { tick(); plusOne(it); } }}>+1 {label.toLowerCase()}</button>}
             </div>
           )}
           {t && (t.total > 0 || h) ? (
