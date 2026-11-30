@@ -370,3 +370,23 @@ select {
 @keyframes skel-in { to { opacity: 1; } }
 @keyframes skel-sheen { from { background-position: 100% 0; } to { background-position: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .skel { animation: none; } .skel-page { animation-duration: .01s; } }
+
+/* Edge swipe back (ui/gestures.ts): a round arrow that follows the finger and fills when ready */
+.edge-back {
+  position: fixed; left: 0; top: 0; z-index: 60; width: 44px; height: 44px; border-radius: 50%; pointer-events: none; opacity: 0;
+  display: grid; place-items: center; color: var(--color-text); background: #1c1c27e6; box-shadow: 0 0 0 1px #ffffff1f, 0 6px 18px #000a;
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.edge-back.is-ready { background: var(--color-text); color: var(--color-ink); }
+
+/* Room switch on phones (App.tsx): the new room slides in from the side of the tab you tapped, under a
+   short wash of its light. Not on reduced motion, not on wide screens. */
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  [data-room-dir] .room-page > :not(.room-backdrop) { animation: room-in .3s cubic-bezier(.23, 1, .32, 1) both; }
+  .room-wash { position: fixed; inset: 0; z-index: 5; pointer-events: none; animation: room-wash .55s ease-out forwards;
+    background: radial-gradient(90% 60% at calc(50% + var(--dir) * 50%) 100%, color-mix(in oklab, var(--wash) 30%, transparent), transparent 70%); }
+}
+@keyframes room-in { from { transform: translateX(calc(var(--dir, 0) * 28px)); opacity: .3; } }
+@keyframes room-wash { from { opacity: 1; } to { opacity: 0; } }
+.room-wash { display: none; }
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) { .room-wash { display: block; } }

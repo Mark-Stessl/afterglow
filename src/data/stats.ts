@@ -95,3 +95,43 @@ export function streak(acts: Map<string, unknown>, now = new Date()): { current:
   }
   return { current, best: Math.max(best, current) };
 }
+
+export interface Recap {
+  year: number;
+  episodes: number; chapters: number; movies: number; platinum: number; trophies: number; finished: number;
+  /** most episodes / chapters logged this year, at most three each */
+  topShows: { id: string; title: string; n: number }[];
+  topManga: { id: string; title: string; n: number }[];
+  /** the month with the most logged activity (0–11), or null */
+  busiest: { month: number; n: number } | null;
+  activeDays: number;
+  /** longest run of days in a row inside the year */
+  bestRun: number;
+}
+
+/** "Your year": everything the year's dated history can tell. */
+export function yearRecap(all: Item[], year: number): Recap {
+  const n = scoreNumbers(all, year);
+  const top = (type: Item['type'][], key: 'watchLog' | 'readLog') => all
+    .filter(i => type.includes(i.type))
+    .map(i => ({ id: i.id, title: i.title, n: (i[key] || []).reduce((a, e) => a + (inYear(e.at, year) ? e.n : 0), 0) }))
+    .filter(x => x.n > 0).sort((a, b) => b.n - a.n).slice(0, 3);
+  const acts = dayActivity(all);
+  const months = new Array(12).fill(0);
+  const yearDays = new Map<string, true>();
+  acts.forEach((a, k) => {
+    const [y, m] = k.split('-').map(Number);
+    if (y !== year) return;
+    months[m] += a.watched + a.read + a.trophies + a.movies;
+    yearDays.set(k, true);
+  });
+  const max = Math.max(...months);
+  const trophies = all.filter(i => i.type === 'game').reduce((a, g) => a + (g.trophies || []).filter(t => t.done && inYear(t.doneAt, year)).length, 0);
+  return {
+    year, episodes: n.episodes, chapters: n.chapters, movies: n.movies, platinum: n.platinum, trophies, finished: n.finished,
+    topShows: top(['series', 'anime'], 'watchLog'), topManga: top(['manga'], 'readLog'),
+    busiest: max > 0 ? { month: months.indexOf(max), n: max } : null,
+    activeDays: yearDays.size,
+    bestRun: streak(yearDays, new Date(year, 0, 0)).best,
+  };
+}

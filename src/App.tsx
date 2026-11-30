@@ -1,4 +1,5 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { startEdgeBack } from './ui/gestures';
 import { ROOMS, roomById } from './rooms';
 import { href, useRoute } from './router';
 import { Overview } from './components/Overview';
@@ -157,6 +158,26 @@ export function App() {
   const room = first ? roomById(first) ?? (item ? ROOMS.find(r => r.types.includes(item.type)) : undefined) : undefined;
   const isData = first === 'data';
 
+  // room → room (the bottom bar): which way to slide, by the rooms' order in the bar
+  const prev = useRef<string | null>(null);
+  const roomPage = room && !isItem ? room.id : null;
+  const from = prev.current ? ROOMS.findIndex(r => r.id === prev.current) : -1;
+  const to = roomPage ? ROOMS.findIndex(r => r.id === roomPage) : -1;
+  const dir = from >= 0 && to >= 0 && from !== to ? (to > from ? 1 : -1) : 0;
+  useLayoutEffect(() => {
+    prev.current = roomPage;
+    if (!dir) return;
+    // set while the new room mounts, cleared once its slide is done (a later page must not slide in too)
+    const html = document.documentElement;
+    html.dataset.roomDir = String(dir); html.style.setProperty('--dir', String(dir));
+    setTimeout(() => { if (html.dataset.roomDir === String(dir)) { delete html.dataset.roomDir; html.style.removeProperty('--dir'); } }, 400);
+  });
+
+  // home-screen app: edge swipe goes up one level, like the back buttons
+  const upRef = useRef<() => string | null>(() => null);
+  upRef.current = () => (isItem && room ? href(room.id) : first ? href() : null);
+  useEffect(() => startEdgeBack(() => upRef.current()), []);
+
   useEffect(() => {
     if (!isItem) document.title = room ? `${room.name} · Afterglow` : isData ? 'Settings · Afterglow' : 'Afterglow';
     window.scrollTo(0, 0);
@@ -181,6 +202,7 @@ export function App() {
           </section>
         )}
       </main>
+      {dir !== 0 && room && <div key={room.id} aria-hidden="true" className="room-wash" style={{ '--wash': room.light } as React.CSSProperties} />}
       <BottomNav active={room?.id} />
       <Toaster />
       <CommandMenuLoader />

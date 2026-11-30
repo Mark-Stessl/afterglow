@@ -12,6 +12,7 @@ import { progress } from '../data/trophies';
 import type { Item } from '../data/types';
 import { href } from '../router';
 import { cn, Num } from '../ui/kit';
+import { RecapSheet } from './Recap';
 
 const C = { cinema: '#F5B544', games: '#5B8CFF', living: '#A77BFF', reading: '#FFD66B', trophies: '#5EEAD4', white: '#E9E4DA' };
 const TIER_DOT: Record<string, string> = { platinum: '#bfe9ff', gold: '#f5c451', silver: '#d7dbe0', bronze: '#c98a5a' };
@@ -271,12 +272,21 @@ export function Scoreboard() {
   const [year, setYear] = useState<number | 'all'>(now);
   const n = useNumbers(year);
   const when = year === 'all' ? 'all time' : `in ${year}`;
+  // the recap is for the year that is ending; in January still the one just ended
+  const recapYear = new Date().getMonth() === 0 ? now - 1 : now;
+  const [recap, setRecap] = useState(false);
   return (
     <section aria-label="Scoreboard" className="rounded-[22px] border border-[#1b1b22] bg-[#08080b] bg-[radial-gradient(#ffffff08_1px,transparent_1.2px)] bg-[length:14px_14px] p-3.5 shadow-[inset_0_1px_0_#ffffff0a,inset_0_0_60px_#000] sm:p-5">
       <div className="mb-4 flex items-center justify-between gap-3">
         <h2 className="m-0 flex items-center gap-2.5 font-mono text-[12px] font-semibold uppercase tracking-[0.32em] text-[#e9e4da]">
           <i aria-hidden="true" className="h-2 w-2 rounded-full bg-[#ff4d4d] shadow-[0_0_10px_#ff4d4d] motion-safe:animate-pulse" />Scoreboard
         </h2>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+        <button type="button" onClick={() => setRecap(true)}
+          className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-xl border border-[#a77bff55] bg-[linear-gradient(135deg,#a77bff2a,#f5b5441f)] px-3.5 text-[12.5px] font-semibold text-[#efe6ff] shadow-[0_0_18px_#a77bff22] transition-[transform,border-color] duration-150 hover:border-[#a77bffaa] active:scale-[0.97] pointer-coarse:min-h-11">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l2.2 5.6L20 9l-4.5 3.8L17 19l-5-3.2L7 19l1.5-6.2L4 9l5.8-.4z" /></svg>
+          Your {recapYear}
+        </button>
         <div role="group" aria-label="Period" className="inline-flex rounded-xl border border-white/[0.07] bg-white/[0.03] p-1">
           {([now, 'all'] as const).map(y => (
             <button key={y} type="button" aria-pressed={year === y} onClick={() => setYear(y)}
@@ -285,7 +295,9 @@ export function Scoreboard() {
             </button>
           ))}
         </div>
+        </div>
       </div>
+      <RecapSheet open={recap} onClose={() => setRecap(false)} year={recapYear} />
 
       <div className="grid gap-3.5 lg:grid-cols-[1.1fr_2fr]">
         <Level />

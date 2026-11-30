@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { countdown, dayDiff, dayLabel, status } from './departures';
 import { keyBytes } from './push';
-import { dayActivity, dayKey, scoreNumbers, streak, topActivity } from './stats';
+import { dayActivity, dayKey, scoreNumbers, streak, topActivity, yearRecap } from './stats';
 import type { Item, Trophy } from './types';
 import { serverAddress } from './worker';
 
@@ -79,6 +79,20 @@ describe('streak', () => {
   it('ends after a whole empty day', () => expect(streak(days(2, 3, 4), now).current).toBe(0));
   it('remembers the best run, across months', () => expect(streak(days(0, 30, 31, 32, 33), now)).toEqual({ current: 1, best: 4 }));
   it('is zero with nothing logged', () => expect(streak(new Map(), now)).toEqual({ current: 0, best: 0 }));
+});
+
+describe('year recap', () => {
+  const at = (m: number, d: number, y = 2026) => new Date(y, m, d, 20).toISOString();
+  const items = [
+    { id: 'a', type: 'series', title: 'A', status: 'active', watchLog: [{ at: at(2, 1), n: 3 }, { at: at(2, 2), n: 2 }, { at: at(5, 9, 2025), n: 9 }] },
+    { id: 'b', type: 'anime', title: 'B', status: 'active', watchLog: [{ at: at(2, 3), n: 1 }] },
+    { id: 'm', type: 'manga', title: 'M', status: 'active', readLog: [{ at: at(7, 1), n: 40 }] },
+  ] as unknown as Item[];
+  const r = yearRecap(items, 2026);
+  it('counts only the year', () => { expect(r.episodes).toBe(6); expect(r.chapters).toBe(40); });
+  it('ranks the shows', () => expect(r.topShows.map(x => [x.title, x.n])).toEqual([['A', 5], ['B', 1]]));
+  it('finds the busiest month', () => expect(r.busiest).toEqual({ month: 7, n: 40 }));
+  it('measures active days and the best run', () => { expect(r.activeDays).toBe(4); expect(r.bestRun).toBe(3); });
 });
 
 describe('departures', () => {
