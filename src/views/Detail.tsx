@@ -240,7 +240,9 @@ export function Detail({ id }: { id: string }) {
   };
 
   return (
-    <article className="mx-auto w-full max-w-4xl px-5 pt-6 pb-28 md:pb-12">
+    <article data-room={room.id} className="room-page relative mx-auto w-full max-w-4xl px-5 pt-6 pb-28 md:pb-12">
+      {/* the room's own material behind the page, as in its library (index.css: .room-backdrop) */}
+      <div aria-hidden="true" className="room-backdrop" />
       <a href={href(room.id)} className="inline-flex min-h-11 items-center gap-2 text-sm text-muted no-underline hover:text-text">
         <span aria-hidden="true">←</span> {room.name}
       </a>
@@ -257,9 +259,9 @@ export function Detail({ id }: { id: string }) {
       )}
 
       <header className="mt-4 grid gap-6 sm:grid-cols-[200px_1fr] sm:gap-8">
-        <div className="mx-auto w-44 max-sm:hidden sm:mx-0 sm:w-full"><Cover item={item} /></div>
+        <div className="mx-auto w-44 max-sm:hidden sm:mx-0 sm:w-full"><div className="card-frame relative"><Cover item={item} /></div></div>
         <div className="min-w-0">
-          <h1 className="m-0 text-3xl font-bold leading-tight text-balance sm:text-4xl">{item.title}</h1>
+          <h1 className="item-title m-0 text-3xl font-bold leading-tight text-balance sm:text-4xl">{item.title}</h1>
           <p className="m-0 mt-2 text-muted">{meta.join(' · ')}</p>
           {item.genres?.length ? <p className="m-0 mt-1 text-[13px] text-muted/80">{item.genres.slice(0, 4).join(', ')}</p> : null}
           {rel && (() => {
