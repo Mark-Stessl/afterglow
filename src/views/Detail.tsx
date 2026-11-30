@@ -215,13 +215,14 @@ export function Detail({ id }: { id: string }) {
   const item = store.get(id);
   const [notes, setNotes] = useState(item?.notes || '');
   useEffect(() => { setNotes(store.get(id)?.notes || ''); }, [id]);
-  useEffect(() => { if (item) document.title = `${item.title} · Afterglow`; }, [item]);
+  useEffect(() => { document.title = item ? `${item.title} · Afterglow` : 'Not found · Afterglow'; }, [item]);
 
   if (!item) {
     return (
       <section className="mx-auto max-w-3xl px-5 py-16 text-center">
-        <p className="font-display text-lg">This item is gone.</p>
-        <a href={href()} className={cn(btn.secondary, 'mt-4 no-underline')}>Back to the building</a>
+        <h1 className="m-0 font-display text-lg font-semibold">This item is gone</h1>
+        <p className="m-0 mt-1 text-sm text-muted">It was deleted, or the link is from another device that has not synced yet.</p>
+        <a href={href()} className={cn(btn.secondary, 'mt-4 no-underline')}>Back home</a>
       </section>
     );
   }

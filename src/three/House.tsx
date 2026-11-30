@@ -511,6 +511,9 @@ function Ready({ onReady }: { onReady: () => void }) {
   useEffect(() => {
     invalidate();
     requestAnimationFrame(() => { invalidate(); requestAnimationFrame(() => { invalidate(); onReady(); }); });
+    // shaders and the environment map can finish after the first frames: draw a few more (as the trophy case does)
+    const ids = [50, 300, 1000, 2500].map(ms => setTimeout(() => invalidate(), ms));
+    return () => ids.forEach(clearTimeout);
   }, [onReady, invalidate]);
   return null;
 }
