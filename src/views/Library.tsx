@@ -106,7 +106,9 @@ export function Library({ room }: { room: Room }) {
     .sort(sorter(type !== 'game' && (s.sort === 'progress' || s.sort === 'playtime') ? 'added' : s.sort));
 
   return (
-    <section className="mx-auto w-full max-w-6xl px-5 pt-6 pb-28 md:pb-12">
+    <section data-room={room.id} className="room-page relative mx-auto w-full max-w-6xl px-5 pt-6 pb-28 md:pb-12">
+      {/* the room's own material behind the whole page (index.css: .room-backdrop) */}
+      <div aria-hidden="true" className="room-backdrop" />
       <a href={href()} className="inline-flex min-h-11 items-center gap-2 text-sm text-muted no-underline hover:text-text">
         <span aria-hidden="true">←</span> Building
       </a>
@@ -115,7 +117,7 @@ export function Library({ room }: { room: Room }) {
         <div className="flex items-end gap-4">
           <span aria-hidden="true" className="relative hidden h-12 w-20 shrink-0 sm:block" style={{ color: room.light }}><RoomArt id={room.id} /></span>
           <div>
-            <h1 className="m-0 text-3xl font-bold">{room.name}</h1>
+            <h1 className="room-title m-0 text-3xl font-bold">{room.name}</h1>
             <p className="m-0 mt-1 text-muted">
               {room.types.map(t => countOf(store.all(t).length, t)).join(' · ')}
             </p>

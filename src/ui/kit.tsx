@@ -21,8 +21,9 @@ export function Chip({ on, onClick, children, count }: { on: boolean; onClick: (
       type="button"
       aria-pressed={on}
       onClick={onClick}
+      data-on={on || undefined}
       className={cn(
-        'inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium pointer-coarse:min-h-11 pointer-coarse:px-4 transition-colors',
+        'chip inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium pointer-coarse:min-h-11 pointer-coarse:px-4 transition-colors',
         on ? 'border-text bg-text text-ink' : 'border-line text-muted hover:border-muted hover:text-text',
       )}
     >

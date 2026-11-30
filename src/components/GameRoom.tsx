@@ -199,9 +199,9 @@ export function ConsoleBoard({ items, value, onPick }: { items: Item[]; value: C
         <WallTv items={items} />
       </div>
 
-      {/* consoles standing on the white board; each label is printed on the board's front */}
+      {/* consoles standing on a dark glass shelf with a neon edge; each label is lit on the shelf's front */}
       <div className="relative -mx-3 mt-6 sm:-mx-6 sm:mt-8">
-        <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-11 bg-[linear-gradient(180deg,#f1f0f7,#d9d8e4)] shadow-[0_1px_0_#ffffff_inset]" />
+        <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-11 bg-[linear-gradient(180deg,#1a2160,#0c1033)] shadow-[inset_0_1px_0_#8fa8ff66,inset_0_2px_0_#5b8cff,0_-1px_14px_#5b8cff55]" />
         <div role="group" aria-label="Consoles" className="relative flex items-end justify-center-safe gap-1 overflow-x-auto px-2 [scrollbar-width:none] sm:gap-7 sm:px-6">
           {keys.map(k => {
             const on = value === k;
@@ -212,19 +212,22 @@ export function ConsoleBoard({ items, value, onPick }: { items: Item[]; value: C
                 style={{ color: LED }}>
                 <span className={cn('flex items-end transition-[transform,filter] duration-300 group-hover:-translate-y-0.5', MODEL[k].h)}
                   style={{ filter: on ? 'drop-shadow(0 0 10px rgba(91,140,255,.6))' : undefined }}>{MODEL[k].el(on)}</span>
-                <span className={cn('flex h-11 flex-col items-center justify-center leading-tight', on ? 'text-[#1b2a6b]' : 'text-[#4a4960]')}>
+                <span className={cn('flex h-11 flex-col items-center justify-center leading-tight', on ? 'text-white [text-shadow:0_0_8px_#5b8cff]' : 'text-[#9aa6e0]')}>
                   <span className="text-[11px] font-semibold whitespace-nowrap sm:text-xs">{k === 'all' ? <><span className="sm:hidden">All</span><span className="max-sm:hidden">All games</span></> : LABEL[k]}</span>
                   <span className="text-[10px] tabular-nums opacity-75 sm:text-[11px]">{n}<span className="sr-only"> {n === 1 ? 'game' : 'games'}</span></span>
                   <i aria-hidden="true" className="mt-0.5 block h-[3px] w-6 rounded-full transition-[background,box-shadow] duration-300"
-                    style={on ? { background: LED, boxShadow: '0 0 8px 1px rgba(91,140,255,.8)' } : { background: 'transparent' }} />
+                    style={on ? { background: 'linear-gradient(90deg,#5B8CFF,#ff4fa3)', boxShadow: '0 0 10px 1px rgba(255,79,163,.7)' } : { background: 'transparent' }} />
                 </span>
               </button>
             );
           })}
         </div>
       </div>
-      <div aria-hidden="true" className="-mx-3 h-[3px] bg-[#5B8CFF] opacity-80 shadow-[0_6px_20px_2px_rgba(91,140,255,.55)] sm:-mx-6" />
-      <div aria-hidden="true" className="-mx-3 h-5 bg-[linear-gradient(180deg,#3a2c24,#21160f)] sm:-mx-6" />
+      <div aria-hidden="true" className="-mx-3 h-[3px] bg-[linear-gradient(90deg,#5B8CFF,#a04dff,#ff4fa3)] opacity-90 shadow-[0_6px_20px_2px_rgba(160,77,255,.5)] sm:-mx-6" />
+      {/* the glowing grid floor of the room, running under the board */}
+      <div aria-hidden="true" className="relative -mx-3 h-10 overflow-hidden bg-[#07081a] sm:-mx-6 sm:h-12">
+        <div className="absolute -inset-x-1/4 bottom-0 top-[-60%] origin-bottom [transform:perspective(220px)_rotateX(55deg)] bg-[repeating-linear-gradient(90deg,#5b8cff40_0_1px,transparent_1px_40px),repeating-linear-gradient(0deg,#ff4fa333_0_1px,transparent_1px_14px)]" />
+      </div>
     </div>
   );
 }

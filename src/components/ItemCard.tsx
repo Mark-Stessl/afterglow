@@ -53,8 +53,8 @@ export function ItemCard({ item, light }: { item: Item; light: string }) {
   const n = showsNew(item) ? newCount(item) : 0;
   const prog = item.status === 'active' ? mediaProgress(item) : null;
   return (
-    <a href={href('item', item.id)} className="item-card group block min-w-0 rounded-lg text-text no-underline">
-      <div className="relative transition-transform duration-200 ease-[var(--ease-out-quint)] group-hover:-translate-y-1">
+    <a href={href('item', item.id)} data-status={item.status} className="item-card group block min-w-0 rounded-lg text-text no-underline">
+      <div className="card-frame relative transition-transform duration-200 ease-[var(--ease-out-quint)] group-hover:-translate-y-1">
         <Cover item={item} />
         <StatusBadge item={item} />
         {releaseInfo(item) && <ComingRibbon />}
@@ -65,8 +65,8 @@ export function ItemCard({ item, light }: { item: Item; light: string }) {
         )}
       </div>
       {prog != null && (
-        <div className="mt-2 h-1 overflow-hidden rounded-full bg-line" aria-hidden="true">
-          <div className="h-full rounded-full" style={{ width: `${Math.round(prog * 100)}%`, background: light }} />
+        <div className="card-prog mt-2 h-1 overflow-hidden rounded-full bg-line" aria-hidden="true">
+          <div className="card-prog-fill h-full rounded-full" style={{ width: `${Math.round(prog * 100)}%`, background: light }} />
         </div>
       )}
       <div className={prog != null ? 'mt-1.5' : 'mt-2.5'}>

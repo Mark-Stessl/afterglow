@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Preview · rooms in their own materials</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; background:#0A0A0F; color:#F1EEE8; font-family: Inter, system-ui, sans-serif; }
+  .wrap { max-width:1100px; margin:0 auto; padding:28px 20px 60px; }
+  h1 { font:600 22px system-ui, sans-serif; margin:0; }
+  .lede { color:#9a97a6; font-size:14px; margin:6px 0 10px; max-width:860px; }
+  .label { color:#9a97a6; font-size:12px; text-transform:uppercase; letter-spacing:.12em; margin:34px 0 10px; }
+  .room { border-radius:22px; padding:22px; overflow:hidden; position:relative; }
+  .head { display:flex; align-items:flex-end; justify-content:space-between; gap:14px; flex-wrap:wrap; }
+  .head h2 { margin:0; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; }
+  .grid { display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:18px; margin-top:18px; }
+  .t { font-size:13.5px; font-weight:600; margin-top:9px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .s { font-size:12px; opacity:.7; }
+  .art { aspect-ratio:2/3; border-radius:6px; background-size:cover; }
+
+  /* ---------- Cinema: red velvet, gold, marquee bulbs, ticket chips ---------- */
+  .cinema { background:
+      radial-gradient(60% 40% at 50% 0%, #f5b54426, transparent 70%),
+      repeating-linear-gradient(90deg, #ffffff05 0 3px, transparent 3px 14px),
+      linear-gradient(180deg, #3b0a10, #1a0507 60%, #0e0405); border:1px solid #5c1820; }
+  .cinema::before, .cinema::after { content:''; position:absolute; top:0; bottom:0; width:34px; background:repeating-linear-gradient(90deg, #6d0f18 0 6px, #4a0910 6px 12px, #85151f 12px 16px); box-shadow: inset -8px 0 14px #0008; }
+  .cinema::before { left:0; } .cinema::after { right:0; transform:scaleX(-1); }
+  .cinema .inner { margin:0 30px; }
+  .marquee { display:inline-flex; align-items:center; gap:12px; padding:10px 20px; border-radius:10px; background:#160406; box-shadow: inset 0 0 0 2px #c9963c; position:relative; }
+  .marquee h2 { font:800 26px Georgia, serif; letter-spacing:.14em; text-transform:uppercase; color:#ffe3a3; text-shadow:0 0 12px #f5b544aa; }
+  .bulbs { position:absolute; inset:-6px; border-radius:14px; background-image: radial-gradient(circle, #ffe7a8 0 2px, transparent 2.5px); background-size:14px 14px; -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; padding:4px; filter: drop-shadow(0 0 3px #ffd06a); }
+  .ticket { position:relative; padding:8px 16px; font:700 12px ui-monospace, monospace; letter-spacing:.14em; text-transform:uppercase; color:#ffe3a3; background:#2a0a0e; border:1px dashed #c9963c88; border-radius:4px; }
+  .ticket::before, .ticket::after { content:''; position:absolute; top:50%; width:10px; height:10px; border-radius:50%; background:#1a0507; transform:translateY(-50%); }
+  .ticket::before { left:-6px; } .ticket::after { right:-6px; }
+  .ticket.on { background:#c9963c; color:#1a0507; border-style:solid; }
+  .poster { padding:6px; border-radius:6px; background:linear-gradient(135deg,#f3d99a,#9a6f2a 50%,#5c3e12); box-shadow:0 14px 28px #000c; }
+  .poster .art { border-radius:2px; }
+  .cinema .t { color:#ffe3a3; font-family: Georgia, serif; }
+  .stars { color:#f5b544; font-size:11px; letter-spacing:2px; }
+
+  /* ---------- Game room: neon on black glass, arcade chips, glowing cases ---------- */
+  .games { background:
+      linear-gradient(180deg, #0b0d24 0%, #07081a 100%),
+      #07081a; border:1px solid #1d2660; }
+  .games::before { content:''; position:absolute; inset:auto 0 0 0; height:46%; background:
+      linear-gradient(transparent, #0b0e2c), repeating-linear-gradient(90deg, #5b8cff22 0 1px, transparent 1px 48px), repeating-linear-gradient(0deg, #ff4fa31a 0 1px, transparent 1px 28px);
+      transform: perspective(380px) rotateX(58deg); transform-origin:bottom; opacity:.9; }
+  .games .inner { position:relative; }
+  .neon { font:800 30px system-ui, sans-serif; letter-spacing:.08em; text-transform:uppercase; color:#fff; text-shadow: 0 0 6px #5b8cff, 0 0 18px #5b8cff, 0 0 32px #3d5bff; }
+  .neon b { color:#fff; text-shadow:0 0 6px #ff4fa3, 0 0 18px #ff4fa3, 0 0 32px #ff2d8a; font-weight:800; }
+  .arcade { width:auto; padding:9px 16px; border-radius:999px; font:800 12px system-ui, sans-serif; letter-spacing:.12em; text-transform:uppercase; color:#cfd9ff; background:radial-gradient(circle at 40% 30%, #2a3270, #141a46); box-shadow: inset 0 -3px 0 #0008, 0 0 0 2px #3d4aa8, 0 4px 0 #0c1030; }
+  .arcade.on { color:#fff; background:radial-gradient(circle at 40% 30%, #ff6fb5, #c41f72); box-shadow: inset 0 -3px 0 #0006, 0 0 0 2px #ff9ccc, 0 4px 0 #6b0f3d, 0 0 18px #ff4fa3aa; }
+  .case { padding:3px; border-radius:8px; background:linear-gradient(160deg, #5b8cff, #a04dff 50%, #ff4fa3); box-shadow: 0 0 18px #5b8cff55, 0 14px 24px #000c; }
+  .case .art { border-radius:6px; }
+  .games .t { color:#e7ecff; }
+  .bar { height:4px; border-radius:2px; background:#1a2050; margin-top:6px; overflow:hidden; }
+  .bar i { display:block; height:100%; background:linear-gradient(90deg, #5b8cff, #ff4fa3); box-shadow:0 0 8px #ff4fa3; }
+
+  /* ---------- Living room: lilac lamplight, soft fabric, TV-style progress ---------- */
+  .living { background:
+      radial-gradient(50% 60% at 85% 10%, #ffcf8a22, transparent 70%),
+      radial-gradient(70% 60% at 10% 100%, #a77bff2a, transparent 70%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6'%3E%3Ccircle cx='1' cy='1' r='.6' fill='%23ffffff' fill-opacity='.035'/%3E%3C/svg%3E"),
+      linear-gradient(180deg, #221833, #140f20); border:1px solid #3a2b55; }
+  .living h2 { font:700 28px system-ui, sans-serif; color:#f1e8ff; }
+  .living h2 span { display:block; font:500 13px system-ui, sans-serif; color:#c3b3e6; margin-top:4px; }
+  .pill { padding:9px 15px; border-radius:999px; font:600 13px system-ui, sans-serif; color:#d9ccf6; background:#2c2143; box-shadow: inset 0 1px 0 #ffffff12, 0 2px 6px #0006; }
+  .pill.on { background:#e6dcff; color:#2a1d45; }
+  .channel { display:inline-flex; gap:4px; padding:4px; border-radius:12px; background:#0e0a17; box-shadow: inset 0 0 0 1px #3a2b55; }
+  .channel b { padding:7px 12px; border-radius:9px; font:700 12px ui-monospace, monospace; letter-spacing:.1em; color:#c3b3e6; }
+  .channel b.on { background:#a77bff; color:#140f20; }
+  .tv { border-radius:12px; padding:5px; background:#0b0812; box-shadow: 0 0 0 1px #3a2b55, 0 16px 28px #000b, 0 0 30px #a77bff22; }
+  .tv .art { border-radius:8px; }
+  .seek { display:flex; align-items:center; gap:6px; margin-top:7px; }
+  .seek .tr { flex:1; height:3px; border-radius:2px; background:#3a2b55; position:relative; }
+  .seek .tr i { position:absolute; left:0; top:0; bottom:0; border-radius:2px; background:#a77bff; }
+  .seek .tr i::after { content:''; position:absolute; right:-4px; top:50%; width:9px; height:9px; border-radius:50%; background:#fff; transform:translateY(-50%); box-shadow:0 0 6px #a77bff; }
+  .seek span { font:600 10.5px ui-monospace, monospace; color:#c3b3e6; }
+  .living .t { color:#f1e8ff; }
+
+  /* ---------- Reading nook: wood, paper, ribbons, ink ---------- */
+  .reading { background:
+      radial-gradient(60% 50% at 80% 0%, #ffd66b26, transparent 70%),
+      repeating-linear-gradient(92deg, #ffffff05 0 2px, transparent 2px 7px, #00000010 7px 9px),
+      linear-gradient(180deg, #3a2614, #22160b); border:1px solid #5a3d21; }
+  .reading h2 { font:700 italic 30px Georgia, serif; color:#f6e7c8; }
+  .reading h2 span { display:block; font:400 13px Georgia, serif; font-style:italic; color:#d7c19a; margin-top:4px; }
+  .tab { padding:8px 14px 9px; border-radius:6px 6px 2px 2px; font:600 12.5px Georgia, serif; color:#3a2614; background:linear-gradient(180deg, #f6ead0, #e2cfa4); box-shadow: inset 0 -2px 0 #0002, 0 2px 4px #0007; }
+  .tab.on { background:linear-gradient(180deg, #ffd66b, #e0a93a); }
+  .shelf { margin-top:18px; padding:0 10px 18px; background: linear-gradient(transparent calc(100% - 16px), #6b4524 calc(100% - 16px), #4a2f17 calc(100% - 4px), #2a1a0c); border-radius:0 0 6px 6px; }
+  .shelf .grid { margin-top:0; align-items:end; }
+  .book { position:relative; border-radius:2px 4px 4px 2px; box-shadow: inset 6px 0 6px -4px #0009, 0 8px 14px #000a; }
+  .book .art { border-radius:2px 4px 4px 2px; }
+  .ribbon { position:absolute; top:-2px; right:14px; width:12px; height:42%; background:linear-gradient(#c8323a, #8e1a22); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 86%, 0 100%); box-shadow:0 2px 3px #0008; }
+  .reading .t { color:#f6e7c8; font-family: Georgia, serif; }
+  .reading .s { color:#d7c19a; font-style:italic; font-family: Georgia, serif; }
+
+  @media (max-width: 860px) { .grid { grid-template-columns:repeat(3, minmax(0,1fr)); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Preview: every room in its own material</h1>
+  <p class="lede">The libraries stop looking alike. Each room keeps its layout, but gets the material of its 3D room: velvet, gold and marquee bulbs for the cinema; neon on black glass for the game room; lilac lamplight and soft fabric for the living room; warm wood, paper and bookmark ribbons for the reading nook. Filters, cards and progress change with it. The item pages would follow the same look per room. Covers are colour stand-ins.</p>
+
+  <div class="label">Cinema</div>
+  <section class="room cinema"><div class="inner">
+    <div class="head"><div class="marquee"><span class="bulbs"></span><h2>Now showing</h2></div><span class="s" style="color:#ffe3a3">48 movies · 12 on the watchlist</span></div>
+    <div class="chips"><span class="ticket on">All</span><span class="ticket">Watched</span><span class="ticket">Watchlist</span><span class="ticket">Dropped</span></div>
+    <div class="grid" id="cin"></div>
+  </div></section>
+
+  <div class="label">Game room</div>
+  <section class="room games"><div class="inner">
+    <div class="head"><h2 class="neon">Game <b>room</b></h2><span class="s" style="color:#cfd9ff">31 games · 412 h played</span></div>
+    <div class="chips"><span class="arcade on">All</span><span class="arcade">Playing</span><span class="arcade">Finished</span><span class="arcade">Backlog</span><span class="arcade">PS5</span><span class="arcade">Switch</span></div>
+    <div class="grid" id="gam"></div>
+  </div></section>
+
+  <div class="label">Living room</div>
+  <section class="room living">
+    <div class="head"><h2>Living room<span>27 shows · 4 with new episodes</span></h2><div class="channel"><b class="on">SERIES</b><b>ANIME</b></div></div>
+    <div class="chips"><span class="pill on">All</span><span class="pill">New 6</span><span class="pill">Watching</span><span class="pill">Finished</span><span class="pill">Watchlist</span></div>
+    <div class="grid" id="liv"></div>
+  </section>
+
+  <div class="label">Reading nook</div>
+  <section class="room reading">
+    <div class="head"><h2>Reading nook<span>19 manga · chapter 1,121 of One Piece</span></h2></div>
+    <div class="chips"><span class="tab on">All</span><span class="tab">New</span><span class="tab">Reading</span><span class="tab">Finished</span><span class="tab">Reading list</span></div>
+    <div class="shelf"><div class="grid" id="rea"></div></div>
+  </section>
+</div>
+<script>
+  const pal = [['#6b1d2a','#2a0b12'],['#1d3f8a','#0b1430'],['#5c3a20','#1a0f08'],['#2f5b4a','#0d1d17'],['#6d4a9a','#1c1330'],['#8a6a2a','#2a1d08']];
+  const art = i => `<div class="art" style="background:linear-gradient(160deg, ${pal[i % 6][0]}, ${pal[i % 6][1]})"></div>`;
+  const cin = ['Dune: Part Two','Arrival','Perfect Days','Past Lives','Oppenheimer'];
+  document.getElementById('cin').innerHTML = cin.map((t, i) => `<div><div class="poster">${art(i)}</div><div class="t">${t}</div><div class="stars">${'★'.repeat(5 - i % 3)}${'☆'.repeat(i % 3)}</div></div>`).join('');
+  const gam = [['Elden Ring',64],['Astro Bot',100],['Hades',38],["Baldur's Gate 3",92],['Stray',51]];
+  document.getElementById('gam').innerHTML = gam.map(([t, p], i) => `<div><div class="case">${art(i + 1)}</div><div class="t">${t}</div><div class="bar"><i style="width:${p}%"></i></div></div>`).join('');
+  const liv = [['Frieren','S2 · E4/10',40],['Severance','S2 · E7/10',70],['The Bear','S3 · E2/10',20],['Shogun','S1 · E10/10',100],['Dandadan','S1 · E9/12',75]];
+  document.getElementById('liv').innerHTML = liv.map(([t, s, p], i) => `<div><div class="tv">${art(i + 3)}</div><div class="t">${t}</div><div class="seek"><span>${s.split(' · ')[0]}</span><div class="tr"><i style="width:${p}%"></i></div><span>${s.split(' · ')[1]}</span></div></div>`).join('');
+  const rea = [['One Piece','Ch. 1121'],['Vagabond','Ch. 327'],['Kagurabachi','Ch. 58'],['Chainsaw Man','Ch. 181'],['Blue Lock','Ch. 290']];
+  document.getElementById('rea').innerHTML = rea.map(([t, c], i) => `<div><div class="book">${art(i + 2)}${i % 2 ? '' : '<span class="ribbon"></span>'}</div><div class="t">${t}</div><div class="s">${c}</div></div>`).join('');
+</script>
+</body>
+</html>

@@ -222,3 +222,94 @@ dialog[open] * { overscroll-behavior: contain; }
   [data-pill] { min-height: 44px; }
 }
 a, button, [role="button"], label, summary, select { touch-action: manipulation; }
+
+/* ---------- Rooms in their own materials (views/Library.tsx: [data-room], .room-backdrop, .room-title;
+   kit Chip: .chip[data-on]; ItemCard: .card-frame, .card-prog). Layout and behaviour stay the same. ---------- */
+.room-backdrop { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.room-page > :not(.room-backdrop) { position: relative; z-index: 1; }
+
+/* Cinema: red velvet, gold, marquee bulbs, ticket stubs */
+[data-room="cinema"] .room-backdrop {
+  background: radial-gradient(60% 35% at 50% 0%, #f5b5441f, transparent 70%),
+    repeating-linear-gradient(90deg, #ffffff04 0 3px, transparent 3px 14px),
+    linear-gradient(180deg, #2c070c, #170406 55%, #0b0304);
+}
+@media (min-width: 900px) {
+  [data-room="cinema"] .room-backdrop::before, [data-room="cinema"] .room-backdrop::after {
+    content: ''; position: absolute; top: 0; bottom: 0; width: 46px;
+    background: repeating-linear-gradient(90deg, #6d0f18 0 7px, #4a0910 7px 14px, #85151f 14px 19px); box-shadow: inset -10px 0 16px #0009;
+  }
+  [data-room="cinema"] .room-backdrop::before { left: 0; }
+  [data-room="cinema"] .room-backdrop::after { right: 0; transform: scaleX(-1); }
+}
+[data-room="cinema"] .room-title {
+  display: inline-block; position: relative; padding: 6px 18px; border-radius: 10px; background: #160406; box-shadow: inset 0 0 0 2px #c9963c;
+  font-family: Georgia, 'Times New Roman', serif; letter-spacing: .12em; text-transform: uppercase; color: #ffe3a3; text-shadow: 0 0 12px #f5b544aa;
+}
+[data-room="cinema"] .room-title::after {
+  content: ''; position: absolute; inset: -6px; border-radius: 14px; padding: 4px; pointer-events: none;
+  background-image: radial-gradient(circle, #ffe7a8 0 2px, transparent 2.5px); background-size: 14px 14px;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  filter: drop-shadow(0 0 3px #ffd06a);
+}
+[data-room="cinema"] .chip {
+  border-radius: 4px; border: 1px dashed #c9963c88; background: #2a0a0e; color: #ffe3a3;
+  font-family: ui-monospace, monospace; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; font-size: 11.5px;
+}
+[data-room="cinema"] .chip[data-on] { background: #c9963c; color: #1a0507; border-style: solid; border-color: #c9963c; }
+[data-room="cinema"] .card-frame { padding: 5px; border-radius: 6px; background: linear-gradient(135deg, #f3d99a, #9a6f2a 50%, #5c3e12); box-shadow: 0 14px 28px #000c; }
+[data-room="cinema"] .item-card .truncate.text-\[14px\] { font-family: Georgia, serif; color: #ffe3a3; }
+[data-room="cinema"] .card-prog { background: #3a1a12; }
+[data-room="cinema"] .card-prog-fill { background: linear-gradient(90deg, #c9963c, #ffe3a3) !important; }
+
+/* Game room: neon on black glass, a glowing grid floor, arcade buttons, neon cases */
+[data-room="games"] .room-backdrop { background: linear-gradient(180deg, #0b0d24, #06071a); overflow: hidden; }
+[data-room="games"] .room-backdrop::before {
+  content: ''; position: absolute; left: -20%; right: -20%; bottom: 0; height: 42%;
+  background: linear-gradient(#06071a, transparent 30%), repeating-linear-gradient(90deg, #5b8cff26 0 1px, transparent 1px 56px), repeating-linear-gradient(0deg, #ff4fa31f 0 1px, transparent 1px 32px);
+  transform: perspective(420px) rotateX(58deg); transform-origin: bottom;
+}
+[data-room="games"] .room-title { text-transform: uppercase; letter-spacing: .08em; color: #fff; text-shadow: 0 0 6px #5b8cff, 0 0 18px #5b8cff, 0 0 32px #3d5bff; }
+[data-room="games"] .chip {
+  border: 0; color: #cfd9ff; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; font-size: 11.5px;
+  background: radial-gradient(circle at 40% 30%, #2a3270, #141a46); box-shadow: inset 0 -3px 0 #0008, 0 0 0 2px #3d4aa8, 0 3px 0 #0c1030;
+}
+[data-room="games"] .chip[data-on] { color: #fff; background: radial-gradient(circle at 40% 30%, #ff6fb5, #c41f72); box-shadow: inset 0 -3px 0 #0006, 0 0 0 2px #ff9ccc, 0 3px 0 #6b0f3d, 0 0 16px #ff4fa3aa; }
+[data-room="games"] .card-frame { padding: 3px; border-radius: 9px; background: linear-gradient(160deg, #5b8cff, #a04dff 50%, #ff4fa3); box-shadow: 0 0 16px #5b8cff44, 0 14px 24px #000c; }
+[data-room="games"] .card-prog { background: #1a2050; }
+[data-room="games"] .card-prog-fill { background: linear-gradient(90deg, #5b8cff, #ff4fa3) !important; box-shadow: 0 0 8px #ff4fa3; }
+
+/* Living room: lilac lamplight, soft fabric, TV bezels, a seek bar */
+[data-room="living"] .room-backdrop {
+  background: radial-gradient(45% 50% at 88% 6%, #ffcf8a1c, transparent 70%), radial-gradient(70% 60% at 8% 100%, #a77bff26, transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6'%3E%3Ccircle cx='1' cy='1' r='.6' fill='%23ffffff' fill-opacity='.03'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, #1e1530, #110d1b);
+}
+[data-room="living"] .room-title { color: #f1e8ff; }
+[data-room="living"] .chip { border: 0; background: #2c2143; color: #d9ccf6; box-shadow: inset 0 1px 0 #ffffff12, 0 2px 6px #0006; }
+[data-room="living"] .chip[data-on] { background: #e6dcff; color: #2a1d45; }
+[data-room="living"] .card-frame { padding: 5px; border-radius: 12px; background: #0b0812; box-shadow: 0 0 0 1px #3a2b55, 0 16px 28px #000b, 0 0 26px #a77bff22; }
+[data-room="living"] .card-prog { height: 3px; overflow: visible; background: #3a2b55; margin-top: 10px; }
+[data-room="living"] .card-prog-fill { position: relative; background: #a77bff !important; }
+[data-room="living"] .card-prog-fill::after { content: ''; position: absolute; right: -4px; top: 50%; width: 9px; height: 9px; border-radius: 50%; background: #fff; transform: translateY(-50%); box-shadow: 0 0 6px #a77bff; }
+
+/* Reading nook: warm wood, paper tabs, books with a bookmark ribbon while you read them */
+[data-room="reading"] .room-backdrop {
+  background: radial-gradient(55% 45% at 82% 0%, #ffd66b22, transparent 70%),
+    repeating-linear-gradient(92deg, #ffffff04 0 2px, transparent 2px 7px, #00000012 7px 9px), linear-gradient(180deg, #33210f, #1c1208);
+}
+[data-room="reading"] .room-title { font-family: Georgia, 'Times New Roman', serif; font-style: italic; color: #f6e7c8; }
+[data-room="reading"] .chip { border: 0; border-radius: 6px 6px 2px 2px; color: #3a2614; font-family: Georgia, serif; font-weight: 600; background: linear-gradient(180deg, #f6ead0, #e2cfa4); box-shadow: inset 0 -2px 0 #0002, 0 2px 4px #0007; }
+[data-room="reading"] .chip span { color: #6b4a2a; }
+[data-room="reading"] .chip[data-on] { background: linear-gradient(180deg, #ffd66b, #e0a93a); }
+[data-room="reading"] .card-frame { border-radius: 2px 5px 5px 2px; box-shadow: inset 7px 0 7px -5px #000a, 0 10px 16px #000b; }
+[data-room="reading"] .item-card[data-status="active"] .card-frame::after {
+  content: ''; position: absolute; top: -3px; right: 14%; z-index: 11; width: 12px; height: 40%;
+  background: linear-gradient(#c8323a, #8e1a22); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 86%, 0 100%); box-shadow: 0 2px 3px #0008;
+}
+[data-room="reading"] .item-card .truncate.text-\[14px\] { font-family: Georgia, serif; color: #f6e7c8; }
+[data-room="reading"] .card-prog { background: #4a3218; }
+[data-room="reading"] .card-prog-fill { background: linear-gradient(90deg, #c8323a, #ff8a6b) !important; }
+
+/* fields and buttons pick up the room a little */
+[data-room] .room-page input, .room-page input, .room-page select { background-color: #00000055; }
