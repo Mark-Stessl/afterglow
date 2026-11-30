@@ -75,7 +75,7 @@ function LivingScene() {
   return (
     <svg viewBox="0 0 200 250" aria-hidden="true" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full">
       <defs>
-        <linearGradient id="lv-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#1b1330"/><stop offset="1" stopColor="#2a1d45"/></linearGradient>
+        <linearGradient id="lv-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#2a1810"/><stop offset="1" stopColor="#3d2317"/></linearGradient>
         <linearGradient id="lv-win" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0b1236"/><stop offset="1" stopColor="#3a3c79"/></linearGradient>
         <radialGradient id="lv-lamp" cx=".5" cy=".3" r=".7"><stop offset="0" stopColor="#ffd59a" stopOpacity=".7"/><stop offset="1" stopColor="#ffd59a" stopOpacity="0"/></radialGradient>
       </defs>
@@ -84,9 +84,9 @@ function LivingScene() {
       <g fill="#f4e7c4"><circle cx="164" cy="44" r="7"/></g>
       <g fill="#fff" opacity=".8"><circle cx="134" cy="38" r=".9"/><circle cx="146" cy="56" r=".9"/><circle cx="172" cy="70" r=".9"/></g>
       <path d="M120 100h64v12h-64z" fill="#14122a"/><path d="M126 96l8-14 6 8 8-16 10 22z" fill="#1b1a38"/>
-      <path d="M152 26v86M120 70h64" stroke="#2a1d45" strokeWidth="3"/>
+      <path d="M152 26v86M120 70h64" stroke="#3d2317" strokeWidth="3"/>
       <rect x="20" y="36" width="80" height="48" rx="3" fill="#07060c"/>
-      <rect x="23" y="39" width="74" height="42" rx="2" fill="#a77bff" opacity=".9"/>
+      <rect x="23" y="39" width="74" height="42" rx="2" fill="#e2876a" opacity=".9"/>
       <path d="M23 70l20-14 14 10 16-18 24 22v11H23z" fill="#4b2f8f" opacity=".7"/>
       <circle cx="186" cy="150" r="60" fill="url(#lv-lamp)"/>
       <path d="M178 120h18l-4-12h-10z" fill="#f4d29a"/><path d="M187 120v70" stroke="#3b2a20" strokeWidth="2.5"/>
@@ -96,7 +96,7 @@ function LivingScene() {
         <rect x="16" y="140" width="150" height="40" rx="14" fill="#cfc6e8"/>
         <rect x="12" y="160" width="158" height="34" rx="12" fill="#e4dcf6"/>
         <rect x="20" y="168" width="48" height="16" rx="7" fill="#d4cbed"/><rect x="70" y="168" width="48" height="16" rx="7" fill="#d4cbed"/><rect x="120" y="168" width="44" height="16" rx="7" fill="#d4cbed"/>
-        <rect x="28" y="148" width="22" height="18" rx="6" fill="#a77bff"/><rect x="128" y="148" width="22" height="18" rx="6" fill="#ffb86b"/>
+        <rect x="28" y="148" width="22" height="18" rx="6" fill="#e2876a"/><rect x="128" y="148" width="22" height="18" rx="6" fill="#ffb86b"/>
       </g>
       <ellipse cx="96" cy="214" rx="26" ry="6" fill="#3d2d5c"/>
       <rect x="92" y="200" width="8" height="10" rx="2" fill="#f4d29a"/>

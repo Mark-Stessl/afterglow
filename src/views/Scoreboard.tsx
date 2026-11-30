@@ -14,7 +14,7 @@ import { href } from '../router';
 import { cn, Num } from '../ui/kit';
 import { RecapSheet } from './Recap';
 
-const C = { cinema: '#F5B544', games: '#5B8CFF', living: '#A77BFF', reading: '#FFD66B', trophies: '#5EEAD4', white: '#E9E4DA' };
+const C = { cinema: '#F5B544', games: '#5B8CFF', living: '#E2876A', reading: '#FFD66B', trophies: '#5EEAD4', white: '#E9E4DA' };
 const TIER_DOT: Record<string, string> = { platinum: '#bfe9ff', gold: '#f5c451', silver: '#d7dbe0', bronze: '#c98a5a' };
 
 /* ---------- 5×7 dot-matrix digits ---------- */
@@ -283,7 +283,7 @@ export function Scoreboard() {
         </h2>
         <div className="flex flex-wrap items-center justify-end gap-2">
         <button type="button" onClick={() => setRecap(true)}
-          className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-xl border border-[#a77bff55] bg-[linear-gradient(135deg,#a77bff2a,#f5b5441f)] px-3.5 text-[12.5px] font-semibold text-[#efe6ff] shadow-[0_0_18px_#a77bff22] transition-[transform,border-color] duration-150 hover:border-[#a77bffaa] active:scale-[0.97] pointer-coarse:min-h-11">
+          className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-xl border border-[#e2876a55] bg-[linear-gradient(135deg,#e2876a2a,#f5b5441f)] px-3.5 text-[12.5px] font-semibold text-[#fbeee7] shadow-[0_0_18px_#e2876a22] transition-[transform,border-color] duration-150 hover:border-[#e2876aaa] active:scale-[0.97] pointer-coarse:min-h-11">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l2.2 5.6L20 9l-4.5 3.8L17 19l-5-3.2L7 19l1.5-6.2L4 9l5.8-.4z" /></svg>
           Your {recapYear}
         </button>

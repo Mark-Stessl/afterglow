@@ -20,7 +20,7 @@
 
   --color-room-cinema: #F5B544;
   --color-room-games: #5B8CFF;
-  --color-room-living: #A77BFF;
+  --color-room-living: #E2876A;
   --color-room-reading: #FFD66B;
   --color-room-trophies: #5EEAD4;
 
@@ -281,17 +281,17 @@ a, button, [role="button"], label, summary, select { touch-action: manipulation;
 
 /* Living room: lilac lamplight, soft fabric, TV bezels, a seek bar */
 [data-room="living"] .room-backdrop {
-  background: radial-gradient(45% 50% at 88% 6%, #ffcf8a1c, transparent 70%), radial-gradient(70% 60% at 8% 100%, #a77bff26, transparent 70%),
+  background: radial-gradient(45% 50% at 88% 6%, #ffcf8a1c, transparent 70%), radial-gradient(70% 60% at 8% 100%, #e2876a22, transparent 70%),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6'%3E%3Ccircle cx='1' cy='1' r='.6' fill='%23ffffff' fill-opacity='.03'/%3E%3C/svg%3E"),
-    linear-gradient(180deg, #1e1530, #110d1b);
+    linear-gradient(180deg, #24150f, #140b08);
 }
-[data-room="living"] .room-title { color: #f1e8ff; }
-[data-room="living"] .chip { border: 0; background: #2c2143; color: #d9ccf6; box-shadow: inset 0 1px 0 #ffffff12, 0 2px 6px #0006; }
-[data-room="living"] .chip[data-on] { background: #e6dcff; color: #2a1d45; }
-[data-room="living"] .card-frame { padding: 5px; border-radius: 12px; background: #0b0812; box-shadow: 0 0 0 1px #3a2b55, 0 16px 28px #000b, 0 0 26px #a77bff22; }
-[data-room="living"] .card-prog { height: 3px; overflow: visible; background: #3a2b55; margin-top: 10px; }
-[data-room="living"] .card-prog-fill { position: relative; background: #a77bff !important; }
-[data-room="living"] .card-prog-fill::after { content: ''; position: absolute; right: -4px; top: 50%; width: 9px; height: 9px; border-radius: 50%; background: #fff; transform: translateY(-50%); box-shadow: 0 0 6px #a77bff; }
+[data-room="living"] .room-title { color: #fbeee7; }
+[data-room="living"] .chip { border: 0; background: #3a2219; color: #f1d3c6; box-shadow: inset 0 1px 0 #ffffff12, 0 2px 6px #0006; }
+[data-room="living"] .chip[data-on] { background: #f7e1d6; color: #3a1d12; }
+[data-room="living"] .card-frame { padding: 5px; border-radius: 12px; background: #120a07; box-shadow: 0 0 0 1px #4a2d20, 0 16px 28px #000b, 0 0 26px #e2876a22; }
+[data-room="living"] .card-prog { height: 3px; overflow: visible; background: #4a2d20; margin-top: 10px; }
+[data-room="living"] .card-prog-fill { position: relative; background: #e2876a !important; }
+[data-room="living"] .card-prog-fill::after { content: ''; position: absolute; right: -4px; top: 50%; width: 9px; height: 9px; border-radius: 50%; background: #fff; transform: translateY(-50%); box-shadow: 0 0 6px #e2876a; }
 
 /* Bookshelf (the reading room): warm wood, paper tabs, books with a bookmark ribbon while you read them */
 [data-room="reading"] .room-backdrop {
@@ -329,14 +329,14 @@ select {
    The backdrop, filters (.chip) and cover frame (.card-frame) come from the room rules above. ---------- */
 [data-room="cinema"] .item-title { font-family: Georgia, 'Times New Roman', serif; color: #ffe3a3; text-shadow: 0 0 14px #f5b54455; }
 [data-room="games"] .item-title { color: #fff; text-shadow: 0 0 6px #5b8cff, 0 0 20px #3d5bff; }
-[data-room="living"] .item-title { color: #f1e8ff; }
+[data-room="living"] .item-title { color: #fbeee7; }
 [data-room="reading"] .item-title { font-family: Georgia, 'Times New Roman', serif; font-style: italic; color: #f6e7c8; }
 
 /* Each room re-tints the neutral tokens, so panels, hairlines, buttons, fields and highlights inside it
    (seasons, chapters, playtime, trophies, notes, steppers) all sit in the same material. */
 [data-room="cinema"]  { --color-ink: #14050a; --color-surface: #1f080c; --color-raised: #2e0f15; --color-line: #4a1a1f; }
 [data-room="games"]   { --color-amber: #7aa2ff; --color-ink: #080a22; --color-surface: #0e1236; --color-raised: #171d4d; --color-line: #232c6a; }
-[data-room="living"]  { --color-amber: #b996ff; --color-ink: #120c20; --color-surface: #1d1530; --color-raised: #2a1f45; --color-line: #3a2b55; }
+[data-room="living"]  { --color-amber: #EE9A7C; --color-ink: #170d09; --color-surface: #24160f; --color-raised: #331f16; --color-line: #4a2d20; }
 [data-room="reading"] { --color-ink: #1a1007; --color-surface: #2a1b0d; --color-raised: #3a2613; --color-line: #4f3519; }
 [data-room] textarea { background-color: #00000055; }
 /* empty rating stars stay visible on the rooms' darker materials */

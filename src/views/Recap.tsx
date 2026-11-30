@@ -8,7 +8,7 @@ import { yearRecap, type Recap } from '../data/stats';
 import { Sheet, btn, cn, toast } from '../ui/kit';
 
 const W = 1080, H = 1350;
-const C = { cinema: '#F5B544', living: '#A77BFF', reading: '#FFD66B', trophies: '#5EEAD4', text: '#F1EEF8', muted: '#9A97AD' };
+const C = { cinema: '#F5B544', living: '#E2876A', reading: '#FFD66B', trophies: '#5EEAD4', text: '#F1EEF8', muted: '#9A97AD' };
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const DISPLAY = '"Space Grotesk", ui-sans-serif, system-ui, sans-serif';
 const SANS = 'Inter, ui-sans-serif, system-ui, sans-serif';

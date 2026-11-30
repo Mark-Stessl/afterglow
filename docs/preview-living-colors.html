@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Preview · living room colours</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; background:#050507; color:#ECEAF2; font:14px/1.4 Inter, system-ui, sans-serif; padding:24px 16px 40px; }
+  h1 { font:700 22px "Space Grotesk", system-ui; margin:0 auto 4px; max-width:1500px; }
+  .lead { color:#9A97AD; margin:0 auto 20px; max-width:1500px; }
+  .row { display:grid; grid-template-columns:repeat(auto-fit, minmax(330px, 1fr)); gap:18px; max-width:1500px; margin:0 auto; }
+  .col h2 { margin:0 0 2px; font:700 16px "Space Grotesk", system-ui; }
+  .col p.n { margin:0 0 10px; color:#9A97AD; font-size:12.5px; min-height:34px; }
+  .room { border-radius:28px; overflow:hidden; padding:18px 16px 20px; box-shadow:0 0 0 1px #ffffff12, 0 20px 50px #000a;
+    background: radial-gradient(45% 50% at 88% 6%, #ffcf8a1c, transparent 70%), radial-gradient(70% 60% at 8% 100%, var(--glow), transparent 70%), linear-gradient(180deg, var(--bg1), var(--bg2)); }
+  .back { display:inline-flex; align-items:center; gap:8px; color:#9A97AD; font-size:12.5px; }
+  .back i { width:30px; height:30px; border-radius:50%; display:grid; place-items:center; background:var(--surface); box-shadow:inset 0 0 0 1px var(--line); font-style:normal; color:#ECEAF2; }
+  .head { display:flex; justify-content:space-between; align-items:flex-end; margin-top:10px; }
+  .title { font:700 26px "Space Grotesk", system-ui; color:var(--title); }
+  .sub { color:#9A97AD; font-size:12.5px; }
+  .btn { border:0; border-radius:10px; padding:9px 14px; font:700 13px Inter; background:var(--primary); color:#14100c; }
+  .tv { margin-top:14px; border-radius:14px; padding:12px 26px 30px; background:linear-gradient(180deg,#4a3b2f,#2c2219); position:relative; }
+  .tv .screen { height:110px; border-radius:6px; box-shadow:0 0 0 4px #0b0812, 0 0 30px var(--glow2); background:linear-gradient(160deg,#2f6d8a,#0f1e2e); position:relative; }
+  .tv .screen span { position:absolute; left:10px; bottom:8px; font:700 13px "Space Grotesk"; }
+  .tv .screen b { position:absolute; right:10px; bottom:8px; font:700 10px "Space Grotesk"; background:var(--light); color:#111; padding:2px 5px; border-radius:3px; }
+  .switch { position:absolute; left:50%; bottom:-14px; transform:translateX(-50%); display:flex; gap:4px; padding:4px; border-radius:12px; background:#0f0f13; box-shadow:0 6px 16px #000a; }
+  .switch span { padding:6px 12px; border-radius:9px; font-size:12px; font-weight:600; color:#9A97AD; }
+  .switch span.on { background:var(--light); color:#111; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:28px; }
+  .chip { padding:7px 12px; border-radius:999px; font-size:12px; font-weight:600; background:var(--chip); color:var(--chipText); box-shadow:inset 0 1px 0 #ffffff12; }
+  .chip.on { background:var(--chipOn); color:var(--chipOnText); }
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:16px; }
+  .frame { padding:4px; border-radius:11px; background:#0b0812; box-shadow:0 0 0 1px var(--line), 0 12px 22px #000b, 0 0 22px var(--glow); }
+  .frame i { display:block; aspect-ratio:2/3; border-radius:7px; }
+  .seek { position:relative; height:3px; margin-top:9px; background:var(--line); border-radius:2px; }
+  .seek span { position:absolute; inset:0 auto 0 0; background:var(--light); border-radius:2px; }
+  .seek span::after { content:''; position:absolute; right:-4px; top:50%; width:8px; height:8px; border-radius:50%; background:#fff; transform:translateY(-50%); box-shadow:0 0 6px var(--light); }
+  .card .t { font-size:12px; font-weight:600; margin-top:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .card .s { font-size:11px; color:#9A97AD; }
+  .tiles { display:flex; gap:6px; margin-top:18px; }
+  .tile { flex:1; border-radius:11px; padding:7px 8px 8px; background:var(--surface); box-shadow:inset 0 0 0 1px var(--line); font:600 13px "Space Grotesk"; }
+  .tile small { display:block; font:400 11px Inter; color:#9A97AD; }
+  .tile .b { height:3px; border-radius:2px; background:#00000080; margin-top:5px; overflow:hidden; } .tile .b span { display:block; height:100%; background:var(--light); }
+  .tile.pick { background:var(--raised); box-shadow:0 0 0 1px var(--light), 0 0 16px var(--glow2); }
+  .tile .c { color:var(--light); }
+  .panel { margin-top:8px; display:flex; align-items:center; justify-content:space-between; border-radius:12px; padding:10px 12px; background:var(--surface); box-shadow:inset 0 0 0 1px var(--line); }
+  .panel b { font-size:13px; } .panel em { font-style:normal; font-size:10px; font-weight:700; padding:2px 5px; border-radius:3px; background:var(--light); color:#111; margin-left:6px; }
+  .step { display:flex; align-items:center; gap:8px; padding:3px; border-radius:999px; background:#00000055; box-shadow:inset 0 0 0 1px var(--line); font-weight:700; font-size:13px; }
+  .step span { width:26px; height:26px; border-radius:50%; display:grid; place-items:center; background:var(--raised); }
+  .sw { display:flex; gap:6px; margin-top:8px; }
+  .sw i { width:22px; height:22px; border-radius:6px; box-shadow:inset 0 0 0 1px #ffffff20; }
+</style>
+</head>
+<body>
+  <h1>Living room: pick a colour</h1>
+  <p class="lead">The same living room in four colours. Each one would also change the bottom bar, the house window light, the Scoreboard and the calendar. The lamp light (warm, top right) stays in all of them.</p>
+  <div class="row" id="row"></div>
+<script>
+  const P = [
+    ['Now: purple', 'What you have today.', { light:'#A77BFF', primary:'#b996ff', bg1:'#1e1530', bg2:'#110d1b', surface:'#1d1530', raised:'#2a1f45', line:'#3a2b55', chip:'#2c2143', chipText:'#d9ccf6', chipOn:'#e6dcff', chipOnText:'#2a1d45', title:'#f1e8ff', glow:'#a77bff26', glow2:'#a77bff44' }],
+    ['A · Forest velvet', 'Dark green like a velvet sofa and house plants, sage light. Calm, no other room is green.', { light:'#8FCB9B', primary:'#9ED3A5', bg1:'#14211b', bg2:'#0b120e', surface:'#15231c', raised:'#1e3228', line:'#2c4638', chip:'#1f3328', chipText:'#cfe6d3', chipOn:'#e3f2e5', chipOnText:'#173022', title:'#eef7ef', glow:'#8fcb9b22', glow2:'#8fcb9b40' }],
+    ['B · Terracotta lounge', 'Warm clay and rust, like a 70s lounge with a rug. Cosy, a bit close to the cinema\'s warmth.', { light:'#E2876A', primary:'#EE9A7C', bg1:'#24150f', bg2:'#140b08', surface:'#24160f', raised:'#331f16', line:'#4a2d20', chip:'#3a2219', chipText:'#f1d3c6', chipOn:'#f7e1d6', chipOnText:'#3a1d12', title:'#fbeee7', glow:'#e2876a22', glow2:'#e2876a40' }],
+    ['C · Dusty rose', 'Soft muted pink with plum-brown walls. Gentle and evening-like.', { light:'#E7A3B1', primary:'#EDB2BE', bg1:'#22141a', bg2:'#130b0f', surface:'#22151b', raised:'#301e26', line:'#4a2e3a', chip:'#36222b', chipText:'#f1d5dd', chipOn:'#f8e4ea', chipOnText:'#3a1b26', title:'#fbeef1', glow:'#e7a3b122', glow2:'#e7a3b140' }],
+  ];
+  const covers = ['linear-gradient(160deg,#2f7d6d,#0f2e2a)', 'linear-gradient(160deg,#c9963c,#2a1606)', 'linear-gradient(160deg,#4a6fa5,#0e1626)'];
+  document.getElementById('row').innerHTML = P.map(([name, note, c]) => {
+    const vars = Object.entries(c).map(([k, v]) => `--${k}:${v}`).join(';');
+    return `<div class="col"><h2>${name}</h2><p class="n">${note}</p>
+      <div class="room" style="${vars}">
+        <span class="back"><i>‹</i>Home</span>
+        <div class="head"><div><div class="title">Living room</div><div class="sub">21 series · 218 anime</div></div><button class="btn">+ Add series</button></div>
+        <div class="tv"><div class="screen"><span>Severance</span><b>S2 · E4</b></div><div class="switch"><span class="on">Series</span><span>Anime</span></div></div>
+        <div class="chips"><span class="chip on">All 21</span><span class="chip">Watching 8</span><span class="chip">Finished 9</span><span class="chip">Watchlist 4</span></div>
+        <div class="grid">${covers.map((g, i) => `<div class="card"><div class="frame"><i style="background:${g}"></i></div><div class="seek"><span style="width:${[60, 30, 85][i]}%"></span></div><div class="t">${['Frieren', 'Shōgun', 'The Bear'][i]}</div><div class="s">S1 · E${[7, 3, 9][i]} / 10</div></div>`).join('')}</div>
+        <div class="tiles"><div class="tile"><span class="c">S1 ✓</span><small>10 / 10</small><div class="b"><span style="width:100%"></span></div></div><div class="tile pick"><span class="c">S2 •</span><small>4 / 10</small><div class="b"><span style="width:40%"></span></div></div><div class="tile">S3<small>0 / 8</small><div class="b"><span style="width:0"></span></div></div></div>
+        <div class="panel"><b>Season 2<em>ON NOW</em></b><div class="step"><span>−</span>4 / 10<span>+</span></div></div>
+      </div>
+      <div class="sw">${[c.light, c.primary, c.surface, c.raised, c.chipOn].map(x => `<i style="background:${x}"></i>`).join('')}</div>
+    </div>`;
+  }).join('');
+</script>
+</body>
+</html>
