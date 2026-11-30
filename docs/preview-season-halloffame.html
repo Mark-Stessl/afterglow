@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Preview · hold for a season, Hall of fame</title>
+<style>
+  :root { --text:#ECEAF2; --muted:#9A97AD; --living:#A77BFF; --btn:#b996ff; }
+  * { box-sizing:border-box; } [hidden] { display:none !important; }
+  body { margin:0; min-height:100vh; background:#050507; color:var(--text); font:15px/1.4 Inter, system-ui, sans-serif; padding:28px 16px; display:flex; gap:40px; justify-content:center; flex-wrap:wrap; }
+  .col { width:390px; }
+  .col h1 { font:700 20px "Space Grotesk", system-ui, sans-serif; margin:0 0 6px; }
+  .col p.n { color:var(--muted); font-size:13.5px; margin:0 0 14px; min-height:76px; }
+  .col p.n b { color:var(--text); }
+  .phone { position:relative; height:720px; border-radius:40px; overflow:hidden; box-shadow:0 0 0 10px #16151c, 0 30px 80px #000;
+    background: radial-gradient(70% 60% at 8% 100%, #a77bff26, transparent 70%), linear-gradient(180deg,#1e1530,#110d1b); user-select:none; -webkit-user-select:none; }
+  .scroll { position:absolute; inset:0; overflow:auto; padding:34px 18px 30px; scrollbar-width:none; }
+  /* item page */
+  .tv { height:170px; border-radius:14px; background:linear-gradient(180deg,#4a3b2f,#2c2219); padding:14px 36px 26px; }
+  .tv i { display:block; height:100%; border-radius:6px; background:linear-gradient(160deg,#2f7d6d,#0f2e2a); box-shadow:0 0 0 4px #0b0812; }
+  .t { font:700 28px "Space Grotesk", system-ui; margin:16px 0 2px; color:#f1e8ff; }
+  .m { color:var(--muted); font-size:13px; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:14px; }
+  .chip { min-height:36px; padding:0 13px; border-radius:999px; border:0; background:#2c2143; color:#d9ccf6; font:600 13px Inter, system-ui; display:inline-flex; align-items:center; gap:6px; box-shadow:inset 0 1px 0 #ffffff12; }
+  .chip.on { background:#e6dcff; color:#2a1d45; }
+  .plusrow { display:flex; align-items:center; gap:14px; margin-top:16px; }
+  .plus { position:relative; min-height:46px; padding:0 20px; border:0; border-radius:12px; background:var(--btn); color:#1a1206; font:700 14.5px Inter, system-ui; overflow:hidden; touch-action:none; transition:transform .15s; }
+  .plus:active { transform:scale(.97); }
+  .plus .fill { position:absolute; inset:0; background:#ffffff66; transform-origin:left; transform:scaleX(0); }
+  .plus span { position:relative; }
+  .hold-hint { font-size:12px; color:var(--muted); }
+  .guide { margin-top:22px; border-radius:14px; background:#1d1530; box-shadow:inset 0 0 0 1px #3a2b55; overflow:hidden; }
+  .row { display:grid; grid-template-columns:52px 1fr auto; align-items:center; border-top:1px solid #3a2b55; min-height:58px; }
+  .row:first-child { border-top:0; }
+  .row .s { text-align:center; font:600 17px "Space Grotesk", system-ui; color:var(--muted); border-right:1px solid #3a2b55; align-self:stretch; display:grid; place-items:center; }
+  .row.on { background:#2a1f45; } .row.on .s { color:var(--living); box-shadow:inset 3px 0 0 var(--living); }
+  .row b { font-size:14px; padding-left:14px; } .row small { display:block; color:var(--muted); font-size:12px; font-weight:400; }
+  .row .c { padding-right:14px; font:600 14px Inter; } .row .c em { font-style:normal; color:var(--muted); font-weight:400; }
+  .toast { position:absolute; left:16px; right:16px; bottom:18px; border-radius:14px; background:#241a39f2; box-shadow:0 0 0 1px #ffffff14, 0 14px 30px #000b; padding:12px 14px; font-size:13.5px;
+    transform:translateY(120%); transition:transform .35s cubic-bezier(.23,1,.32,1); display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .toast.show { transform:none; } .toast small { display:block; color:var(--muted); } .toast button { border:0; background:none; color:var(--btn); font-weight:700; }
+  /* hall of fame */
+  h2 { font:700 28px "Space Grotesk", system-ui; margin:0; color:#f1e8ff; }
+  .sub { color:var(--muted); font-size:13.5px; margin:2px 0 12px; }
+  .chip.fame { background:linear-gradient(180deg,#3a2c14,#251b0c); color:#ffdf9a; box-shadow:inset 0 0 0 1px #c9963c88; }
+  .chip.fame.on { background:linear-gradient(180deg,#f3d99a,#c9963c); color:#2a1a04; box-shadow:0 0 16px #f5b54455; }
+  .year { display:flex; align-items:center; gap:10px; margin:18px 0 10px; font:600 12px ui-monospace, monospace; letter-spacing:.2em; color:#e6c47a; }
+  .year::after { content:''; flex:1; height:1px; background:linear-gradient(90deg,#c9963c88,transparent); }
+  .year b { font:700 13px Inter; letter-spacing:0; color:var(--muted); }
+  .wall { display:grid; grid-template-columns:repeat(3,1fr); gap:16px 12px; }
+  .frame { padding:5px; border-radius:6px; background:linear-gradient(135deg,#f3d99a,#9a6f2a 50%,#5c3e12); box-shadow:0 12px 22px #000c; }
+  .frame i { display:block; aspect-ratio:2/3; border-radius:3px; }
+  .plaque { margin:7px auto 0; width:max-content; max-width:100%; padding:3px 8px; border-radius:3px; background:linear-gradient(180deg,#e9cf8f,#b88a3e); color:#2a1a04; font:700 10px Inter; letter-spacing:.02em; box-shadow:0 2px 4px #0008; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .name { font-size:12.5px; font-weight:600; text-align:center; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .stars { text-align:center; color:#FFD66B; font-size:10px; letter-spacing:1px; }
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px 12px; margin-top:16px; }
+  .card i { display:block; aspect-ratio:2/3; border-radius:9px; box-shadow:0 0 0 1px #3a2b55, 0 10px 20px #000b; }
+  .card div { font-size:12.5px; font-weight:600; margin-top:6px; }
+</style>
+</head>
+<body>
+  <div class="col">
+    <h1>4 · Hold +1 for the whole season</h1>
+    <p class="n"><b>Tap</b> +1 episode as now. <b>Hold</b> it: the button fills up, and after about a second every released episode of the season you're on is marked as seen, with a toast to undo. Holding replaces today's fast repeat-counting.</p>
+    <div class="phone"><div class="scroll">
+      <div class="tv"><i></i></div>
+      <div class="t">Frieren</div>
+      <div class="m">Anime · 2023</div>
+      <div class="chips"><span class="chip on">Watching</span><span class="chip">Finished</span><span class="chip">Watchlist</span></div>
+      <div class="plusrow">
+        <button class="plus" id="plus"><div class="fill" id="fill"></div><span id="pl">+1 episode</span></button>
+        <span class="hold-hint">Hold for the whole season</span>
+      </div>
+      <div class="guide">
+        <div class="row"><div class="s">S1</div><b>Season 1<small>2023</small></b><div class="c">28 <em>/ 28</em></div></div>
+        <div class="row on"><div class="s">S2</div><b>Season 2<small>12 out</small></b><div class="c" id="s2">4 <em>/ 24</em></div></div>
+      </div>
+    </div>
+    <div class="toast" id="toast"><div><b>Season 2 caught up</b><small>12 episodes marked as seen</small></div><button id="undo">Undo</button></div>
+    </div>
+  </div>
+
+  <div class="col">
+    <h1>7 · Hall of fame</h1>
+    <p class="n">A gold <b>Hall of fame</b> chip next to the status chips. It shows only what you finished, newest first, grouped by year, in gold frames with a plaque saying when, plus your stars. Tap the chip to switch.</p>
+    <div class="phone"><div class="scroll">
+      <h2>Living room</h2>
+      <div class="sub">21 series · 218 anime</div>
+      <div class="chips"><span class="chip on" id="all">All</span><span class="chip">Watching <span style="opacity:.6">8</span></span><span class="chip">Finished <span style="opacity:.6">31</span></span><span class="chip fame" id="fame">★ Hall of fame</span></div>
+      <div id="normal" class="grid"></div>
+      <div id="hall" hidden></div>
+    </div></div>
+  </div>
+
+<script>
+  // 4: hold to finish the season
+  const plus = document.getElementById('plus'), fill = document.getElementById('fill'), s2 = document.getElementById('s2'), toast = document.getElementById('toast');
+  let seen = 4, anim = null, t0 = 0, done = false;
+  const show = () => s2.innerHTML = `${seen} <em>/ 24</em>`;
+  plus.addEventListener('pointerdown', () => {
+    done = false; t0 = performance.now();
+    const step = () => {
+      const k = Math.min(1, (performance.now() - t0 - 150) / 850);
+      fill.style.transform = `scaleX(${Math.max(0, k)})`;
+      if (k >= 1) { done = true; seen = 12; show(); fill.style.transform = 'scaleX(0)'; toast.classList.add('show'); setTimeout(() => toast.classList.remove('show'), 3200); return; }
+      anim = requestAnimationFrame(step);
+    };
+    anim = requestAnimationFrame(step);
+  });
+  const up = () => { cancelAnimationFrame(anim); if (!done && performance.now() - t0 < 300) { seen = Math.min(24, seen + 1); show(); } fill.style.transition = 'transform .2s'; fill.style.transform = 'scaleX(0)'; setTimeout(() => fill.style.transition = '', 200); done = true; };
+  plus.addEventListener('pointerup', up); plus.addEventListener('pointerleave', () => { if (!done) up(); });
+  document.getElementById('undo').onclick = () => { seen = 4; show(); toast.classList.remove('show'); };
+
+  // 7: hall of fame
+  const g = (a, b) => `linear-gradient(160deg,${a},${b})`;
+  const all = [['Frieren', g('#2f7d6d','#0f2e2a')], ['Severance', g('#11a36b','#062218')], ['Dandadan', g('#ff4f7a','#3a0d22')], ['Shōgun', g('#c9963c','#2a1606')], ['Arcane', g('#5b8cff','#1a1240')], ['The Bear', g('#4a6fa5','#0e1626')]];
+  document.getElementById('normal').innerHTML = all.map(([t, c]) => `<div class="card"><i style="background:${c}"></i><div>${t}</div></div>`).join('');
+  const fame = { 2026: [['Shōgun', g('#c9963c','#2a1606'), 'Finished 12 Oct', 5], ['Arcane', g('#5b8cff','#1a1240'), 'Finished 3 Jul', 5], ['Blue Eye Samurai', g('#3a6fa5','#0e1626'), 'Finished 9 Mar', 4]],
+                 2025: [['Vinland Saga', g('#8a5a2a','#21140a'), 'Finished 28 Dec', 5], ['Mushishi', g('#4f8a5a','#0e2014'), 'Finished 2 Aug', 4]] };
+  document.getElementById('hall').innerHTML = Object.entries(fame).reverse().map(([y, list]) =>
+    `<div class="year">${y} <b>${list.length} finished</b></div><div class="wall">` + list.map(([t, c, d, s]) =>
+      `<div><div class="frame"><i style="background:${c}"></i></div><div class="plaque">${d}</div><div class="name">${t}</div><div class="stars">${'★'.repeat(s)}</div></div>`).join('') + '</div>').join('');
+  const fb = document.getElementById('fame'), ab = document.getElementById('all');
+  fb.onclick = () => { const on = !fb.classList.contains('on'); fb.classList.toggle('on', on); ab.classList.toggle('on', !on); document.getElementById('normal').hidden = on; document.getElementById('hall').hidden = !on; };
+  ab.onclick = () => { if (fb.classList.contains('on')) fb.onclick(); };
+</script>
+</body>
+</html>

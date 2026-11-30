@@ -402,3 +402,32 @@ select {
 .quick-panel { opacity: 0; transform: translateY(18px) scale(.97); transition: opacity .26s ease-out, transform .3s cubic-bezier(.23, 1, .32, 1); }
 .quick.is-shown .quick-panel { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { .quick-lift, .quick-panel, .quick-scrim { transition: none; } }
+
+/* Hall of fame (components/HallOfFame.tsx, Library chip .fame-chip): gold frames, brass plaques */
+.fame-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 2.25rem; flex-shrink: 0; cursor: pointer; padding: 0 14px; margin-block: 3px; border-radius: 999px; font-size: 13px; font-weight: 700;
+  color: #ffdf9a; background: linear-gradient(180deg, #3a2c14, #251b0c); box-shadow: inset 0 0 0 1px #c9963c88; transition: background .2s, color .2s, box-shadow .2s; }
+.fame-chip[data-on] { color: #2a1a04; background: linear-gradient(180deg, #f3d99a, #c9963c); box-shadow: 0 0 16px #f5b54455; }
+@media (pointer: coarse) { .fame-chip { min-height: 2.75rem; padding: 0 16px; } }
+.fame-year { color: #e6c47a; }
+.fame-year::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, #c9963c88, transparent); }
+.fame-frame { padding: 5px; border-radius: 6px; background: linear-gradient(135deg, #f3d99a, #9a6f2a 50%, #5c3e12); box-shadow: 0 12px 22px #000c, inset 0 0 0 1px #ffffff30; }
+.fame-plaque { margin: 8px auto 0; width: max-content; max-width: 100%; padding: 3px 9px; border-radius: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  background: linear-gradient(180deg, #e9cf8f, #b88a3e); color: #2a1a04; font-size: 10.5px; font-weight: 700; box-shadow: 0 2px 4px #0008, inset 0 1px 0 #fff6; }
+
+/* TV guide as a timeline (views/Detail.tsx Seasons): a rail with a dot per season, cards hanging below,
+   every other one lower; the rail glows in the room's light up to the season you are on. */
+.tv-tile { padding-top: 50px; }
+.tv-tile[data-low] { padding-top: 70px; }
+.tv-line { position: absolute; top: 21px; left: 20px; width: calc(100% + 0.75rem); height: 2px; background: var(--color-line); }
+.tv-tile:last-child .tv-line { display: none; }
+.tv-tile[data-lit] .tv-line { background: var(--light); box-shadow: 0 0 10px var(--light); }
+.tv-dot { position: absolute; top: 6px; left: 4px; z-index: 1; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
+  background: var(--color-ink); box-shadow: inset 0 0 0 2px var(--color-line); font: 600 12px var(--font-display); color: var(--color-muted); }
+.tv-tile[data-done] .tv-dot { box-shadow: inset 0 0 0 2px var(--light); color: var(--light); }
+.tv-tile[data-on] .tv-dot { background: var(--light); color: var(--color-ink); box-shadow: 0 0 0 4px color-mix(in oklab, var(--light) 25%, transparent), 0 0 18px var(--light); }
+.tv-stem { position: absolute; left: 19px; top: 38px; width: 2px; height: 12px; background: var(--color-line); }
+.tv-tile[data-low] .tv-stem { height: 32px; }
+.tv-tile[data-on] .tv-stem, .tv-tile[data-done] .tv-stem { background: color-mix(in oklab, var(--light) 60%, transparent); }
+.tv-card { border-radius: 18px; padding: 14px; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line); transition: transform .2s; }
+.tv-tile[data-on] .tv-card { background: var(--color-raised); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--light) 70%, transparent), 0 12px 30px #0008, 0 0 28px color-mix(in oklab, var(--light) 22%, transparent); }
+.tv-tile[data-done]:not([data-on]) .tv-card { opacity: .82; }

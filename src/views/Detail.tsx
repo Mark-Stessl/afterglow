@@ -1,8 +1,8 @@
 import { tick } from '../ui/sound';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { STATUS, TYPES } from '../data/constants';
 import {
-  catchUp, currentSeason, epTotal, mangaBehind, hoursOf, materialize, parseHours, plusOne, plusOneLabel, released, releaseInfo, releaseWords, saveManga, saveSeasons, seasonDone, seasonsOf,
+  catchUp, currentSeason, finishCurrent, epTotal, mangaBehind, hoursOf, materialize, parseHours, plusOne, plusOneLabel, released, releaseInfo, releaseWords, saveManga, saveSeasons, seasonDone, seasonsOf,
 } from '../data/items';
 import { store, useStoreVersion } from '../data/store';
 import type { Item, Season, Status } from '../data/types';
@@ -13,7 +13,7 @@ import { LivingScene, Sideboard, Tv } from '../components/LivingTv';
 import { OpenBook } from '../components/ReadingNook';
 import { ROOMS } from '../rooms';
 import { href } from '../router';
-import { BackLink, Chip, HoldButton, Num, Sheet, Stars, ask, btn, cn, input, toast } from '../ui/kit';
+import { BackLink, Chip, HoldButton, PressHold, Num, Sheet, Stars, ask, btn, cn, input, toast } from '../ui/kit';
 import { TrophySection } from './Trophies';
 import { useCoverTint } from '../ui/coverTint';
 
@@ -47,6 +47,13 @@ function Seasons({ item, light }: { item: Item; light: string }) {
   const now = list.every(seasonDone) ? null : currentSeason(item)?.id;
   const shows = list.filter(x => x.format !== 'MOVIE');
   const movies = list.filter(x => x.format === 'MOVIE');
+  const nowAt = list.findIndex(x => x.id === now);
+  // open the rail at the season you are on
+  const rail = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    const el = rail.current, tile = el?.children[Math.max(0, nowAt)] as HTMLElement | undefined;
+    if (el && tile && nowAt > 0) el.scrollLeft = tile.offsetLeft - el.offsetLeft - (el.clientWidth - tile.offsetWidth) / 2;
+  }, [item.id]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <section className="mt-10">
       <div className="flex items-baseline justify-between gap-3">
@@ -56,40 +63,48 @@ function Seasons({ item, light }: { item: Item; light: string }) {
           {behind && <button type="button" className={cn(btn.secondary, btn.small)} onClick={() => catchUp(store.get(item.id)!)}>Mark all watched</button>}
         </span>
       </div>
-      <ul className="m-0 mt-3 list-none overflow-hidden rounded-xl border border-line bg-surface p-0">
+      {/* the seasons side by side on a rail that glows up to the one you are on; cards hang from it, every
+          other one a little lower, and the rail opens scrolled to "On now" */}
+      <ol ref={rail} className="tv-rail -mx-5 mt-3 flex list-none snap-x gap-3 overflow-x-auto px-5 pb-4 [scrollbar-width:thin] sm:mx-0 sm:px-1" style={{ '--light': light } as React.CSSProperties}>
         {list.map((x, i) => {
           const done = seasonDone(x);
           const max = epTotal(x);
           const out = released(x);
           const behind = x.aired != null && max && out < max ? `${out} out` : '';
           const on = x.id === now;
-          const slot = x.format === 'MOVIE' ? `M${movies.length > 1 ? movies.indexOf(x) + 1 : ''}` : `S${shows.indexOf(x) + 1}`;
+          const movie = x.format === 'MOVIE';
+          const slot = movie ? `M${movies.length > 1 ? movies.indexOf(x) + 1 : ''}` : `S${shows.indexOf(x) + 1}`;
+          const seen = x.seen || 0;
+          const share = movie ? (done ? 1 : 0) : max ? Math.min(1, seen / max) : 0;
           return (
-            <li key={x.id} className={cn('grid grid-cols-[3.25rem_1fr] border-t border-line first:border-t-0 sm:grid-cols-[4rem_1fr]', on && 'bg-raised')}>
-              <div className="flex items-center justify-center border-r border-line font-display text-lg font-semibold tabular-nums"
-                style={{ color: on || done ? light : 'var(--color-muted)', boxShadow: on ? `inset 3px 0 0 ${light}` : undefined }}>{slot}</div>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-              <div className="min-w-0 flex-1 basis-44">
-                <div className="flex items-center gap-2 font-semibold">
-                  {x.label}
-                  {on && <span className="rounded px-1.5 py-0.5 text-[11px] font-semibold text-ink" style={{ background: light }}>On now</span>}
+            <li key={x.id} data-on={on || undefined} data-done={done || undefined} data-low={i % 2 ? '' : undefined} data-lit={nowAt < 0 ? (list.every(seasonDone) || undefined) : i < nowAt || undefined}
+              className="tv-tile relative w-[216px] shrink-0 snap-center">
+              <span aria-hidden="true" className="tv-line" />
+              <span aria-hidden="true" className="tv-dot">{done ? '✓' : slot}</span>
+              <span aria-hidden="true" className="tv-stem" />
+              <div className="tv-card">
+                <div className="flex items-center gap-2">
+                  <b className="truncate text-[15px] text-text">{x.label}</b>
+                  {on && <span className="shrink-0 rounded px-1.5 py-0.5 text-[10.5px] font-bold uppercase tracking-wide text-ink" style={{ background: light }}>On now</span>}
+                  {x.airing === 'RELEASING' && !on && <span className="shrink-0 rounded bg-raised px-1.5 py-0.5 text-[10.5px] font-semibold text-muted">Airing</span>}
                   {done && <span className="sr-only">(seen)</span>}
-                  {x.airing === 'RELEASING' && <span className="rounded bg-raised px-1.5 py-0.5 text-[11px] font-semibold text-muted">Airing</span>}
                 </div>
-                {(x.title && x.title !== item.title) || x.year || behind ? (
-                  <div className="truncate text-[13px] text-muted">{[x.title !== item.title ? x.title : '', x.year, behind].filter(Boolean).join(' · ')}</div>
-                ) : null}
+                <div className="truncate text-[12.5px] text-muted">{[x.title !== item.title ? x.title : '', x.year, behind].filter(Boolean).join(' · ') || (movie ? 'Movie' : ' ')}</div>
+                <div className="mt-2.5 h-1 overflow-hidden rounded-full bg-ink/70" aria-hidden="true">
+                  <div className="h-full rounded-full transition-[width] duration-300" style={{ width: `${share * 100}%`, background: light }} />
+                </div>
+                <div className="mt-3">
+                  {movie || (!max && item.type === 'series' && !item.seasonList?.length) ? (
+                    <Chip on={done} onClick={() => edit(i, { complete: !done, seen: !done ? (x.episodes || 1) : 0 })}>{done ? 'Seen' : 'Mark seen'}</Chip>
+                  ) : (
+                    <Stepper label={`${x.label} episodes`} value={seen} max={max} get={() => seasonsOf(store.get(item.id)!)[i]?.seen || 0} onChange={n => edit(i, { seen: n, complete: !!max && n >= max })} />
+                  )}
+                </div>
               </div>
-              {x.format === 'MOVIE' || (!max && item.type === 'series' && !item.seasonList?.length) ? (
-                <Chip on={done} onClick={() => edit(i, { complete: !done, seen: !done ? (x.episodes || 1) : 0 })}>{done ? 'Seen' : 'Mark seen'}</Chip>
-              ) : (
-                <Stepper label={`${x.label} episodes`} value={x.seen || 0} max={max} get={() => seasonsOf(store.get(item.id)!)[i]?.seen || 0} onChange={n => edit(i, { seen: n, complete: !!max && n >= max })} />
-              )}
-            </div>
             </li>
           );
         })}
-      </ul>
+      </ol>
     </section>
   );
 }
@@ -295,11 +310,28 @@ export function Detail({ id }: { id: string }) {
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-4">
             <Stars value={item.rating || 0} onChange={n => store.update(item.id, { rating: n })} />
-            {plus && (
-              <HoldButton className={cn(btn.primary, 'touch-none select-none')} onStep={() => { const it = store.get(item.id); if (it && plusOneLabel(it)) { tick(); plusOne(it); } }}>
-                +1 {plus.toLowerCase()}
-              </HoldButton>
-            )}
+            {plus && (() => {
+              // hold: the rest of what is out (this season's episodes, or every chapter), with Undo
+              const rest = item.type === 'manga' ? (item.chapters ? Math.floor(item.chapters) - Math.floor(item.chaptersRead || 0) : 0)
+                : (() => { const cur = currentSeason(item); return cur && cur.format !== 'MOVIE' && item.seasonList?.length ? released(cur) - (cur.seen || 0) : 0; })();
+              const hold = rest > 1 ? () => {
+                const it = store.get(item.id); if (!it) return;
+                const before = JSON.parse(JSON.stringify(it)) as Item;
+                const r = finishCurrent(it);
+                if (!r.n) return;
+                tick(); navigator.vibrate?.(12);
+                toast(item.type === 'manga' ? 'All caught up' : `${r.what} caught up`, `${r.n} ${item.type === 'manga' ? (r.n === 1 ? 'chapter' : 'chapters') : (r.n === 1 ? 'episode' : 'episodes')} marked`, { label: 'Undo', run: () => store.restore(before) });
+              } : undefined;
+              return (
+                <span className="flex items-center gap-3">
+                  <PressHold className={cn(btn.primary, 'touch-none select-none')} onHold={hold}
+                    onTap={() => { const it = store.get(item.id); if (it && plusOneLabel(it)) { tick(); plusOne(it); } }}>
+                    +1 {plus.toLowerCase()}
+                  </PressHold>
+                  {hold && <span className="text-[12px] leading-tight text-muted">Hold for {item.type === 'manga' ? 'all chapters' : 'the whole season'}</span>}
+                </span>
+              );
+            })()}
           </div>
           {item.type === 'game' && <Playtime item={item} />}
         </div>

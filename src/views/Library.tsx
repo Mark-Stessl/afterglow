@@ -1,3 +1,4 @@
+import { HallOfFame } from '../components/HallOfFame';
 import { useQuickMenu } from '../components/QuickMenu';
 import { EmptyArt } from '../components/EmptyArt';
 import { useEffect, useState } from 'react';
@@ -20,7 +21,7 @@ import { AddSheet } from './AddSheet';
 import { ADD_EVENT } from '../components/commandBus';
 
 type Sort = 'added' | 'title' | 'titleDesc' | 'rating' | 'progress' | 'playtime';
-interface LibState { type: ItemType; status: Status | 'all' | 'new'; q: string; sort: Sort; family: string; view?: 'shelf' | 'grid'; /** game room: one exact console (PS3, Switch 2 …) inside the board's pick */ platform?: string }
+interface LibState { type: ItemType; status: Status | 'all' | 'new' | 'fame'; q: string; sort: Sort; family: string; view?: 'shelf' | 'grid'; /** game room: one exact console (PS3, Switch 2 …) inside the board's pick */ platform?: string }
 
 /** Filters survive leaving the room and coming back (until reload). */
 const memory = new Map<string, LibState>();
@@ -115,7 +116,7 @@ export function Library({ room }: { room: Room }) {
   const newOnes = items.filter(showsNew);
 
   const list = items
-    .filter(i => s.status === 'all' || (s.status === 'new' ? showsNew(i) : i.status === s.status))
+    .filter(i => s.status === 'all' || (s.status === 'new' ? showsNew(i) : s.status === 'fame' ? i.status === 'done' : i.status === s.status))
     .filter(i => family === 'all' || familyOf(i.platform) === family)
     .filter(i => consoleKey === 'all' || consoleOf(i) === consoleKey)
     .filter(i => platform === 'all' || i.platform === platform)
@@ -207,6 +208,10 @@ export function Library({ room }: { room: Room }) {
               const c = items.filter(i => i.status === k).length;
               return c ? <Chip key={k} on={s.status === k} onClick={() => set({ status: k })} count={c}>{l}</Chip> : null;
             })}
+            {items.some(i => i.status === 'done') && (
+              <button type="button" aria-pressed={s.status === 'fame'} data-on={s.status === 'fame' || undefined} className="fame-chip"
+                onClick={() => set({ status: s.status === 'fame' ? 'all' : 'fame' })}>★ Hall of fame</button>
+            )}
             {families.length > 1 && <span aria-hidden="true" className="mx-1 w-px shrink-0 self-stretch bg-line" />}
             {families.length > 1 && families.map(f => (
               <Chip key={f} on={family === f} onClick={() => set({ family: family === f ? 'all' : f })}>{f}</Chip>
@@ -227,6 +232,8 @@ export function Library({ room }: { room: Room }) {
           Nothing here{s.q ? ` for “${s.q}”` : ''}.{' '}
           <button type="button" className="cursor-pointer text-amber underline-offset-2 hover:underline" onClick={() => set({ q: '', status: 'all', family: 'all', platform: undefined })}>Clear filters</button>
         </p>
+      ) : s.status === 'fame' ? (
+        <HallOfFame items={list} />
       ) : (s.view || (room.id === 'reading' ? 'shelf' : 'grid')) === 'shelf' ? (
         <Shelf items={list} />
       ) : (

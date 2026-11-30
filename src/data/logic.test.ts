@@ -132,3 +132,15 @@ describe('house mood', () => {
     expect([17, 21, 22, 3, 5, 8, 9, 16].map(moodName)).toEqual(['evening', 'evening', 'night', 'night', 'dawn', 'dawn', 'day', 'day']);
   });
 });
+
+import { finishCurrent } from './items';
+import { store } from './store';
+describe('hold +1', () => {
+  it('marks the released rest of the current season', () => {
+    const it0 = store.add({ type: 'anime', title: 'Hold', status: 'active', seasonList: [{ id: 'a', label: 'Season 1', episodes: 12, seen: 12, complete: true }, { id: 'b', label: 'Season 2', episodes: 24, aired: 10, seen: 4 }] } as never);
+    const r = finishCurrent(store.get(it0.id)!);
+    expect(r).toEqual({ n: 6, what: 'Season 2' });
+    expect(store.get(it0.id)!.seasonList![1].seen).toBe(10);
+    expect(finishCurrent(store.get(it0.id)!).n).toBe(0);
+  });
+});

@@ -174,6 +174,28 @@ export function plusOne(item: Item) {
   saveSeasons(item, list);
 }
 
+/**
+ * Hold +1: the rest of what is out in one go. Shows: every released episode of the season you are on;
+ * manga: every chapter. Returns how many were added (0: nothing to do) and a label for the message.
+ */
+export function finishCurrent(item: Item): { n: number; what: string } {
+  if (item.type === 'manga') {
+    const read = Math.floor(item.chaptersRead || 0), total = item.chapters ? Math.floor(item.chapters) : 0;
+    if (total <= read) return { n: 0, what: '' };
+    saveManga(item, { chaptersRead: total });
+    return { n: total - read, what: 'All chapters' };
+  }
+  if ((item.type !== 'series' && item.type !== 'anime') || !item.seasonList?.some(x => x.episodes || x.aired)) return { n: 0, what: '' };
+  const list = materialize(item), x = list[currentIndex(seasonsOf(item))];
+  if (!x || x.format === 'MOVIE') return { n: 0, what: '' };
+  const out = released(x), seen = x.seen || 0;
+  if (out <= seen) return { n: 0, what: '' };
+  x.seen = out;
+  x.complete = !!x.episodes && out >= x.episodes;
+  saveSeasons(item, list);
+  return { n: out - seen, what: x.label || 'Season' };
+}
+
 /** Mark everything that is out as seen or read: all chapters of a manga, all released episodes of a show. */
 export function catchUp(item: Item) {
   if (item.type === 'manga') { if (item.chapters) saveManga(item, { chaptersRead: Math.floor(item.chapters) }); return; }

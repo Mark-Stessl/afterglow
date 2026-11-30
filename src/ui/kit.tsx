@@ -335,3 +335,53 @@ export function BackLink({ to, children }: { to: string; children: ReactNode }) 
     </a>
   );
 }
+
+/**
+ * Tap for one step, hold for the big step: the button fills from the left and after about a second runs
+ * `onHold` (a +1 that finishes the whole season). Keyboard Enter/Space is a tap.
+ */
+export function PressHold({ onTap, onHold, className, children, label }: { onTap: () => void; onHold?: () => void; className?: string; children: ReactNode; label?: string }) {
+  const fill = useRef<HTMLSpanElement>(null);
+  // one press = one result: either a tap or a hold, never both (the click after a pointer press is ignored)
+  const press = useRef<{ t0: number; raf: number; done: boolean; holdable: boolean } | null>(null);
+  const fromPointer = useRef(false);
+  const HOLD = 900, WAIT = 180; // the fill starts only after a short moment, so taps never flash it
+  const setFill = (k: number, animate = false) => {
+    const el = fill.current; if (!el) return;
+    el.style.transition = animate ? 'transform .2s ease-out' : 'none';
+    el.style.transform = `scaleX(${k})`;
+  };
+  const down = () => {
+    fromPointer.current = true;
+    const r = { t0: performance.now(), raf: 0, done: false, holdable: !!onHold };
+    press.current = r;
+    if (!onHold) return;
+    const hold = onHold;
+    const step = () => {
+      if (press.current !== r) return;
+      const k = Math.min(1, Math.max(0, (performance.now() - r.t0 - WAIT) / HOLD));
+      setFill(k);
+      if (k >= 1) { r.done = true; setFill(0, true); hold(); return; }
+      r.raf = requestAnimationFrame(step);
+    };
+    r.raf = requestAnimationFrame(step);
+  };
+  const up = (tap: boolean) => {
+    const r = press.current;
+    press.current = null;
+    if (!r) return;
+    cancelAnimationFrame(r.raf);
+    setFill(0, true);
+    if (tap && !r.done && (!r.holdable || performance.now() - r.t0 < WAIT + 120)) onTap();
+  };
+  return (
+    <button type="button" className={cn('relative overflow-hidden', className)} aria-label={label}
+      onPointerDown={e => { if (e.button !== 0) return; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* fine without */ } down(); }}
+      onPointerUp={() => up(true)} onPointerCancel={() => up(false)} onContextMenu={e => e.preventDefault()}
+      onClick={() => { if (fromPointer.current) { fromPointer.current = false; return; } onTap(); }}
+      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onTap(); } }}>
+      <span ref={fill} aria-hidden="true" className="pointer-events-none absolute inset-0 origin-left scale-x-0 bg-white/40" />
+      <span className="relative inline-flex items-center gap-2">{children}</span>
+    </button>
+  );
+}
