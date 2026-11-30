@@ -13,7 +13,7 @@ import { RoomArt } from '../components/RoomArt';
 import type { Room } from '../rooms';
 import { href } from '../router';
 import { checkNow } from '../news';
-import { BusyButton, Chip, PillTrack, Plus, SearchIcon, btn, cn, input, useRandomPick } from '../ui/kit';
+import { Chip, PillTrack, Plus, SearchIcon, btn, cn, input, useRandomPick } from '../ui/kit';
 import { AddSheet } from './AddSheet';
 import { ADD_EVENT } from '../components/commandBus';
 
@@ -61,6 +61,20 @@ function NowShowing({ items }: { items: Item[] }) {
         <CinemaScreen compact caption="Nothing showing yet" />
       )}
     </div>
+  );
+}
+
+/** A small round refresh button next to Add: look for new episodes or chapters now (it spins while it looks). */
+function CheckNew({ what }: { what: string }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <button type="button" aria-label={'Check for new ' + what} title={'Check for new ' + what} disabled={busy}
+      onClick={async () => { setBusy(true); try { await checkNow(); } finally { setBusy(false); } }}
+      className={cn(btn.secondary, 'h-11 w-11 shrink-0 rounded-full px-0 disabled:opacity-100')}>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={busy ? 'animate-spin' : undefined}>
+        <path d="M20 12a8 8 0 1 1-2.34-5.66" /><path d="M20 4v5h-5" />
+      </svg>
+    </button>
   );
 }
 
@@ -123,7 +137,10 @@ export function Library({ room }: { room: Room }) {
             </p>
           </div>
         </div>
-        <button type="button" className={btn.primary} onClick={() => setAdding(true)}><Plus /> Add {TYPES[type].label.toLowerCase()}</button>
+        <div className="flex items-center gap-2">
+          {(type === 'anime' || type === 'series' || type === 'manga') && <CheckNew what={type === 'manga' ? 'chapters' : 'episodes'} />}
+          <button type="button" className={btn.primary} onClick={() => setAdding(true)}><Plus /> Add {TYPES[type].label.toLowerCase()}</button>
+        </div>
       </header>
 
       {room.id === 'cinema' && <NowShowing items={items} />}
@@ -180,11 +197,6 @@ export function Library({ room }: { room: Room }) {
                 {[...SORTS, ...(type === 'game' ? GAME_SORTS : [])].map(([k, l]) => <option key={k} value={k}>{l}</option>)}
               </select>
             </label>
-            {(type === 'anime' || type === 'series' || type === 'manga') && (
-              <BusyButton onClick={checkNow} className={btn.secondary} busy="Checking…">
-                Check for new {type === 'manga' ? 'chapters' : 'episodes'}
-              </BusyButton>
-            )}
           </div>
           <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
             <Chip on={s.status === 'all'} onClick={() => set({ status: 'all' })} count={items.length}>All</Chip>

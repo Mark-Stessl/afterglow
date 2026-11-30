@@ -316,3 +316,11 @@ a, button, [role="button"], label, summary, select { touch-action: manipulation;
 
 /* fields and buttons pick up the room a little */
 [data-room] .room-page input, .room-page input, .room-page select { background-color: #00000055; }
+
+/* Dropdowns draw their own arrow: iPhones ignore the size of a natively styled select, this way the
+   Sort box really is as tall as the Shelf/Covers switch next to it. */
+select {
+  -webkit-appearance: none; appearance: none; padding-right: 2.4rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a39fb4' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 10l5-5 5 5M7 14l5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 0.85rem center; background-size: 12px 12px;
+}
