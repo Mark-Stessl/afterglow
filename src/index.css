@@ -414,20 +414,3 @@ select {
 .fame-plaque { margin: 8px auto 0; width: max-content; max-width: 100%; padding: 3px 9px; border-radius: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   background: linear-gradient(180deg, #e9cf8f, #b88a3e); color: #2a1a04; font-size: 10.5px; font-weight: 700; box-shadow: 0 2px 4px #0008, inset 0 1px 0 #fff6; }
 
-/* TV guide as a timeline (views/Detail.tsx Seasons): a rail with a dot per season, cards hanging below,
-   every other one lower; the rail glows in the room's light up to the season you are on. */
-.tv-tile { padding-top: 50px; }
-.tv-tile[data-low] { padding-top: 70px; }
-.tv-line { position: absolute; top: 21px; left: 20px; width: calc(100% + 0.75rem); height: 2px; background: var(--color-line); }
-.tv-tile:last-child .tv-line { display: none; }
-.tv-tile[data-lit] .tv-line { background: var(--light); box-shadow: 0 0 10px var(--light); }
-.tv-dot { position: absolute; top: 6px; left: 4px; z-index: 1; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
-  background: var(--color-ink); box-shadow: inset 0 0 0 2px var(--color-line); font: 600 12px var(--font-display); color: var(--color-muted); }
-.tv-tile[data-done] .tv-dot { box-shadow: inset 0 0 0 2px var(--light); color: var(--light); }
-.tv-tile[data-on] .tv-dot { background: var(--light); color: var(--color-ink); box-shadow: 0 0 0 4px color-mix(in oklab, var(--light) 25%, transparent), 0 0 18px var(--light); }
-.tv-stem { position: absolute; left: 19px; top: 38px; width: 2px; height: 12px; background: var(--color-line); }
-.tv-tile[data-low] .tv-stem { height: 32px; }
-.tv-tile[data-on] .tv-stem, .tv-tile[data-done] .tv-stem { background: color-mix(in oklab, var(--light) 60%, transparent); }
-.tv-card { border-radius: 18px; padding: 14px; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line); transition: transform .2s; }
-.tv-tile[data-on] .tv-card { background: var(--color-raised); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--light) 70%, transparent), 0 12px 30px #0008, 0 0 28px color-mix(in oklab, var(--light) 22%, transparent); }
-.tv-tile[data-done]:not([data-on]) .tv-card { opacity: .82; }
