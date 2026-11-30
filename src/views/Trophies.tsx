@@ -78,7 +78,7 @@ export function TrophySection({ item }: { item: Item }) {
     try {
       const r = await PSN.syncOne(store.get(item.id)!);
       toast(r ? 'Trophies updated' : 'Not found in your PlayStation history', r ? `${r.filter(t => t.done).length} of ${r.length} earned` : undefined);
-    } catch (e) { toast((e as CodedError).code === 'expired' ? 'PlayStation sign-in expired' : 'PlayStation not reachable', 'Reconnect under Data'); }
+    } catch (e) { toast((e as CodedError).code === 'expired' ? 'PlayStation sign-in expired' : 'PlayStation not reachable', 'Reconnect in Settings'); }
   };
   const fromSteam = async () => {
     try {

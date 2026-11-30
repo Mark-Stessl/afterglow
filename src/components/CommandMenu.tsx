@@ -87,7 +87,7 @@ export default function CommandMenu() {
               {r.name}<span className="ml-auto text-[12px] text-muted">{r.holds}</span>
             </Command.Item>
           ))}
-          <Command.Item value="Data backup sync connections" onSelect={() => go(href('data'))} className={row}>Data</Command.Item>
+          <Command.Item value="Settings data backup sync connections notifications" onSelect={() => go(href('data'))} className={row}>Settings</Command.Item>
         </Command.Group>
 
         <Command.Group heading="Add">

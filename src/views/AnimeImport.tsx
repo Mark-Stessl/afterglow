@@ -1,5 +1,5 @@
 /**
- * Data page: bring a whole anime list over from AniList (username) or MyAnimeList (export file).
+ * Settings: bring a whole anime list over from AniList (username) or MyAnimeList (export file).
  * Load → check what would be added → import. Shows already in the library stay as they are.
  */
 import { useState } from 'react';
@@ -47,9 +47,8 @@ export function AnimeImport() {
   };
 
   return (
-    <section className="rounded-xl border border-line bg-surface p-5">
-      <h2 className="m-0 text-lg font-semibold">Import an anime list</h2>
-      <div className="mt-3 text-sm text-muted">
+    <div className="pt-2">
+      <div>
         <p className="m-0">Bring your whole list over in one go, with what you have watched and your ratings. Seasons and movies of one show are put together, and shows already in your library stay as they are.</p>
 
         <div role="group" aria-label="Source" className="mt-4 inline-flex rounded-xl border border-line bg-ink p-1">
@@ -106,6 +105,6 @@ export function AnimeImport() {
           </div>
         )}
       </div>
-    </section>
+    </div>
   );
 }

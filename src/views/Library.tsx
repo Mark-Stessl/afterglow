@@ -28,7 +28,7 @@ const GAME_SORTS: [Sort, string][] = [['progress', 'Trophy progress'], ['playtim
 
 const EMPTY: Record<ItemType, [string, string]> = {
   movie: ['The cinema is empty', 'Add the movies you have seen or want to see, with a rating.'],
-  game: ['No games on the shelf yet', 'Add a game and tick off its trophies, or sync PlayStation and Steam under Data.'],
+  game: ['No games on the shelf yet', 'Add a game and tick off its trophies, or sync PlayStation and Steam in Settings.'],
   series: ['No series yet', 'Add a series; seasons and episodes come in automatically from TVmaze.'],
   anime: ['No anime yet', 'Add an anime; all its seasons and movies come in from AniList.'],
   manga: ['No manga yet', 'Add a manga; the latest chapter count comes from MangaDex.'],

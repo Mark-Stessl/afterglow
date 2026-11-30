@@ -66,7 +66,7 @@ function TopBar({ active }: { active?: string }) {
             aria-current={active === 'data' ? 'page' : undefined}
             className="flex min-h-11 items-center rounded-md px-3 text-sm text-muted no-underline hover:text-text aria-[current=page]:text-text md:ml-2 md:border-l md:border-line md:pl-4"
           >
-            Data
+            Settings
           </a>
         </div>
       </div>
@@ -111,7 +111,7 @@ export function App() {
   const isData = first === 'data';
 
   useEffect(() => {
-    if (!isItem) document.title = room ? `${room.name} · Afterglow` : isData ? 'Data · Afterglow' : 'Afterglow';
+    if (!isItem) document.title = room ? `${room.name} · Afterglow` : isData ? 'Settings · Afterglow' : 'Afterglow';
     window.scrollTo(0, 0);
   }, [room, isData, isItem, second]);
 

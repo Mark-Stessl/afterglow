@@ -1,11 +1,17 @@
+/**
+ * Settings (route #/data): your library at a glance, then groups of rows. Sync and devices (sync,
+ * notifications, server), Connections (PlayStation, Steam, movie search) and Your library (anime list
+ * import, backups). A row opens in place when tapped, one at a time; on/off things are switches.
+ */
 import { useRef, useState } from 'react';
-import { ORDER_TYPES, TYPES } from '../data/constants';
-import { readNightshelfLocal, store, useStoreVersion } from '../data/store';
 import { allTrophyStats } from '../data/items';
+import { store, useStoreVersion } from '../data/store';
+import type { ItemType } from '../data/types';
 import { href } from '../router';
-import { Connections } from './Connections';
+import { Num, ask, btn, cn } from '../ui/kit';
+import { ICONS, SettingRow, SettingsGroup, SettingsScope } from '../ui/settings';
 import { AnimeImport } from './AnimeImport';
-import { ask } from '../ui/kit';
+import { NotifyRow, PsnRow, ServerRow, SteamRow, SyncRow, TmdbRow, useSteamRefresh } from './Connections';
 
 type Note = { kind: 'ok' | 'error'; text: string } | null;
 
@@ -18,29 +24,36 @@ function download(name: string, text: string) {
 
 const plural = (n: number, one: string, many = one + 's') => `${n.toLocaleString('en')} ${n === 1 ? one : many}`;
 
-function Panel({ title, children }: { title: string; children: React.ReactNode }) {
+/** The library in one bar: five counters glowing in their room's colour. */
+function Glance() {
+  const n = (...types: ItemType[]) => types.reduce((a, x) => a + store.all(x).length, 0);
+  const cells: [string, number, string][] = [
+    ['Movies', n('movie'), 'var(--color-room-cinema)'], ['Games', n('game'), 'var(--color-room-games)'],
+    ['Shows', n('series', 'anime'), 'var(--color-room-living)'], ['Manga', n('manga'), 'var(--color-room-reading)'],
+    ['Trophies', allTrophyStats().earned, 'var(--color-room-trophies)'],
+  ];
   return (
-    <section className="rounded-xl border border-line bg-surface p-5">
-      <h2 className="m-0 text-lg font-semibold">{title}</h2>
-      <div className="mt-3 text-sm text-muted">{children}</div>
-    </section>
+    <dl className="m-0 mt-5 grid grid-cols-5 overflow-hidden rounded-[18px] bg-surface shadow-[inset_0_0_0_1px_var(--color-line)]">
+      {cells.map(([label, value, c], i) => (
+        <div key={label} className={cn('relative flex flex-col-reverse px-1 pb-3 pt-3.5 text-center', i > 0 && 'before:absolute before:inset-y-[22%] before:left-0 before:w-px before:bg-line')}>
+          <dt className="mt-0.5 text-[11px] text-muted sm:text-[11.5px]">{label}</dt>
+          <dd className="m-0 font-display text-[19px] font-bold tabular-nums sm:text-2xl" style={{ color: c, textShadow: `0 0 16px color-mix(in oklab, ${c} 45%, transparent)` }}><Num value={value} /></dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
-const button = 'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40';
-const primary = `${button} bg-amber text-[#1a1206] hover:bg-[#f8c56a]`;
-const secondary = `${button} border border-line bg-raised text-text hover:border-muted`;
-
 export function DataPage() {
   useStoreVersion();
+  useSteamRefresh();
   const [note, setNote] = useState<Note>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const [replace, setReplace] = useState(false);
-  const nightshelf = readNightshelfLocal();
+  const mode = useRef<'merge' | 'replace'>('merge');
   const items = store.all();
-  const trophies = allTrophyStats();
 
   async function importText(text: string, from: string) {
+    const replace = mode.current === 'replace';
     try {
       if (replace && !(await ask(`Replace all ${items.length} items here with the backup?`, { text: 'Items that are not in the backup will be deleted.', ok: 'Replace', danger: true }))) return;
       const n = store.importJSON(text, replace ? 'replace' : 'merge');
@@ -55,67 +68,55 @@ export function DataPage() {
     e.target.value = '';
     if (f) importText(await f.text(), f.name);
   }
+  const pick = (m: 'merge' | 'replace') => { mode.current = m; fileRef.current?.click(); };
 
   return (
-    <section className="mx-auto w-full max-w-3xl px-5 pt-6 pb-28 md:pb-12">
+    <section className="mx-auto w-full max-w-2xl px-5 pt-6 pb-28 md:pb-12">
       <a href={href()} className="inline-flex min-h-11 items-center gap-2 text-sm text-muted no-underline hover:text-text">
-        <span aria-hidden="true">←</span> Building
+        <span aria-hidden="true">←</span> Home
       </a>
-      <h1 className="m-0 mt-4 text-3xl font-bold">Data</h1>
-      <p className="m-0 mt-1 text-muted">Everything is saved in this browser. Back it up, or bring it over from Nightshelf.</p>
-
-      <dl className="mt-6 grid grid-cols-3 gap-2 sm:grid-cols-6">
-        {ORDER_TYPES.map(t => (
-          <div key={t} className="rounded-lg border border-line bg-surface px-3 py-2.5">
-            <dt className="text-xs text-muted">{TYPES[t].plural}</dt>
-            <dd className="m-0 font-display text-xl font-semibold tabular-nums">{store.all(t).length}</dd>
-          </div>
-        ))}
-        <div className="rounded-lg border border-line bg-surface px-3 py-2.5">
-          <dt className="text-xs text-muted">Trophies</dt>
-          <dd className="m-0 font-display text-xl font-semibold tabular-nums">{trophies.earned}</dd>
-        </div>
-      </dl>
+      <h1 className="m-0 mt-2 text-3xl font-bold">Settings</h1>
+      <p className="m-0 mt-1 text-muted">Everything is saved on this device. Sync keeps your other devices in step.</p>
+      <Glance />
 
       {note && (
-        <p role="status" className={`m-0 mt-5 rounded-lg border px-4 py-3 text-sm ${note.kind === 'ok' ? 'border-room-trophies/40 text-text' : 'border-danger/50 text-text'}`}>
+        <p role="status" className={`m-0 mt-5 rounded-xl border px-4 py-3 text-sm ${note.kind === 'ok' ? 'border-room-trophies/40 text-text' : 'border-danger/50 text-text'}`}>
           {note.text}
         </p>
       )}
 
-      <div className="mt-6 grid gap-4">
-        <Panel title="From Nightshelf">
-          {nightshelf ? (
-            <>
-              <p className="m-0">Nightshelf has {plural(nightshelf.count, 'item')} saved in this browser. Bring them over; items already here stay as they are.</p>
-              <button type="button" className={`${primary} mt-4`} onClick={() => importText(nightshelf.text, 'Nightshelf')}>
-                Import {plural(nightshelf.count, 'item')}
-              </button>
-            </>
-          ) : (
-            <p className="m-0">No Nightshelf data in this browser. Open Nightshelf on the device that has your data and use “Back up” there, then import the file below.</p>
-          )}
-        </Panel>
+      <SettingsScope>
+        <SettingsGroup title="Sync and devices">
+          <SyncRow />
+          <NotifyRow />
+          <ServerRow />
+        </SettingsGroup>
 
-        <AnimeImport />
+        <SettingsGroup title="Connections">
+          <PsnRow />
+          <SteamRow />
+          <TmdbRow />
+        </SettingsGroup>
 
-        <Panel title="Backup file">
-          <p className="m-0">Works with Afterglow and Nightshelf backups (.json).</p>
-          <div className="mt-4 flex flex-wrap items-center gap-3">
-            <button type="button" className={primary} onClick={() => fileRef.current?.click()}>Import a backup</button>
-            <button type="button" className={secondary} disabled={!items.length} onClick={() => download(`afterglow-${new Date().toISOString().slice(0, 10)}.json`, store.exportJSON())}>
-              Download a backup
-            </button>
+        <SettingsGroup title="Your library">
+          <SettingRow id="anime" icon={ICONS.list} color="#c4b5fd" title="Import an anime list" sub="From AniList or MyAnimeList">
+            <AnimeImport />
+          </SettingRow>
+          <SettingRow id="download" icon={ICONS.down} color="#86efac" title="Download a backup"
+            sub={items.length ? `Everything in one file · ${plural(items.length, 'item')}` : 'Nothing to back up yet'}
+            onAction={() => { if (items.length) download(`afterglow-${new Date().toISOString().slice(0, 10)}.json`, store.exportJSON()); }} />
+          <SettingRow id="restore" icon={ICONS.up} color="#fdba74" title="Restore a backup" sub="Add to your library, or replace it">
+            <p className="m-0 mt-2">Works with any Afterglow backup (.json). Adding keeps everything here and brings in what is new; replacing makes this library exactly the backup.</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button type="button" className={cn(btn.secondary, btn.small)} onClick={() => pick('merge')}>Add from a file</button>
+              <button type="button" className={cn(btn.danger, btn.small)} onClick={() => pick('replace')}>Replace from a file</button>
+            </div>
             <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={onFile} />
-          </div>
-          <label className="mt-4 flex min-h-11 cursor-pointer items-center gap-3 text-text">
-            <input type="checkbox" checked={replace} onChange={e => setReplace(e.target.checked)} className="h-5 w-5 shrink-0 accent-[var(--color-danger)] pointer-coarse:h-6 pointer-coarse:w-6" />
-            Replace everything with the backup instead of adding to it
-          </label>
-        </Panel>
+          </SettingRow>
+        </SettingsGroup>
+      </SettingsScope>
 
-        <Connections />
-      </div>
+      <p className="m-0 mt-8 text-center text-xs text-muted/70">Afterglow · build {__BUILD__}</p>
     </section>
   );
 }

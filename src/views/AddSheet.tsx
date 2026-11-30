@@ -95,7 +95,7 @@ export function AddSheet({ open, type, onClose }: { open: boolean; type: ItemTyp
           <div className="mt-3 min-h-40" aria-live="polite">
             {state === 'nokey' && (
               <p className="m-0 rounded-lg border border-line p-4 text-sm text-muted">
-                Movie search needs a free TMDB key. Add it under <a className="text-amber" href={href('data')} onClick={onClose}>Data</a>, or add the movie by hand below.
+                Movie search needs a free TMDB key. Add it under <a className="text-amber" href={href('data')} onClick={onClose}>Settings</a>, or add the movie by hand below.
               </p>
             )}
             {state === 'error' && <p className="m-0 p-2 text-sm text-muted">The search is not reachable right now. You can add it by hand.</p>}
