@@ -275,7 +275,7 @@ a, button, [role="button"], label, summary, select { touch-action: manipulation;
   background: radial-gradient(circle at 40% 30%, #2a3270, #141a46); box-shadow: inset 0 -3px 0 #0008, 0 0 0 2px #3d4aa8, 0 3px 0 #0c1030;
 }
 [data-room="games"] .chip[data-on] { color: #fff; background: radial-gradient(circle at 40% 30%, #ff6fb5, #c41f72); box-shadow: inset 0 -3px 0 #0006, 0 0 0 2px #ff9ccc, 0 3px 0 #6b0f3d, 0 0 16px #ff4fa3aa; }
-[data-room="games"] .card-frame { padding: 3px; border-radius: 9px; background: linear-gradient(160deg, #5b8cff, #a04dff 50%, #ff4fa3); box-shadow: 0 0 16px #5b8cff44, 0 14px 24px #000c; }
+/* game boxes keep their own shapes (a Switch case is smaller than a PS5 one): no frame behind them */
 [data-room="games"] .card-prog { background: #1a2050; }
 [data-room="games"] .card-prog-fill { background: linear-gradient(90deg, #5b8cff, #ff4fa3) !important; box-shadow: 0 0 8px #ff4fa3; }
 
@@ -310,6 +310,9 @@ a, button, [role="button"], label, summary, select { touch-action: manipulation;
 [data-room="reading"] .item-card .truncate.text-\[14px\] { font-family: Georgia, serif; color: #f6e7c8; }
 [data-room="reading"] .card-prog { background: #4a3218; }
 [data-room="reading"] .card-prog-fill { background: linear-gradient(90deg, #c8323a, #ff8a6b) !important; }
+
+/* the filter rows scroll sideways and would clip the chips' rings and shadows: give them room */
+.room-page .chip { margin-block: 3px; }
 
 /* fields and buttons pick up the room a little */
 [data-room] .room-page input, .room-page input, .room-page select { background-color: #00000055; }
