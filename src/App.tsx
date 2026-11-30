@@ -94,7 +94,7 @@ function BottomNav({ active }: { active?: string }) {
                 className="h-1.5 w-5 rounded-full"
                 style={{ background: r.light, opacity: active === r.id ? 1 : 0.4 }}
               />
-              {r.name.replace(' room', '').replace('Reading nook', 'Manga')}
+              {r.name.replace(' room', '').replace('Bookshelf', 'Manga')}
             </a>
           </li>
         ))}

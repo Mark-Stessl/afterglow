@@ -18,7 +18,7 @@ export const ROOMS: Room[] = [
   { id: 'cinema', name: 'Cinema', holds: 'Movies', light: 'var(--color-room-cinema)', types: ['movie'] },
   { id: 'games', name: 'Game room', holds: 'Games', light: 'var(--color-room-games)', types: ['game'] },
   { id: 'living', name: 'Living room', holds: 'Series and anime', light: 'var(--color-room-living)', types: ['series', 'anime'] },
-  { id: 'reading', name: 'Reading nook', holds: 'Manga', light: 'var(--color-room-reading)', types: ['manga'] },
+  { id: 'reading', name: 'Bookshelf', holds: 'Manga', light: 'var(--color-room-reading)', types: ['manga'] },
   { id: 'trophies', name: 'Trophy room', holds: 'Trophies, stats, calendar', light: 'var(--color-room-trophies)', types: [] },
 ];
 

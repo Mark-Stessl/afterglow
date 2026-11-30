@@ -293,7 +293,7 @@ a, button, [role="button"], label, summary, select { touch-action: manipulation;
 [data-room="living"] .card-prog-fill { position: relative; background: #a77bff !important; }
 [data-room="living"] .card-prog-fill::after { content: ''; position: absolute; right: -4px; top: 50%; width: 9px; height: 9px; border-radius: 50%; background: #fff; transform: translateY(-50%); box-shadow: 0 0 6px #a77bff; }
 
-/* Reading nook: warm wood, paper tabs, books with a bookmark ribbon while you read them */
+/* Bookshelf (the reading room): warm wood, paper tabs, books with a bookmark ribbon while you read them */
 [data-room="reading"] .room-backdrop {
   background: radial-gradient(55% 45% at 82% 0%, #ffd66b22, transparent 70%),
     repeating-linear-gradient(92deg, #ffffff04 0 2px, transparent 2px 7px, #00000012 7px 9px), linear-gradient(180deg, #33210f, #1c1208);

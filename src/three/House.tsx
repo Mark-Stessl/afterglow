@@ -1,7 +1,7 @@
 /**
  * The 3D overview as a house at night: a stone facade with three gables, a slate roof, a timber porch and
  * lit grounds. Behind its big windows sit our five cut-away rooms (the same scenes as before), so you look
- * into them from outside. Upstairs: living room, cinema, game room. Downstairs: reading nook, the front
+ * into them from outside. Upstairs: living room, cinema, game room. Downstairs: bookshelf (reading room), the front
  * door, trophy room. A glass label on every window and a click on the window walks you in.
  * Lazy chunk, frameloop "demand": it only renders while the camera moves.
  */

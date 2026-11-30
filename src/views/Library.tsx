@@ -176,7 +176,7 @@ export function Library({ room }: { room: Room }) {
             )}
             <label className="flex items-center gap-2 text-sm text-muted">
               <span className="sr-only sm:not-sr-only">Sort</span>
-              <select value={s.sort} onChange={e => set({ sort: e.target.value as Sort })} className={cn(input, 'w-auto cursor-pointer pr-8')}>
+              <select value={s.sort} onChange={e => set({ sort: e.target.value as Sort })} className={cn(input, 'w-auto cursor-pointer pr-8 pointer-coarse:min-h-[54px] pointer-coarse:rounded-xl')}>
                 {[...SORTS, ...(type === 'game' ? GAME_SORTS : [])].map(([k, l]) => <option key={k} value={k}>{l}</option>)}
               </select>
             </label>

@@ -136,7 +136,7 @@ function Rooms() {
     { id: 'cinema', name: 'Cinema', c: C.cinema, ...by(['movie']) },
     { id: 'games', name: 'Games', c: C.games, ...by(['game']) },
     { id: 'living', name: 'Living', c: C.living, ...by(['series', 'anime']) },
-    { id: 'reading', name: 'Reading', c: C.reading, ...by(['manga']) },
+    { id: 'reading', name: 'Books', c: C.reading, ...by(['manga']) },
     { id: 'trophies', name: 'Trophies', c: C.trophies, ...trophies },
   ];
   const max = Math.max(1, ...rows.map(r => r.done + r.going + r.later));
