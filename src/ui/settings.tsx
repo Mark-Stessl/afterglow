@@ -84,7 +84,7 @@ export function SettingRow({ id, icon, color, title, sub, state, dot, right, onA
         )}
       </div>
       {children && (
-        <div id={bodyId} className={cn('grid bg-[#0f0f16] transition-[grid-template-rows] duration-300 ease-[cubic-bezier(.23,1,.32,1)] motion-reduce:transition-none', open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]')}>
+        <div id={bodyId} className={cn('grid bg-black/20 transition-[grid-template-rows] duration-300 ease-[cubic-bezier(.23,1,.32,1)] motion-reduce:transition-none', open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]')}>
           <div className="overflow-hidden" inert={!open}>
             <div className="px-4 pb-4 pt-1 text-[13.5px] text-muted sm:pl-[60px]">{children}</div>
           </div>

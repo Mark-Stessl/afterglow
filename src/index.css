@@ -341,3 +341,25 @@ select {
 [data-room] textarea { background-color: #00000055; }
 /* empty rating stars stay visible on the rooms' darker materials */
 .room-page [aria-label="Rating"] path[fill="none"] { stroke: #ffffff55; }
+
+/* Item pages: a soft light in the cover's own colour behind cover and title (views/Detail.tsx, ui/coverTint.ts) */
+.cover-glow {
+  position: absolute; inset: -40px -60px -30px -80px; z-index: -1; pointer-events: none; opacity: 0;
+  background: radial-gradient(closest-side at 22% 50%, color-mix(in oklab, var(--tint, transparent) 40%, transparent), transparent),
+    radial-gradient(closest-side at 60% 40%, color-mix(in oklab, var(--tint, transparent) 18%, transparent), transparent);
+  filter: blur(10px); transition: opacity .8s cubic-bezier(.23, 1, .32, 1);
+}
+.cover-glow.is-on { opacity: 1; }
+@media (max-width: 639px) { .cover-glow { inset: -30px -20px -20px -20px; } }
+
+/* Trophy room: a museum hall at night, a teal spotlight from above on dark stone (views/TrophyRoom.tsx) */
+[data-room="trophies"] { --color-ink: #050d0c; --color-surface: #0b1817; --color-raised: #122725; --color-line: #1d3936; }
+[data-room="trophies"] .room-backdrop {
+  background: radial-gradient(40% 32% at 50% 0%, #5eead41f, transparent 70%), radial-gradient(60% 50% at 50% 110%, #f5b5440d, transparent 70%),
+    repeating-linear-gradient(115deg, #ffffff03 0 1px, transparent 1px 90px), linear-gradient(180deg, #0b1716, #060c0c);
+}
+[data-room="trophies"] .room-title { font-family: Georgia, 'Times New Roman', serif; letter-spacing: .02em; color: #e8fffb; text-shadow: 0 0 18px #5eead455; }
+
+/* Settings: calm, a faint cool light from the top */
+[data-room="settings"] { --color-surface: #12131d; --color-raised: #1a1c29; --color-line: #24273a; }
+[data-room="settings"] .room-backdrop { background: radial-gradient(50% 30% at 50% 0%, #7dd3fc12, transparent 70%), linear-gradient(180deg, #0d0e17, #0a0a0f 60%); }

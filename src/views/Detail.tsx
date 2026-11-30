@@ -14,6 +14,7 @@ import { ROOMS } from '../rooms';
 import { href } from '../router';
 import { Chip, HoldButton, Num, Sheet, Stars, ask, btn, cn, input, toast } from '../ui/kit';
 import { TrophySection } from './Trophies';
+import { useCoverTint } from '../ui/coverTint';
 
 const roomOf = (it: Item) => ROOMS.find(r => r.types.includes(it.type))!;
 const fmtDate = (d: string) => new Date(d.length === 10 ? d + 'T00:00:00' : d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -233,6 +234,7 @@ export function Detail({ id }: { id: string }) {
 
   const room = roomOf(item);
   const plus = plusOneLabel(item);
+  const tint = useCoverTint(item.cover);
   const rel = releaseInfo(item);
   const meta = [TYPES[item.type].label, item.platform, item.year, item.runtime ? `${item.runtime} min` : '', item.kind && item.type === 'manga' ? item.kind : ''].filter(Boolean);
   const del = async () => {
@@ -266,7 +268,9 @@ export function Detail({ id }: { id: string }) {
         </LivingScene>
       )}
 
-      <header className="mt-4 grid gap-6 sm:grid-cols-[200px_1fr] sm:gap-8">
+      <header className="relative mt-4 grid gap-6 sm:grid-cols-[200px_1fr] sm:gap-8">
+        {/* the cover's own colour, a soft light behind cover and title */}
+        <div aria-hidden="true" className={cn('cover-glow', tint && 'is-on')} style={tint ? { '--tint': tint } as React.CSSProperties : undefined} />
         <div className="mx-auto w-44 max-sm:hidden sm:mx-0 sm:w-full"><div className="card-frame relative"><Cover item={item} /></div></div>
         <div className="min-w-0">
           <h1 className="item-title m-0 text-3xl font-bold leading-tight text-balance sm:text-4xl">{item.title}</h1>

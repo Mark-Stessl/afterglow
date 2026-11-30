@@ -115,14 +115,15 @@ export function TrophyRoom({ room, tab = 'trophies' }: { room: Room; tab?: strin
   useStoreVersion();
   const active: Tab = (TABS.find(([k]) => k === tab)?.[0]) || 'trophies';
   return (
-    <section className="mx-auto w-full max-w-5xl px-5 pt-6 pb-28 md:pb-12">
+    <section data-room="trophies" className="room-page relative mx-auto w-full max-w-5xl px-5 pt-6 pb-28 md:pb-12">
+      <div aria-hidden="true" className="room-backdrop" />
       <a href={href()} className="inline-flex min-h-11 items-center gap-2 text-sm text-muted no-underline hover:text-text">
         <span aria-hidden="true">←</span> Building
       </a>
       <header className="mt-3 flex items-end gap-4">
         <span aria-hidden="true" className="relative hidden h-12 w-20 shrink-0 sm:block" style={{ color: room.light }}><RoomArt id={room.id} /></span>
         <div>
-          <h1 className="m-0 text-3xl font-bold">{room.name}</h1>
+          <h1 className="room-title m-0 text-3xl font-bold">{room.name}</h1>
           <p className="m-0 mt-1 text-muted">{room.holds}</p>
         </div>
       </header>

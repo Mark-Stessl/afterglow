@@ -1,3 +1,4 @@
+import { EmptyArt } from '../components/EmptyArt';
 import { useEffect, useState } from 'react';
 import { PLATFORM_GROUPS, STATUS, TYPES, countOf, familyOf } from '../data/constants';
 import { hoursOf, newCount, showsNew } from '../data/items';
@@ -214,8 +215,9 @@ export function Library({ room }: { room: Room }) {
       )}
 
       {!items.length ? (
-        <div className="mt-10 rounded-xl border border-dashed border-line px-6 py-14 text-center">
-          <p className="m-0 font-display text-lg text-text">{EMPTY[type][0]}</p>
+        <div className="mt-10 rounded-2xl border border-line bg-surface/60 px-6 py-12 text-center shadow-[inset_0_1px_0_#ffffff08]">
+          <span style={{ color: room.light }}><EmptyArt room={room.id} /></span>
+          <p className="room-title m-0 font-display text-xl text-text">{EMPTY[type][0]}</p>
           <p className="m-0 mx-auto mt-2 max-w-sm text-sm text-muted">{EMPTY[type][1]}</p>
           <button type="button" className={cn(btn.primary, 'mt-5')} onClick={() => setAdding(true)}><Plus /> Add {TYPES[type].label.toLowerCase()}</button>
         </div>

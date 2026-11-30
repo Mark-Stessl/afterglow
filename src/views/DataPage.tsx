@@ -71,7 +71,8 @@ export function DataPage() {
   const pick = (m: 'merge' | 'replace') => { mode.current = m; fileRef.current?.click(); };
 
   return (
-    <section className="mx-auto w-full max-w-2xl px-5 pt-6 pb-28 md:pb-12">
+    <section data-room="settings" className="room-page relative mx-auto w-full max-w-2xl px-5 pt-6 pb-28 md:pb-12">
+      <div aria-hidden="true" className="room-backdrop" />
       <a href={href()} className="inline-flex min-h-11 items-center gap-2 text-sm text-muted no-underline hover:text-text">
         <span aria-hidden="true">←</span> Home
       </a>
