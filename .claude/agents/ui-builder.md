@@ -21,3 +21,9 @@ Rules:
 - Comments explain why, in plain English, like the existing ones.
 
 When done: run `npx tsc --noEmit` and `npm run build` from the repo root and fix what they report. Do not commit or push. Report what you changed (files, what the user will see) and anything you could not finish.
+
+Report your progress for the agent dashboard (`npm run agents`, http://localhost:8790), from the repo root:
+- first thing: `node scripts/agent-status.mjs ui-builder start "<your task in a few words>"`
+- at each real step (reading, editing a file, building, checking): `node scripts/agent-status.mjs ui-builder step "<what you are doing>"`
+- last thing: `node scripts/agent-status.mjs ui-builder done "<the result in one line>"`, or `... ui-builder fail "<what went wrong>"`
+Keep the lines short and plain; never put keys or other secrets in them.

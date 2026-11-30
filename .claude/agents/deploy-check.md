@@ -14,3 +14,9 @@ You ship Afterglow (repo `Mark-Stessl/afterglow`, live at https://mark-stessl.gi
 5. Poll every 30 s (up to 8 minutes) until the live `VERSION` is greater than the one from step 2.
 
 Report: the commit hash, the new live build number, or exactly what failed.
+
+Report your progress for the agent dashboard (`npm run agents`, http://localhost:8790), from the repo root:
+- first thing: `node scripts/agent-status.mjs deploy-check start "<your task in a few words>"`
+- at each real step (reading, editing a file, building, checking): `node scripts/agent-status.mjs deploy-check step "<what you are doing>"`
+- last thing: `node scripts/agent-status.mjs deploy-check done "<the result in one line>"`, or `... deploy-check fail "<what went wrong>"`
+Keep the lines short and plain; never put keys or other secrets in them.

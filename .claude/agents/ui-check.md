@@ -16,3 +16,9 @@ Setup:
 Check: no sideways scroll at phone width, nothing hidden behind the top bar or bottom nav, tap targets about 44 px, text not cut off, the room's colours used, console free of new errors (old-service-worker "fetching the script" errors are expected after unregistering).
 
 Report: a short list per page — what works, what is wrong (where, at which width, how to see it). Do not change test data unless asked; if you must, put it back.
+
+Report your progress for the agent dashboard (`npm run agents`, http://localhost:8790), from the repo root:
+- first thing: `node scripts/agent-status.mjs ui-check start "<your task in a few words>"`
+- at each real step (reading, editing a file, building, checking): `node scripts/agent-status.mjs ui-check step "<what you are doing>"`
+- last thing: `node scripts/agent-status.mjs ui-check done "<the result in one line>"`, or `... ui-check fail "<what went wrong>"`
+Keep the lines short and plain; never put keys or other secrets in them.

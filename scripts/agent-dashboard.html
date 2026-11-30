@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Agents · Afterglow</title>
+<style>
+  :root { --ink:#0A0A0F; --surface:#14141C; --raised:#1C1C27; --line:#262633; --text:#ECEAF2; --muted:#9A97AD; --amber:#F5B544; --green:#4ade80; --red:#ff6b6e; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:radial-gradient(60% 40% at 50% 0%, #a77bff14, transparent 70%), var(--ink); color:var(--text); font:14px/1.45 Inter, ui-sans-serif, system-ui, sans-serif; min-height:100vh; }
+  main { max-width:1120px; margin:0 auto; padding:28px 20px 60px; }
+  header { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+  h1 { margin:0; font:700 30px "Space Grotesk", ui-sans-serif, system-ui; letter-spacing:-.01em; }
+  .sub { color:var(--muted); margin-top:2px; }
+  .live { display:inline-flex; align-items:center; gap:8px; padding:6px 12px; border-radius:999px; background:var(--surface); box-shadow:inset 0 0 0 1px var(--line); color:var(--muted); font-size:12.5px; }
+  .live i { width:8px; height:8px; border-radius:50%; background:var(--green); box-shadow:0 0 10px var(--green); }
+  .live.off i { background:var(--red); box-shadow:0 0 10px var(--red); }
+  .summary { display:flex; gap:8px; flex-wrap:wrap; margin-top:18px; }
+  .pill { display:inline-flex; align-items:center; gap:7px; padding:6px 12px; border-radius:999px; background:var(--surface); box-shadow:inset 0 0 0 1px var(--line); font-size:13px; }
+  .pill b { font:700 15px "Space Grotesk", system-ui; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(320px, 1fr)); gap:14px; margin-top:22px; }
+  .card { position:relative; overflow:hidden; border-radius:20px; padding:18px; background:var(--surface); box-shadow:inset 0 0 0 1px var(--line); }
+  .card::before { content:''; position:absolute; inset:0 0 auto; height:3px; background:var(--c); opacity:.35; }
+  .card.working { box-shadow:inset 0 0 0 1px color-mix(in oklab, var(--c) 55%, transparent), 0 0 30px color-mix(in oklab, var(--c) 14%, transparent); }
+  .card.working::before { opacity:1; box-shadow:0 0 14px var(--c); }
+  .top { display:flex; align-items:center; gap:10px; }
+  .icon { width:36px; height:36px; border-radius:11px; display:grid; place-items:center; background:var(--c); color:#0b0b10; font:700 15px "Space Grotesk", system-ui; box-shadow:inset 0 1px 0 #fff6, 0 4px 12px color-mix(in oklab, var(--c) 35%, transparent); flex-shrink:0; }
+  .name { font:700 16px "Space Grotesk", system-ui; }
+  .model { color:var(--muted); font-size:11.5px; font-family:ui-monospace, monospace; }
+  .state { margin-left:auto; display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:600; background:var(--raised); color:var(--muted); white-space:nowrap; }
+  .state i { width:7px; height:7px; border-radius:50%; background:#5a5868; }
+  .state.working { color:var(--amber); } .state.working i { background:var(--amber); box-shadow:0 0 8px var(--amber); animation:pulse 1.4s ease-in-out infinite; }
+  .state.done { color:var(--green); } .state.done i { background:var(--green); }
+  .state.failed { color:var(--red); } .state.failed i { background:var(--red); }
+  @keyframes pulse { 50% { opacity:.35; } }
+  @media (prefers-reduced-motion: reduce) { .state.working i { animation:none; } }
+  .task { margin-top:14px; font-weight:600; font-size:14.5px; min-height:21px; }
+  .now { margin-top:6px; color:var(--muted); font-size:13px; min-height:19px; }
+  .now::before { content:'→ '; color:var(--c); }
+  .idle .task { color:var(--muted); font-weight:400; }
+  .meta { display:flex; justify-content:space-between; gap:10px; margin-top:14px; padding-top:12px; border-top:1px solid var(--line); color:var(--muted); font-size:12px; }
+  .desc { margin-top:10px; color:#6f6c80; font-size:12px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  h2 { margin:34px 0 10px; font:600 12px ui-monospace, monospace; letter-spacing:.2em; text-transform:uppercase; color:var(--muted); }
+  .feed { border-radius:18px; background:var(--surface); box-shadow:inset 0 0 0 1px var(--line); overflow:hidden; }
+  .row { display:grid; grid-template-columns:70px 130px 56px 1fr; gap:12px; align-items:baseline; padding:9px 16px; border-top:1px solid var(--line); font-size:13px; }
+  .row:first-child { border-top:0; }
+  .row time { color:var(--muted); font-family:ui-monospace, monospace; font-size:12px; }
+  .row .who { display:flex; align-items:center; gap:7px; font-weight:600; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .row .who i { width:8px; height:8px; border-radius:50%; background:var(--c); flex-shrink:0; }
+  .row .kind { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
+  .row .kind.done { color:var(--green); } .row .kind.fail { color:var(--red); } .row .kind.start { color:var(--amber); }
+  .empty { padding:22px 16px; color:var(--muted); text-align:center; }
+  code { background:var(--raised); padding:1px 6px; border-radius:6px; font-size:12px; }
+  @media (max-width: 600px) { .row { grid-template-columns:56px 1fr; } .row .kind { display:none; } .row span:last-child { grid-column:1 / -1; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Agents</h1>
+      <div class="sub">What each Afterglow helper is doing right now</div>
+    </div>
+    <span class="live" id="live"><i></i><span id="liveText">Connecting…</span></span>
+  </header>
+  <div class="summary" id="summary"></div>
+  <div class="grid" id="grid"></div>
+  <h2>Activity</h2>
+  <div class="feed" id="feed"><div class="empty">Nothing yet.</div></div>
+</main>
+<script>
+  const COLOR = { 'ui-builder': '#A77BFF', 'logic-tests': '#FFD66B', 'three-scene': '#5B8CFF', 'ui-check': '#5EEAD4', 'deploy-check': '#F5B544', main: '#ECEAF2' };
+  const LABEL = { working: 'Working', done: 'Done', failed: 'Failed', idle: 'Idle' };
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const color = n => COLOR[n] || '#9A97AD';
+  const ago = (iso, now) => {
+    if (!iso) return '';
+    const s = Math.max(0, Math.round((now - new Date(iso)) / 1000));
+    if (s < 60) return `${s}s`;
+    if (s < 3600) return `${Math.floor(s / 60)}m ${s % 60}s`;
+    if (s < 86400) return `${Math.floor(s / 3600)}h ${Math.floor(s % 3600 / 60)}m`;
+    return `${Math.floor(s / 86400)}d`;
+  };
+  const clock = iso => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  let last = null;
+
+  function render(data) {
+    const now = Date.now();
+    const order = { working: 0, failed: 1, done: 2, idle: 3 };
+    const agents = [...data.agents].sort((a, b) => order[a.state] - order[b.state] || a.name.localeCompare(b.name));
+    const count = s => agents.filter(a => a.state === s).length;
+    document.getElementById('summary').innerHTML = [['working', 'working', 'var(--amber)'], ['done', 'done', 'var(--green)'], ['failed', 'failed', 'var(--red)'], ['idle', 'idle', '#5a5868']]
+      .filter(([s]) => count(s) || s === 'working')
+      .map(([s, l, c]) => `<span class="pill"><i style="width:8px;height:8px;border-radius:50%;background:${c}"></i><b>${count(s)}</b> ${l}</span>`).join('');
+    document.getElementById('grid').innerHTML = agents.map(a => {
+      const time = a.state === 'working' ? `working for ${ago(a.startedAt, now)}` : a.endedAt ? `finished ${ago(a.endedAt, now)} ago` : a.updatedAt ? `last seen ${ago(a.updatedAt, now)} ago` : 'not used yet';
+      return `<article class="card ${a.state}" style="--c:${color(a.name)}">
+        <div class="top"><span class="icon">${esc(a.name[0].toUpperCase())}</span>
+          <div><div class="name">${esc(a.name)}</div><div class="model">${esc(a.model || '')}</div></div>
+          <span class="state ${a.state}"><i></i>${LABEL[a.state]}</span></div>
+        <div class="task">${a.task ? esc(a.task) : 'Waiting for work'}</div>
+        ${a.step ? `<div class="now">${esc(a.step)}</div>` : '<div class="now" style="visibility:hidden">.</div>'}
+        <div class="meta"><span>${time}</span><span>${a.steps ? `${a.steps} step${a.steps === 1 ? '' : 's'}` : ''}</span></div>
+        ${a.description ? `<div class="desc">${esc(a.description)}</div>` : ''}
+      </article>`;
+    }).join('') || '<div class="empty">No agents found in .claude/agents.</div>';
+    document.getElementById('feed').innerHTML = data.log.length ? data.log.map(e => `<div class="row" style="--c:${color(e.agent)}">
+        <time>${clock(e.at)}</time><span class="who"><i></i>${esc(e.agent)}</span><span class="kind ${e.kind}">${esc(e.kind)}</span><span>${esc(e.text)}</span></div>`).join('')
+      : '<div class="empty">Nothing yet. Agents report here with <code>node scripts/agent-status.mjs &lt;agent&gt; step "…"</code>.</div>';
+  }
+
+  async function poll() {
+    const live = document.getElementById('live'), text = document.getElementById('liveText');
+    try {
+      const r = await fetch('/status', { cache: 'no-store' });
+      last = await r.json();
+      live.classList.remove('off'); text.textContent = 'Live';
+    } catch {
+      live.classList.add('off'); text.textContent = 'Server stopped: run npm run agents';
+    }
+    if (last) render(last);
+  }
+  poll();
+  setInterval(poll, 1500);
+</script>
+</body>
+</html>

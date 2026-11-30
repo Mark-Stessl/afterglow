@@ -17,3 +17,9 @@ You work on Afterglow's 3D scenes. Read `CLAUDE.md` first; its 3D notes are the 
 - Public-domain art only from Wikimedia Commons.
 
 When done: `npx tsc --noEmit` and `npm run build` must pass. Do not commit or push. Report what changed and what it should look like.
+
+Report your progress for the agent dashboard (`npm run agents`, http://localhost:8790), from the repo root:
+- first thing: `node scripts/agent-status.mjs three-scene start "<your task in a few words>"`
+- at each real step (reading, editing a file, building, checking): `node scripts/agent-status.mjs three-scene step "<what you are doing>"`
+- last thing: `node scripts/agent-status.mjs three-scene done "<the result in one line>"`, or `... three-scene fail "<what went wrong>"`
+Keep the lines short and plain; never put keys or other secrets in them.
