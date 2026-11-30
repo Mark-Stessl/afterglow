@@ -43,28 +43,28 @@ function GamesScene() {
         <linearGradient id="gm-tv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#2b5cff"/><stop offset=".55" stopColor="#7a4dff"/><stop offset="1" stopColor="#ff4fa3"/></linearGradient>
       </defs>
       <rect width="200" height="250" fill="url(#gm-wall)"/>
-      <g stroke="#5b8cff" strokeWidth="2.2" opacity=".9" fill="none">
+      <g stroke="#57e1ff" strokeWidth="2.2" opacity=".9" fill="none">
         <path d="M24 30h40" /><path d="M136 30h40" stroke="#ff4fa3"/>
       </g>
-      <rect x="22" y="26" width="44" height="8" rx="4" fill="#5b8cff" opacity=".25"/>
+      <rect x="22" y="26" width="44" height="8" rx="4" fill="#57e1ff" opacity=".25"/>
       <rect x="134" y="26" width="44" height="8" rx="4" fill="#ff4fa3" opacity=".25"/>
       <rect x="38" y="48" width="124" height="72" rx="4" fill="#06070f"/>
       <rect x="42" y="52" width="116" height="64" rx="2" fill="url(#gm-tv)"/>
       <path d="M42 100l26-22 18 14 24-26 48 34v16H42z" fill="#0e1240" opacity=".5"/>
       <circle cx="128" cy="68" r="7" fill="#fff" opacity=".85"/>
-      <rect x="30" y="44" width="140" height="80" rx="6" fill="none" stroke="#5b8cff" strokeOpacity=".35" strokeWidth="6"/>
+      <rect x="30" y="44" width="140" height="80" rx="6" fill="none" stroke="#57e1ff" strokeOpacity=".35" strokeWidth="6"/>
       <rect x="20" y="138" width="160" height="10" rx="2" fill="#20233f"/>
       <rect x="20" y="148" width="160" height="22" rx="2" fill="#151730"/>
-      <rect x="20" y="146" width="160" height="2" fill="#5b8cff" opacity=".9"/>
+      <rect x="20" y="146" width="160" height="2" fill="#57e1ff" opacity=".9"/>
       <rect x="70" y="128" width="40" height="10" rx="2" fill="#e9ecf5"/>
-      <rect x="116" y="124" width="10" height="14" rx="2" fill="#0b0c13"/><rect x="117" y="125" width="2" height="12" fill="#5b8cff"/>
+      <rect x="116" y="124" width="10" height="14" rx="2" fill="#0b0c13"/><rect x="117" y="125" width="2" height="12" fill="#57e1ff"/>
       <g fill="#0b0c18"><rect x="12" y="176" width="176" height="74"/></g>
       <path d="M0 250V196c40-10 160-10 200 0v54z" fill="#1a1d3c"/>
       <g transform="translate(122 116) scale(.52)">
         <path d="M14 0h48c10 0 16 8 18 18l4 16c2 8-8 14-14 8l-8-8H34l-8 8c-6 6-16 0-14-8l4-16C18 8 4 0 14 0z" fill="#f2f3f8"/>
         <circle cx="26" cy="14" r="5" fill="#1b1d2c"/><circle cx="52" cy="22" r="5" fill="#1b1d2c"/>
-        <circle cx="60" cy="10" r="2.4" fill="#5b8cff"/><circle cx="66" cy="14" r="2.4" fill="#ff4fa3"/>
-        <rect x="36" y="4" width="10" height="3" rx="1.5" fill="#5b8cff"/>
+        <circle cx="60" cy="10" r="2.4" fill="#57e1ff"/><circle cx="66" cy="14" r="2.4" fill="#ff4fa3"/>
+        <rect x="36" y="4" width="10" height="3" rx="1.5" fill="#57e1ff"/>
       </g>
       <g fill="#ffffff" opacity=".7"><circle cx="30" cy="70" r="1"/><circle cx="174" cy="90" r="1"/><circle cx="20" cy="110" r="1"/></g>
     </svg>

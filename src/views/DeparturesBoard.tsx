@@ -15,7 +15,7 @@ import { MonthCalendar } from './MonthCalendar';
 import { itemLine } from '../components/ItemCard';
 
 const GATE: Record<Item['type'], { name: string; c: string }> = {
-  movie: { name: 'Cinema', c: '#F5B544' }, game: { name: 'Games', c: '#5B8CFF' },
+  movie: { name: 'Cinema', c: '#F5B544' }, game: { name: 'Games', c: '#57E1FF' },
   series: { name: 'Living', c: '#E2876A' }, anime: { name: 'Living', c: '#E2876A' }, manga: { name: 'Bookshelf', c: '#FFD66B' },
 };
 const AMBER = '#F5B544';

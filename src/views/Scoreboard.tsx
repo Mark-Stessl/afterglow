@@ -14,7 +14,7 @@ import { href } from '../router';
 import { cn, Num } from '../ui/kit';
 import { RecapSheet } from './Recap';
 
-const C = { cinema: '#F5B544', games: '#5B8CFF', living: '#E2876A', reading: '#FFD66B', trophies: '#5EEAD4', white: '#E9E4DA' };
+const C = { cinema: '#F5B544', games: '#57E1FF', living: '#E2876A', reading: '#FFD66B', trophies: '#5EEAD4', white: '#E9E4DA' };
 const TIER_DOT: Record<string, string> = { platinum: '#bfe9ff', gold: '#f5c451', silver: '#d7dbe0', bronze: '#c98a5a' };
 
 /* ---------- 5×7 dot-matrix digits ---------- */

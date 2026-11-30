@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Preview · game room blue</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; background:#050507; color:#ECEAF2; font:14px/1.4 Inter, system-ui, sans-serif; padding:24px 16px 40px; }
+  h1 { font:700 22px "Space Grotesk", system-ui; margin:0 auto 4px; max-width:1500px; }
+  .lead { color:#9A97AD; margin:0 auto 20px; max-width:1500px; }
+  .row { display:grid; grid-template-columns:repeat(auto-fit, minmax(330px, 1fr)); gap:18px; max-width:1500px; margin:0 auto; }
+  .col h2 { margin:0 0 2px; font:700 16px "Space Grotesk", system-ui; }
+  .col p.n { margin:0 0 10px; color:#9A97AD; font-size:12.5px; min-height:52px; }
+  .room { position:relative; overflow:hidden; border-radius:28px; padding:18px 16px 20px; box-shadow:0 0 0 1px #ffffff12, 0 20px 50px #000a; background:linear-gradient(180deg, var(--bg1), var(--bg2)); }
+  .room::before { content:''; position:absolute; left:-20%; right:-20%; bottom:0; height:40%; background:linear-gradient(var(--bg2), transparent 30%), repeating-linear-gradient(90deg, color-mix(in oklab, var(--light) 16%, transparent) 0 1px, transparent 1px 44px), repeating-linear-gradient(0deg, #ff4fa31f 0 1px, transparent 1px 26px); transform:perspective(300px) rotateX(58deg); transform-origin:bottom; }
+  .room > * { position:relative; }
+  .head { display:flex; justify-content:space-between; align-items:flex-end; }
+  .title { font:700 24px "Space Grotesk"; text-transform:uppercase; letter-spacing:.08em; color:#fff; text-shadow:0 0 6px var(--light), 0 0 18px var(--light), 0 0 32px var(--glow2); }
+  .sub { color:#9A97AD; font-size:12.5px; }
+  .btn { border:0; border-radius:10px; padding:9px 14px; font:700 13px Inter; background:var(--primary); color:#06121a; }
+  .tv { margin-top:14px; border-radius:14px; padding:12px; background:#05070f; box-shadow:0 0 0 1px var(--line), 0 0 30px color-mix(in oklab, var(--light) 25%, transparent); }
+  .tv .screen { height:96px; border-radius:6px; display:flex; gap:6px; align-items:center; justify-content:center; background:radial-gradient(80% 90% at 50% 0%, color-mix(in oklab, var(--light) 22%, #000), #03050c); }
+  .tv .screen i { width:34px; height:46px; border-radius:4px; box-shadow:0 6px 12px #000a; }
+  .shelf { margin-top:10px; height:6px; border-radius:3px; background:linear-gradient(90deg, var(--light), #ff4fa3); box-shadow:0 0 12px color-mix(in oklab, var(--light) 60%, transparent); }
+  .chips { display:flex; gap:7px; flex-wrap:wrap; margin-top:16px; }
+  .chip { padding:8px 13px; border-radius:999px; font:800 11px Inter; letter-spacing:.1em; text-transform:uppercase; color:var(--chipText); background:radial-gradient(circle at 40% 30%, var(--chip1), var(--chip2)); box-shadow:inset 0 -3px 0 #0008, 0 0 0 2px var(--ring), 0 3px 0 #02060c; }
+  .chip.on { color:#fff; background:radial-gradient(circle at 40% 30%, #ff6fb5, #c41f72); box-shadow:inset 0 -3px 0 #0006, 0 0 0 2px #ff9ccc, 0 3px 0 #6b0f3d, 0 0 16px #ff4fa3aa; }
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:16px; }
+  .card i { display:block; aspect-ratio:3/4; border-radius:6px; box-shadow:0 12px 22px #000b; }
+  .prog { height:4px; margin-top:8px; border-radius:2px; background:var(--line); overflow:hidden; }
+  .prog span { display:block; height:100%; background:linear-gradient(90deg, var(--light), #ff4fa3); box-shadow:0 0 8px #ff4fa3; }
+  .card .t { font-size:12px; font-weight:600; margin-top:6px; }
+  .card .s { font-size:11px; color:#9A97AD; }
+  .nav { display:flex; gap:12px; margin-top:16px; font-size:11px; color:#9A97AD; }
+  .nav span { display:flex; flex-direction:column; align-items:center; gap:4px; }
+  .nav i { width:20px; height:5px; border-radius:4px; }
+  .sw { display:flex; gap:6px; margin-top:8px; }
+  .sw i { width:22px; height:22px; border-radius:6px; box-shadow:inset 0 0 0 1px #ffffff20; }
+  .warn { max-width:1500px; margin:18px auto 0; color:#9A97AD; font-size:13px; }
+</style>
+</head>
+<body>
+  <h1>Game room: a more underwater blue</h1>
+  <p class="lead">The neon look stays (glowing title, pink active chip, grid floor); only the blue changes, from today's violet-ish blue to ocean blues like the Subnautica sea. The bottom bar shows the room next to the Trophy room's teal, so you can see they stay apart.</p>
+  <div class="row" id="row"></div>
+  <p class="warn">The Trophy room is teal (#5EEAD4). A and C sit closest to it; B stays clearly bluer.</p>
+<script>
+  const P = [
+    ['Now', 'Today\'s blue: leans towards violet.', { light:'#5B8CFF', glow2:'#3d5bff', bg1:'#0b0d24', bg2:'#06071a', chip1:'#2a3270', chip2:'#141a46', ring:'#3d4aa8', chipText:'#cfd9ff', primary:'#7aa2ff', line:'#232c6a' }],
+    ['A · Shallows', 'Bright aqua like the sunny shallows near the surface. Lively, the most "underwater".', { light:'#3FD6F0', glow2:'#1aa6c8', bg1:'#062a3c', bg2:'#031722', chip1:'#0f4a63', chip2:'#082c3d', ring:'#1f7a96', chipText:'#c9f4ff', primary:'#5FE0F5', line:'#12506a' }],
+    ['B · Open ocean', 'The deep blue-teal of open water. Calmer, and clearly apart from the Trophy room.', { light:'#29A8E0', glow2:'#1678b0', bg1:'#06304a', bg2:'#021827', chip1:'#0d4a6e', chip2:'#072d45', ring:'#1d6f9c', chipText:'#cdeeff', primary:'#4CC0F0', line:'#134f73' }],
+    ['C · Deep glow', 'Dark depths with glowing cyan, like the creatures far down. The moodiest.', { light:'#57E1FF', glow2:'#1fb6e0', bg1:'#031420', bg2:'#01080f', chip1:'#0a2a3d', chip2:'#05161f', ring:'#145a73', chipText:'#bff3ff', primary:'#7EE8FF', line:'#0f3a52' }],
+  ];
+  const covers = ['linear-gradient(160deg,#8a5a2a,#2a1606)', 'linear-gradient(160deg,#3d5bbf,#0e1626)', 'linear-gradient(160deg,#b8322b,#2a0a0a)'];
+  document.getElementById('row').innerHTML = P.map(([name, note, c]) => {
+    const vars = Object.entries(c).map(([k, v]) => '--' + k + ':' + v).join(';');
+    return '<div class="col"><h2>' + name + '</h2><p class="n">' + note + '</p>'
+      + '<div class="room" style="' + vars + '">'
+      + '<div class="head"><div><div class="title">Game room</div><div class="sub">5 games</div></div><button class="btn">+ Add game</button></div>'
+      + '<div class="tv"><div class="screen">' + covers.map(g => '<i style="background:' + g + '"></i>').join('') + '</div></div>'
+      + '<div class="shelf"></div>'
+      + '<div class="chips"><span class="chip on">All 5</span><span class="chip">Playing 2</span><span class="chip">Finished 3</span></div>'
+      + '<div class="grid">' + covers.map((g, i) => '<div class="card"><i style="background:' + g + '"></i><div class="prog"><span style="width:' + [80, 35, 100][i] + '%"></span></div><div class="t">' + ['Elden Ring', 'Astro Bot', 'Hades'][i] + '</div><div class="s">PS5 · ' + [80, 35, 100][i] + '%</div></div>').join('') + '</div>'
+      + '<div class="nav"><span><i style="background:#F5B544;opacity:.5"></i>Cinema</span><span style="color:#ECEAF2"><i style="background:' + c.light + '"></i>Game</span><span><i style="background:#E2876A;opacity:.5"></i>Living</span><span><i style="background:#FFD66B;opacity:.5"></i>Manga</span><span><i style="background:#5EEAD4;opacity:.5"></i>Trophy</span></div>'
+      + '</div><div class="sw">' + [c.light, c.primary, c.bg1, c.chip1, c.line].map(x => '<i style="background:' + x + '"></i>').join('') + '</div></div>';
+  }).join('');
+</script>
+</body>
+</html>

@@ -190,10 +190,10 @@ export function ConsoleBoard({ items, value, onPick }: { items: Item[]; value: C
   const keys = CONSOLE_KEYS;
 
   return (
-    <div className="groom relative isolate mt-6 overflow-hidden rounded-xl border border-line bg-[radial-gradient(70%_80%_at_50%_30%,#2a2960,#13132c_70%,#0c0c1a)] px-3 pt-6 sm:px-6 sm:pt-8">
+    <div className="groom relative isolate mt-6 overflow-hidden rounded-xl border border-line bg-[radial-gradient(70%_80%_at_50%_30%,#0a2f45,#04162a_70%,#020a12)] px-3 pt-6 sm:px-6 sm:pt-8">
       {/* LED cove along the ceiling */}
-      <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px] bg-[linear-gradient(90deg,#5B8CFF,#9c7dff_60%,#ff7ad9)] shadow-[0_0_24px_4px_rgba(120,120,255,.45)]" />
-      <div aria-hidden="true" className="absolute inset-x-0 top-0 h-24 bg-[linear-gradient(180deg,rgba(120,130,255,.16),transparent)]" />
+      <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px] bg-[linear-gradient(90deg,#57E1FF,#3aa0d8_60%,#ff7ad9)] shadow-[0_0_24px_4px_rgba(87,225,255,.4)]" />
+      <div aria-hidden="true" className="absolute inset-x-0 top-0 h-24 bg-[linear-gradient(180deg,rgba(87,225,255,.12),transparent)]" />
 
       <div className="relative mx-auto w-[78%] max-w-[420px] sm:w-[52%]">
         <WallTv items={items} />
@@ -201,7 +201,7 @@ export function ConsoleBoard({ items, value, onPick }: { items: Item[]; value: C
 
       {/* consoles standing on a dark glass shelf with a neon edge; each label is lit on the shelf's front */}
       <div className="relative -mx-3 mt-6 sm:-mx-6 sm:mt-8">
-        <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-11 bg-[linear-gradient(180deg,#1a2160,#0c1033)] shadow-[inset_0_1px_0_#8fa8ff66,inset_0_2px_0_#5b8cff,0_-1px_14px_#5b8cff55]" />
+        <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-11 bg-[linear-gradient(180deg,#08304a,#031826)] shadow-[inset_0_1px_0_#9fe8ff66,inset_0_2px_0_#57e1ff,0_-1px_14px_#57e1ff55]" />
         <div role="group" aria-label="Consoles" className="relative flex items-end justify-center-safe gap-1 overflow-x-auto px-2 [scrollbar-width:none] sm:gap-7 sm:px-6">
           {keys.map(k => {
             const on = value === k;
@@ -211,22 +211,22 @@ export function ConsoleBoard({ items, value, onPick }: { items: Item[]; value: C
                 className={cn('group flex shrink-0 cursor-pointer flex-col items-center rounded-lg px-1 transition-opacity sm:px-1.5 duration-300', !on && n === 0 && 'opacity-60')}
                 style={{ color: LED }}>
                 <span className={cn('flex items-end transition-[transform,filter] duration-300 group-hover:-translate-y-0.5', MODEL[k].h)}
-                  style={{ filter: on ? 'drop-shadow(0 0 10px rgba(91,140,255,.6))' : undefined }}>{MODEL[k].el(on)}</span>
-                <span className={cn('flex h-11 flex-col items-center justify-center leading-tight', on ? 'text-white [text-shadow:0_0_8px_#5b8cff]' : 'text-[#9aa6e0]')}>
+                  style={{ filter: on ? 'drop-shadow(0 0 10px rgba(87,225,255,.6))' : undefined }}>{MODEL[k].el(on)}</span>
+                <span className={cn('flex h-11 flex-col items-center justify-center leading-tight', on ? 'text-white [text-shadow:0_0_8px_#57e1ff]' : 'text-[#9aa6e0]')}>
                   <span className="text-[11px] font-semibold whitespace-nowrap sm:text-xs">{k === 'all' ? <><span className="sm:hidden">All</span><span className="max-sm:hidden">All games</span></> : LABEL[k]}</span>
                   <span className="text-[11px] tabular-nums opacity-80">{n}<span className="sr-only"> {n === 1 ? 'game' : 'games'}</span></span>
                   <i aria-hidden="true" className="mt-0.5 block h-[3px] w-6 rounded-full transition-[background,box-shadow] duration-300"
-                    style={on ? { background: 'linear-gradient(90deg,#5B8CFF,#ff4fa3)', boxShadow: '0 0 10px 1px rgba(255,79,163,.7)' } : { background: 'transparent' }} />
+                    style={on ? { background: 'linear-gradient(90deg,#57E1FF,#ff4fa3)', boxShadow: '0 0 10px 1px rgba(255,79,163,.7)' } : { background: 'transparent' }} />
                 </span>
               </button>
             );
           })}
         </div>
       </div>
-      <div aria-hidden="true" className="-mx-3 h-[3px] bg-[linear-gradient(90deg,#5B8CFF,#a04dff,#ff4fa3)] opacity-90 shadow-[0_6px_20px_2px_rgba(160,77,255,.5)] sm:-mx-6" />
+      <div aria-hidden="true" className="-mx-3 h-[3px] bg-[linear-gradient(90deg,#57E1FF,#a04dff,#ff4fa3)] opacity-90 shadow-[0_6px_20px_2px_rgba(160,77,255,.5)] sm:-mx-6" />
       {/* the glowing grid floor of the room, running under the board */}
       <div aria-hidden="true" className="relative -mx-3 h-10 overflow-hidden bg-[#07081a] sm:-mx-6 sm:h-12">
-        <div className="absolute -inset-x-1/4 bottom-0 top-[-60%] origin-bottom [transform:perspective(220px)_rotateX(55deg)] bg-[repeating-linear-gradient(90deg,#5b8cff40_0_1px,transparent_1px_40px),repeating-linear-gradient(0deg,#ff4fa333_0_1px,transparent_1px_14px)]" />
+        <div className="absolute -inset-x-1/4 bottom-0 top-[-60%] origin-bottom [transform:perspective(220px)_rotateX(55deg)] bg-[repeating-linear-gradient(90deg,#57e1ff40_0_1px,transparent_1px_40px),repeating-linear-gradient(0deg,#ff4fa333_0_1px,transparent_1px_14px)]" />
       </div>
     </div>
   );
@@ -488,14 +488,14 @@ export function GameStage({ item, className }: { item: Item; className?: string 
   return (
     <div data-on={on || undefined}
       className={cn('gstage relative isolate aspect-video overflow-hidden rounded-xl border border-line bg-[radial-gradient(70%_90%_at_50%_25%,#2b2a62,#121229_70%,#0b0b18)] sm:aspect-[2.4/1]', className)}>
-      <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px] bg-[linear-gradient(90deg,#5B8CFF,#9c7dff_60%,#ff7ad9)] shadow-[0_0_24px_4px_rgba(120,120,255,.45)]" />
+      <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px] bg-[linear-gradient(90deg,#57E1FF,#3aa0d8_60%,#ff7ad9)] shadow-[0_0_24px_4px_rgba(87,225,255,.4)]" />
       <div className="relative mx-auto aspect-video h-full">
 
         {scene !== 'pc' && (
           <>
             {/* white TV board */}
             <div aria-hidden="true" className="absolute inset-x-[6%] bottom-[10%] h-[14%] rounded-[2px] bg-[linear-gradient(180deg,#f1f0f7,#d5d4e0)]" />
-            <div aria-hidden="true" className="g-glow absolute inset-x-[6%] bottom-[9.4%] h-[0.8%] bg-[#5B8CFF]" />
+            <div aria-hidden="true" className="g-glow absolute inset-x-[6%] bottom-[9.4%] h-[0.8%] bg-[#57E1FF]" />
           </>
         )}
 
@@ -550,7 +550,7 @@ export function GameStage({ item, className }: { item: Item; className?: string 
                 <div className="g-screen absolute inset-0"><Art item={item} className="scale-110 blur-md opacity-60" /><div className="absolute inset-y-[8%] left-1/2 aspect-[3/4] -translate-x-1/2 overflow-hidden rounded-[2px]"><Art item={item} /></div></div>
               </div>
             </div>
-            <div aria-hidden="true" className="absolute bottom-[22%] left-[24%] h-[2.2%] w-[30%] rounded-[2px] bg-[#16171c] shadow-[0_2px_10px_rgba(91,140,255,.6)]" />
+            <div aria-hidden="true" className="absolute bottom-[22%] left-[24%] h-[2.2%] w-[30%] rounded-[2px] bg-[#16171c] shadow-[0_2px_10px_rgba(87,225,255,.6)]" />
             <div className="g-case absolute bottom-[22%] right-[13%] w-[15%]"><div className="g-bob"><Cover item={item} /></div></div>
           </>
         )}

@@ -19,7 +19,7 @@
   --color-status-dropped: #E5484D;
 
   --color-room-cinema: #F5B544;
-  --color-room-games: #5B8CFF;
+  --color-room-games: #57E1FF;
   --color-room-living: #E2876A;
   --color-room-reading: #FFD66B;
   --color-room-trophies: #5EEAD4;
@@ -103,7 +103,7 @@
 .gstage .g-led { fill: #34344a; transition: fill 400ms ease 150ms; }
 .gstage[data-on] .g-led { fill: var(--led, var(--color-room-games)); }
 .gstage .g-glow { opacity: .25; transition: opacity 600ms ease; }
-.gstage[data-on] .g-glow { opacity: .9; box-shadow: 0 6px 22px 2px rgba(91,140,255,.55); }
+.gstage[data-on] .g-glow { opacity: .9; box-shadow: 0 6px 22px 2px rgba(87,225,255,.5); }
 /* disc and cartridge rise out of the slot */
 .gstage .g-disc { transform: translateY(105%); transition: transform 1100ms var(--ease-out-quint) 350ms; }
 .gstage[data-on] .g-disc { transform: translateY(0); }
@@ -263,21 +263,21 @@ a, button, [role="button"], label, summary, select { touch-action: manipulation;
 [data-room="cinema"] .card-prog-fill { background: linear-gradient(90deg, #c9963c, #ffe3a3) !important; }
 
 /* Game room: neon on black glass, a glowing grid floor, arcade buttons, neon cases */
-[data-room="games"] .room-backdrop { background: linear-gradient(180deg, #0b0d24, #06071a); overflow: hidden; }
+[data-room="games"] .room-backdrop { background: linear-gradient(180deg, #031420, #01080f); overflow: hidden; }
 [data-room="games"] .room-backdrop::before {
   content: ''; position: absolute; left: -20%; right: -20%; bottom: 0; height: 42%;
-  background: linear-gradient(#06071a, transparent 30%), repeating-linear-gradient(90deg, #5b8cff26 0 1px, transparent 1px 56px), repeating-linear-gradient(0deg, #ff4fa31f 0 1px, transparent 1px 32px);
+  background: linear-gradient(#01080f, transparent 30%), repeating-linear-gradient(90deg, #57e1ff26 0 1px, transparent 1px 56px), repeating-linear-gradient(0deg, #ff4fa31f 0 1px, transparent 1px 32px);
   transform: perspective(420px) rotateX(58deg); transform-origin: bottom;
 }
-[data-room="games"] .room-title { text-transform: uppercase; letter-spacing: .08em; color: #fff; text-shadow: 0 0 6px #5b8cff, 0 0 18px #5b8cff, 0 0 32px #3d5bff; }
+[data-room="games"] .room-title { text-transform: uppercase; letter-spacing: .08em; color: #fff; text-shadow: 0 0 6px #57e1ff, 0 0 18px #57e1ff, 0 0 32px #1fb6e0; }
 [data-room="games"] .chip {
-  border: 0; color: #cfd9ff; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; font-size: 11.5px;
-  background: radial-gradient(circle at 40% 30%, #2a3270, #141a46); box-shadow: inset 0 -3px 0 #0008, 0 0 0 2px #3d4aa8, 0 3px 0 #0c1030;
+  border: 0; color: #bff3ff; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; font-size: 11.5px;
+  background: radial-gradient(circle at 40% 30%, #0a2a3d, #05161f); box-shadow: inset 0 -3px 0 #0008, 0 0 0 2px #145a73, 0 3px 0 #02101a;
 }
 [data-room="games"] .chip[data-on] { color: #fff; background: radial-gradient(circle at 40% 30%, #ff6fb5, #c41f72); box-shadow: inset 0 -3px 0 #0006, 0 0 0 2px #ff9ccc, 0 3px 0 #6b0f3d, 0 0 16px #ff4fa3aa; }
 /* game boxes keep their own shapes (a Switch case is smaller than a PS5 one): no frame behind them */
-[data-room="games"] .card-prog { background: #1a2050; }
-[data-room="games"] .card-prog-fill { background: linear-gradient(90deg, #5b8cff, #ff4fa3) !important; box-shadow: 0 0 8px #ff4fa3; }
+[data-room="games"] .card-prog { background: #0f3a52; }
+[data-room="games"] .card-prog-fill { background: linear-gradient(90deg, #57e1ff, #ff4fa3) !important; box-shadow: 0 0 8px #ff4fa3; }
 
 /* Living room: lilac lamplight, soft fabric, TV bezels, a seek bar */
 [data-room="living"] .room-backdrop {
@@ -328,14 +328,14 @@ select {
 /* ---------- Item pages in their room's material (views/Detail.tsx: [data-room] .room-page, .item-title).
    The backdrop, filters (.chip) and cover frame (.card-frame) come from the room rules above. ---------- */
 [data-room="cinema"] .item-title { font-family: Georgia, 'Times New Roman', serif; color: #ffe3a3; text-shadow: 0 0 14px #f5b54455; }
-[data-room="games"] .item-title { color: #fff; text-shadow: 0 0 6px #5b8cff, 0 0 20px #3d5bff; }
+[data-room="games"] .item-title { color: #fff; text-shadow: 0 0 6px #57e1ff, 0 0 20px #1fb6e0; }
 [data-room="living"] .item-title { color: #fbeee7; }
 [data-room="reading"] .item-title { font-family: Georgia, 'Times New Roman', serif; font-style: italic; color: #f6e7c8; }
 
 /* Each room re-tints the neutral tokens, so panels, hairlines, buttons, fields and highlights inside it
    (seasons, chapters, playtime, trophies, notes, steppers) all sit in the same material. */
 [data-room="cinema"]  { --color-ink: #14050a; --color-surface: #1f080c; --color-raised: #2e0f15; --color-line: #4a1a1f; }
-[data-room="games"]   { --color-amber: #7aa2ff; --color-ink: #080a22; --color-surface: #0e1236; --color-raised: #171d4d; --color-line: #232c6a; }
+[data-room="games"]   { --color-amber: #7ee8ff; --color-ink: #020b12; --color-surface: #04192a; --color-raised: #0a2a3d; --color-line: #0f3a52; }
 [data-room="living"]  { --color-amber: #EE9A7C; --color-ink: #170d09; --color-surface: #24160f; --color-raised: #331f16; --color-line: #4a2d20; }
 [data-room="reading"] { --color-ink: #1a1007; --color-surface: #2a1b0d; --color-raised: #3a2613; --color-line: #4f3519; }
 [data-room] textarea { background-color: #00000055; }

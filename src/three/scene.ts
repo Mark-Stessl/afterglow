@@ -12,5 +12,5 @@ export const WIDTH: Record<RoomId, number> = { cinema: 5.1, games: 4.25, living:
 
 /** Room light colours as hex (three.js cannot read CSS variables). */
 export const LIGHT: Record<RoomId, string> = {
-  cinema: '#F5B544', games: '#5B8CFF', living: '#E2876A', reading: '#FFD66B', trophies: '#5EEAD4',
+  cinema: '#F5B544', games: '#57E1FF', living: '#E2876A', reading: '#FFD66B', trophies: '#5EEAD4',
 };
