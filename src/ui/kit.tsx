@@ -2,7 +2,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Toaster as SonnerToaster, toast as sonner } from 'sonner';
 import NumberFlow from '@number-flow/react';
-import { burst } from './fx';
 
 export const cn = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
@@ -16,16 +15,14 @@ export const btn = {
 };
 export const input = 'min-h-11 w-full rounded-lg border border-line bg-ink px-3 text-[15px] text-text placeholder:text-muted/70 focus:border-amber focus:outline-none';
 
-/** shine: a light runs around the border (Magic UI Shine Border), for something new waiting for you. */
-export function Chip({ on, onClick, children, count, shine }: { on: boolean; onClick: (e: React.MouseEvent<HTMLButtonElement>) => void; children: ReactNode; count?: number; shine?: boolean }) {
+export function Chip({ on, onClick, children, count }: { on: boolean; onClick: () => void; children: ReactNode; count?: number }) {
   return (
     <button
       type="button"
       aria-pressed={on}
       onClick={onClick}
       className={cn(
-        'inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.95]',
-        shine && !on && 'shine',
+        'inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-colors',
         on ? 'border-text bg-text text-ink' : 'border-line text-muted hover:border-muted hover:text-text',
       )}
     >
@@ -225,8 +222,7 @@ export function Stars({ value, onChange }: { value: number; onChange?: (n: numbe
         const star = <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" fill={on ? 'var(--color-amber)' : 'none'} stroke={on ? 'var(--color-amber)' : 'var(--color-line)'} strokeWidth="1.6" strokeLinejoin="round" /></svg>;
         return onChange ? (
           <button key={n} type="button" role="radio" aria-checked={value === n} aria-label={`${n} star${n > 1 ? 's' : ''}`}
-            className="grid h-11 w-9 cursor-pointer place-items-center transition-transform duration-150 active:scale-[0.85]"
-            onClick={e => { if (n > value) burst(e.currentTarget, { kind: 'star', count: 8 + n * 2, colors: ['#f5b54a', '#ffe3a3', '#fff'] }); onChange(value === n ? 0 : n); }}>{star}</button>
+            className="grid h-11 w-9 cursor-pointer place-items-center" onClick={() => onChange(value === n ? 0 : n)}>{star}</button>
         ) : <span key={n}>{star}</span>;
       })}
     </div>
@@ -289,17 +285,11 @@ export function useRandomPick<T extends { id: string; status: string; cover?: st
 
 /** Async button that shows a busy label while it runs. */
 export function BusyButton({ onClick, children, className, busy: busyText = 'Working…' }: { onClick: () => Promise<unknown>; children: ReactNode; className?: string; busy?: string }) {
-  // Aceternity's Stateful Button: working…, then a check for a moment when it went through
-  const [state, setState] = useState<'idle' | 'busy' | 'done'>('idle');
+  const [busy, setBusy] = useState(false);
   return (
-    <button type="button" className={className} disabled={state === 'busy'} aria-busy={state === 'busy'}
-      onClick={async () => {
-        setState('busy');
-        let ok = false;
-        try { await onClick(); ok = true; } finally { setState(ok ? 'done' : 'idle'); if (ok) setTimeout(() => setState(s => (s === 'done' ? 'idle' : s)), 1400); }
-      }}>
-      {state === 'busy' ? <><span aria-hidden="true" className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />{busyText}</>
-        : state === 'done' ? <span className="pop-in inline-flex items-center gap-1.5"><Check />Done</span> : children}
+    <button type="button" className={className} disabled={busy} aria-busy={busy}
+      onClick={async () => { setBusy(true); try { await onClick(); } finally { setBusy(false); } }}>
+      {busy ? busyText : children}
     </button>
   );
 }

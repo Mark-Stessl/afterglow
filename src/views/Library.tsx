@@ -186,7 +186,7 @@ export function Library({ room }: { room: Room }) {
           </div>
           <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
             <Chip on={s.status === 'all'} onClick={() => set({ status: 'all' })} count={items.length}>All</Chip>
-            {newOnes.length > 0 && <Chip shine on={s.status === 'new'} onClick={() => set({ status: 'new' })} count={newOnes.reduce((a, i) => a + newCount(i), 0)}>New</Chip>}
+            {newOnes.length > 0 && <Chip on={s.status === 'new'} onClick={() => set({ status: 'new' })} count={newOnes.reduce((a, i) => a + newCount(i), 0)}>New</Chip>}
             {statuses.map(([k, l]) => {
               const c = items.filter(i => i.status === k).length;
               return c ? <Chip key={k} on={s.status === k} onClick={() => set({ status: k })} count={c}>{l}</Chip> : null;
@@ -214,7 +214,7 @@ export function Library({ room }: { room: Room }) {
         <Shelf items={list} />
       ) : (
         <ul className="m-0 mt-6 grid list-none grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-x-4 gap-y-6 p-0 sm:grid-cols-[repeat(auto-fill,minmax(184px,1fr))] sm:gap-x-6">
-          {list.map((it, i) => <li key={it.id} className="blur-in min-w-0" style={{ '--i': i } as React.CSSProperties}><ItemCard item={it} light={room.light} /></li>)}
+          {list.map(it => <li key={it.id} className="min-w-0"><ItemCard item={it} light={room.light} /></li>)}
         </ul>
       )}
 

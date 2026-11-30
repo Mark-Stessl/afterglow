@@ -9,7 +9,6 @@ import { GENRES, TIERS, TIER_ORDER, generate, parse, progress, syncPlatinum } fr
 import type { GenreKey, Item, Tier, Trophy } from '../data/types';
 import type { CodedError } from '../data/worker';
 import { BusyButton, Check, Chip, Num, Sheet, ask, btn, cn, input, toast } from '../ui/kit';
-import { burst, celebrate } from '../ui/fx';
 
 export function TrophyCup({ tier, size = 22 }: { tier: Tier; size?: number }) {
   const c = TIERS[tier].hex;
@@ -26,7 +25,7 @@ export function TrophyCup({ tier, size = 22 }: { tier: Tier; size?: number }) {
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
 /** Tick or untick one trophy; platinum follows. */
-export function toggleTrophy(gameId: string, trophyId: string, from?: Element) {
+export function toggleTrophy(gameId: string, trophyId: string) {
   const g = store.get(gameId);
   if (!g?.trophies) return;
   const t = g.trophies.find(x => x.id === trophyId);
@@ -34,8 +33,7 @@ export function toggleTrophy(gameId: string, trophyId: string, from?: Element) {
   const list = g.trophies.map(x => x.id === trophyId ? { ...x, done: !x.done, doneAt: !x.done ? new Date().toISOString() : null } : { ...x });
   const plat = syncPlatinum(list);
   store.update(g.id, { trophies: list, ...(plat === 'earned' ? { status: 'done' as const } : {}) });
-  if (from && !t.done) burst(from, { colors: ['#5eead4', '#bff5ec', '#ffffff'], count: 16 });
-  if (plat === 'earned') { toast('Platinum!', g.title); celebrate(from, ['#e5f6ff', '#9fd8ff', '#5eead4', '#f5b54a', '#ffffff']); }
+  if (plat === 'earned') toast('Platinum!', g.title);
 }
 
 function setList(item: Item, list: Trophy[], source: string) {
@@ -133,7 +131,7 @@ export function TrophySection({ item }: { item: Item }) {
             {shown.map(t => (
               <li key={t.id} className={cn('flex items-start gap-3 rounded-lg px-2 py-2.5', t.done ? '' : 'opacity-[0.82]')}>
                 <button type="button" aria-pressed={t.done} aria-label={t.done ? `Mark ${t.name} as open` : `Tick ${t.name}`}
-                  onClick={e => toggleTrophy(item.id, t.id, e.currentTarget)}
+                  onClick={() => toggleTrophy(item.id, t.id)}
                   className={cn('mt-0.5 grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-full border transition-colors',
                     t.done ? 'border-room-trophies bg-room-trophies text-ink' : 'border-line text-transparent hover:border-muted')}>
                   <Check />

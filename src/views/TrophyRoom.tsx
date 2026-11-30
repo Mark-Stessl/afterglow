@@ -101,7 +101,7 @@ const fmtDay = (t: number) => new Date(t).toLocaleDateString('en-GB', { weekday:
 
 function Panel({ title, children, className }: { title?: string; children: React.ReactNode; className?: string }) {
   return (
-    <section data-spot className={cn('rounded-xl border border-line bg-surface p-5', className)}>
+    <section className={cn('rounded-xl border border-line bg-surface p-5', className)}>
       {title && <h2 className="m-0 mb-4 text-lg font-semibold">{title}</h2>}
       {children}
     </section>
