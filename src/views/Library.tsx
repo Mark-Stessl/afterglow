@@ -1,3 +1,4 @@
+import { useQuickMenu } from '../components/QuickMenu';
 import { EmptyArt } from '../components/EmptyArt';
 import { useEffect, useState } from 'react';
 import { PLATFORM_GROUPS, STATUS, TYPES, countOf, familyOf } from '../data/constants';
@@ -84,6 +85,7 @@ export function Library({ room }: { room: Room }) {
   const [s, setS] = useState<LibState>(() => memory.get(room.id) || { type: room.types[0], status: 'all', q: '', sort: 'added', family: 'all' });
   const set = (p: Partial<LibState>) => setS(prev => { const next = { ...prev, ...p }; memory.set(room.id, next); return next; });
   const [adding, setAdding] = useState(false);
+  const quick = useQuickMenu(room.id);
   // "Add …" from the command menu
   useEffect(() => {
     const on = (e: Event) => {
@@ -121,7 +123,8 @@ export function Library({ room }: { room: Room }) {
     .sort(sorter(type !== 'game' && (s.sort === 'progress' || s.sort === 'playtime') ? 'added' : s.sort));
 
   return (
-    <section data-room={room.id} className="room-page relative mx-auto w-full max-w-6xl px-5 pt-6 pb-28 md:pb-12">
+    <section data-room={room.id} {...quick.handlers} className="room-page relative mx-auto w-full max-w-6xl px-5 pt-6 pb-28 md:pb-12">
+      {quick.menu}
       {/* the room's own material behind the whole page (index.css: .room-backdrop) */}
       <div aria-hidden="true" className="room-backdrop" />
       <BackLink to={href()}>Home</BackLink>

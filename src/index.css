@@ -390,3 +390,15 @@ select {
 @keyframes room-wash { from { opacity: 1; } to { opacity: 0; } }
 .room-wash { display: none; }
 @media (max-width: 767px) and (prefers-reduced-motion: no-preference) { .room-wash { display: block; } }
+
+/* Quick menu (components/QuickMenu.tsx): long-press or right-click a cover in a room */
+.room-page a[href^="#/item/"] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.room-page a[href^="#/item/"] { transition: transform .25s cubic-bezier(.23, 1, .32, 1); }
+.room-page a.is-pressing { transform: scale(.95); }
+.quick-scrim { background: #06050bcc; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); opacity: 0; transition: opacity .22s ease-out; }
+.quick.is-shown .quick-scrim { opacity: 1; }
+.quick-lift { transition: transform .36s cubic-bezier(.23, 1, .32, 1); }
+.quick-lift .card-frame { box-shadow: 0 24px 50px #000d, 0 0 0 1px #ffffff1a; }
+.quick-panel { opacity: 0; transform: translateY(18px) scale(.97); transition: opacity .26s ease-out, transform .3s cubic-bezier(.23, 1, .32, 1); }
+.quick.is-shown .quick-panel { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .quick-lift, .quick-panel, .quick-scrim { transition: none; } }
