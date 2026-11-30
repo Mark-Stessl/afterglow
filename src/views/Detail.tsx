@@ -18,14 +18,16 @@ import { TrophySection } from './Trophies';
 const roomOf = (it: Item) => ROOMS.find(r => r.types.includes(it.type))!;
 const fmtDate = (d: string) => new Date(d.length === 10 ? d + 'T00:00:00' : d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 
+const stepBtn = 'grid h-9 w-9 shrink-0 cursor-pointer touch-none select-none place-items-center rounded-full bg-raised text-lg leading-none text-text shadow-[inset_0_1px_0_#ffffff14] transition-[background-color,transform,opacity] duration-150 hover:bg-line active:scale-90 disabled:cursor-default disabled:bg-transparent disabled:text-muted disabled:opacity-40 disabled:shadow-none pointer-coarse:h-11 pointer-coarse:w-11';
+
 /** − value + ; hold either button to keep counting. `get` reads the live value so held repeats never use a stale one. */
 function Stepper({ value, max, onChange, label, get }: { value: number; max?: number | null; onChange: (n: number) => void; label: string; get: () => number }) {
   const step = (d: number) => { const n = get() + d; if (n < 0 || (max && n > max)) return; onChange(n); };
   return (
-    <div className="flex items-center gap-1" role="group" aria-label={label}>
-      <HoldButton className={cn(btn.secondary, 'min-h-10 w-10 touch-none select-none px-0 text-lg')} label={`One less (${label})`} disabled={value <= 0} onStep={() => step(-1)}>−</HoldButton>
-      <span className="min-w-[4.5rem] text-center text-[15px] font-semibold tabular-nums"><Num value={value} />{max ? <span className="font-normal text-muted"> / {max}</span> : null}</span>
-      <HoldButton className={cn(btn.secondary, 'min-h-10 w-10 touch-none select-none px-0 text-lg')} label={`One more (${label})`} disabled={!!max && value >= max} onStep={() => step(1)}>+</HoldButton>
+    <div className="inline-flex items-center rounded-full border border-line bg-ink/60 p-1 shadow-[inset_0_1px_3px_#0006]" role="group" aria-label={label}>
+      <HoldButton className={stepBtn} label={`One less (${label})`} disabled={value <= 0} onStep={() => step(-1)}>−</HoldButton>
+      <span className="min-w-[4.25rem] text-center text-[15px] font-semibold tabular-nums"><Num value={value} />{max ? <span className="font-normal text-muted"> / {max}</span> : null}</span>
+      <HoldButton className={stepBtn} label={`One more (${label})`} disabled={!!max && value >= max} onStep={() => step(1)}>+</HoldButton>
     </div>
   );
 }

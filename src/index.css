@@ -332,15 +332,12 @@ select {
 [data-room="living"] .item-title { color: #f1e8ff; }
 [data-room="reading"] .item-title { font-family: Georgia, 'Times New Roman', serif; font-style: italic; color: #f6e7c8; }
 
-/* panels (seasons, chapters, playtime, trophies, notes) and hairlines take the room's tint */
-[data-room="cinema"] .bg-surface { background-color: #1f080c; }
-[data-room="cinema"] .border-line { border-color: #4a1a1f; }
-[data-room="games"] .bg-surface { background-color: #0e1236; }
-[data-room="games"] .border-line { border-color: #232c6a; }
-[data-room="living"] .bg-surface { background-color: #1d1530; }
-[data-room="living"] .border-line { border-color: #3a2b55; }
-[data-room="reading"] .bg-surface { background-color: #2a1b0d; }
-[data-room="reading"] .border-line { border-color: #4f3519; }
+/* Each room re-tints the neutral tokens, so panels, hairlines, buttons, fields and highlights inside it
+   (seasons, chapters, playtime, trophies, notes, steppers) all sit in the same material. */
+[data-room="cinema"]  { --color-ink: #14050a; --color-surface: #1f080c; --color-raised: #2e0f15; --color-line: #4a1a1f; }
+[data-room="games"]   { --color-ink: #080a22; --color-surface: #0e1236; --color-raised: #171d4d; --color-line: #232c6a; }
+[data-room="living"]  { --color-ink: #120c20; --color-surface: #1d1530; --color-raised: #2a1f45; --color-line: #3a2b55; }
+[data-room="reading"] { --color-ink: #1a1007; --color-surface: #2a1b0d; --color-raised: #3a2613; --color-line: #4f3519; }
 [data-room] textarea { background-color: #00000055; }
 /* empty rating stars stay visible on the rooms' darker materials */
 .room-page [aria-label="Rating"] path[fill="none"] { stroke: #ffffff55; }
