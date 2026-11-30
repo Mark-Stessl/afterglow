@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preview · departures rework</title>
+<style>
+  :root { --ink:#0A0A0F; --text:#F1EEE8; --muted:#9a97a6; --amber:#f5b544; --flap:#f3ead2;
+    --cinema:#F5B544; --games:#5B8CFF; --living:#A77BFF; --reading:#FFD66B; --trophies:#5EEAD4; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--ink); color:var(--text); font-family: Inter, system-ui, sans-serif; }
+  .wrap { max-width:1100px; margin:0 auto; padding:28px 20px 60px; }
+  h1 { font:600 22px system-ui, sans-serif; margin:0; }
+  .lede { color:var(--muted); font-size:14px; margin:6px 0 22px; max-width:760px; }
+  .label { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.12em; margin:30px 0 10px; }
+
+  .board { border-radius:22px; padding:20px; background:#09090c; border:1px solid #1c1c22;
+    box-shadow: inset 0 1px 0 #ffffff0a, inset 0 0 70px #000; }
+  /* split-flap characters */
+  .flap { display:inline-flex; gap:2px; }
+  .flap b { position:relative; display:inline-grid; place-items:center; width:1.05em; height:1.45em; border-radius:3px; background:linear-gradient(#1b1b20 50%, #141418 50%);
+    color:var(--flap); font:700 1em ui-monospace, monospace; box-shadow: inset 0 -1px 0 #000, 0 1px 0 #ffffff08; }
+  .flap b::after { content:''; position:absolute; left:0; right:0; top:50%; height:1px; background:#00000099; }
+  .flap.amber b { color:var(--amber); }
+
+  .head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .title { font-size:17px; }
+  .clock { display:flex; align-items:center; gap:10px; color:var(--muted); font:600 12px ui-monospace, monospace; letter-spacing:.14em; text-transform:uppercase; }
+  .clock .flap { font-size:15px; }
+
+  .hero { margin-top:16px; display:grid; grid-template-columns: 92px 1fr auto; gap:18px; align-items:center; padding:16px; border-radius:16px;
+    background:linear-gradient(90deg, color-mix(in oklab, var(--c) 18%, #0d0d12), #0d0d12 60%); border:1px solid color-mix(in oklab, var(--c) 35%, #1d1d25); }
+  .hero .cover { width:92px; aspect-ratio:2/3; border-radius:8px; background:linear-gradient(160deg, color-mix(in oklab, var(--c) 70%, #fff), color-mix(in oklab, var(--c) 25%, #000)); box-shadow:0 10px 24px #000a; }
+  .kicker { font:600 11px ui-monospace, monospace; letter-spacing:.24em; text-transform:uppercase; color:var(--c); display:flex; align-items:center; gap:8px; }
+  .kicker i { width:7px; height:7px; border-radius:50%; background:var(--c); box-shadow:0 0 10px var(--c); animation:blink 2s ease-in-out infinite; }
+  @keyframes blink { 50% { opacity:.3 } }
+  .hero h2 { margin:8px 0 2px; font:700 24px system-ui, sans-serif; }
+  .hero .sub { color:var(--muted); font-size:14px; }
+  .count { text-align:right; }
+  .count .flap { font-size:26px; }
+  .count small { display:block; margin-top:6px; color:var(--muted); font:600 11px ui-monospace, monospace; letter-spacing:.18em; text-transform:uppercase; }
+
+  .tabs { margin-top:18px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+  .seg { display:inline-flex; padding:4px; border-radius:12px; background:#ffffff08; border:1px solid #ffffff10; }
+  .seg button { all:unset; cursor:pointer; padding:9px 14px; border-radius:9px; font:700 12px ui-monospace, monospace; letter-spacing:.16em; color:var(--muted); }
+  .seg button.on { background:var(--amber); color:#1a1206; }
+  .seg button .n { margin-left:6px; opacity:.7; }
+
+  .arrivals { margin-top:14px; display:flex; gap:10px; overflow-x:auto; padding-bottom:4px; scrollbar-width:none; }
+  .arr { --c:#fff; flex:none; width:230px; display:grid; grid-template-columns:44px 1fr; gap:10px; align-items:center; padding:10px; border-radius:14px; background:#0d0d12; border:1px solid #1d1d25; }
+  .arr .cv { width:44px; aspect-ratio:2/3; border-radius:5px; background:linear-gradient(160deg, color-mix(in oklab, var(--c) 70%, #fff), color-mix(in oklab, var(--c) 25%, #000)); }
+  .arr b { display:block; font-size:13.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .arr span { font-size:12px; color:var(--muted); }
+  .arr .tag { display:inline-block; margin-top:5px; padding:2px 8px; border-radius:999px; font:700 11px ui-monospace, monospace; letter-spacing:.08em; background:var(--c); color:#0b0b10; }
+
+  table { width:100%; border-collapse:collapse; margin-top:14px; }
+  thead th { text-align:left; font:600 10.5px ui-monospace, monospace; letter-spacing:.22em; color:var(--muted); padding:0 10px 8px; text-transform:uppercase; }
+  .day td { padding:14px 10px 6px; font:600 11px ui-monospace, monospace; letter-spacing:.18em; color:var(--amber); text-transform:uppercase; }
+  .day td span { color:var(--muted); margin-left:8px; }
+  tbody tr.row td { padding:10px; border-top:1px solid #17171d; vertical-align:middle; }
+  tbody tr.row:hover td { background:#ffffff04; }
+  .time .flap { font-size:13px; }
+  .what b { display:block; font:700 14px ui-monospace, monospace; letter-spacing:.04em; text-transform:uppercase; color:var(--flap); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:360px; }
+  .what span { font-size:12.5px; color:var(--muted); }
+  .gate { --c:#fff; display:inline-flex; align-items:center; gap:7px; font:600 11px ui-monospace, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--c); }
+  .gate i { width:7px; height:7px; border-radius:50%; background:var(--c); box-shadow:0 0 8px var(--c); }
+  .status { text-align:right; font:700 11px ui-monospace, monospace; letter-spacing:.16em; text-transform:uppercase; }
+  .s-board { color:#5ee08a; animation: blink 1.6s ease-in-out infinite; }
+  .s-time { color:var(--muted); }
+  .s-final { color:#ff7a59; }
+  .s-prem { color:var(--amber); }
+
+  .month { margin-top:18px; display:grid; grid-template-columns:repeat(7,1fr); gap:4px; }
+  .month .wd { font:600 10px ui-monospace, monospace; letter-spacing:.2em; color:var(--muted); text-align:center; padding-bottom:4px; }
+  .month .d { min-height:62px; border-radius:8px; background:#0d0d12; border:1px solid #17171d; padding:5px; display:flex; flex-direction:column; gap:3px; }
+  .month .d.out { opacity:.35; }
+  .month .d.today { border-color:var(--amber); box-shadow: inset 0 0 0 1px var(--amber); }
+  .month .d .n { font:700 11px ui-monospace, monospace; color:var(--muted); }
+  .month .d.today .n { color:var(--amber); }
+  .month .d i { display:block; height:4px; border-radius:2px; background:var(--c); box-shadow:0 0 6px var(--c); }
+  .month .d em { font-style:normal; font-size:10.5px; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; border-left:2px solid var(--c); padding-left:4px; }
+
+  .phone { width:390px; margin:0 auto; border:1px solid #23232c; border-radius:30px; padding:14px; background:var(--ink); }
+  .phone .board { padding:14px; border-radius:18px; }
+  .phone .hero { grid-template-columns:64px 1fr; gap:12px; }
+  .phone .hero .cover { width:64px; }
+  .phone .hero h2 { font-size:19px; }
+  .phone .count { grid-column:1 / -1; text-align:left; display:flex; align-items:center; gap:10px; }
+  .phone .count small { margin:0; }
+  .phone .count .flap { font-size:20px; }
+  .phone thead, .phone .gatecol { display:none; }
+  .phone .what b { max-width:190px; font-size:13px; }
+  .phone .month .d em { display:none; }
+  .phone .month .d { min-height:44px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Preview: Departures, reworked</h1>
+  <p class="lede">One airport board. On top the next departure with a live countdown. Then two boards: Arrivals (what just came out and waits for you: new episodes and chapters) and Departures (what's coming, by day, with its room as the gate). A month view in the same style for planning. Titles and times are examples.</p>
+
+  <div class="label">Desktop · Departures board</div>
+  <div id="desk"></div>
+
+  <div class="label">Desktop · Month</div>
+  <div class="board" id="month"></div>
+
+  <div class="label">Phone (390 px)</div>
+  <div class="phone" id="phone"></div>
+</div>
+
+<script>
+  const flap = (t, cls = '') => `<span class="flap ${cls}">${[...t].map(c => `<b>${c === ' ' ? '&nbsp;' : c}</b>`).join('')}</span>`;
+  const rows = [
+    { day: 'Today', date: 'Sat 30 Nov', items: [
+      { t: '18:00', title: 'Frieren', sub: 'S2 · Episode 6 · The Flame of the Hero', gate: 'Living', c: 'var(--living)', st: ['Boarding', 's-board'] },
+      { t: '22:00', title: 'Severance', sub: 'S2 · Episode 9 (finale)', gate: 'Living', c: 'var(--living)', st: ['Finale', 's-final'] } ] },
+    { day: 'Tomorrow', date: 'Sun 1 Dec', items: [
+      { t: '--:--', title: 'Death Stranding 2', sub: 'Comes out on PS5', gate: 'Games', c: 'var(--games)', st: ['On time', 's-time'] } ] },
+    { day: 'Thursday', date: '5 Dec', items: [
+      { t: '20:30', title: 'Dandadan', sub: 'S2 starts', gate: 'Living', c: 'var(--living)', st: ['Premiere', 's-prem'] },
+      { t: '--:--', title: 'Mickey 17', sub: 'In cinemas', gate: 'Cinema', c: 'var(--cinema)', st: ['On time', 's-time'] } ] },
+    { day: 'In 2 weeks', date: 'Fri 13 Dec', items: [
+      { t: '--:--', title: 'Ghost of Yotei', sub: 'Comes out on PS5', gate: 'Games', c: 'var(--games)', st: ['On time', 's-time'] } ] },
+  ];
+  const arrivals = [
+    { title: 'One Piece', sub: 'Chapter 1131', tag: '+1 CH', c: 'var(--reading)' },
+    { title: 'Frieren', sub: 'S2 · up to E5', tag: '+2 EP', c: 'var(--living)' },
+    { title: 'Kagurabachi', sub: 'Chapter 58', tag: '+3 CH', c: 'var(--reading)' },
+    { title: 'The Bear', sub: 'S3 · E1–10', tag: '+10 EP', c: 'var(--living)' },
+  ];
+  const board = (phone) => `
+    <section class="board">
+      <div class="head">
+        <div class="title">${flap('DEPARTURES', 'amber')}</div>
+        <div class="clock">${phone ? '' : 'Sat 30 Nov'} ${flap('17:42')}</div>
+      </div>
+      <div class="hero" style="--c:var(--living)">
+        <div class="cover"></div>
+        <div>
+          <div class="kicker"><i></i>Next departure · Gate Living</div>
+          <h2>Frieren</h2>
+          <div class="sub">Season 2 · Episode 6 · today 18:00</div>
+        </div>
+        <div class="count">${flap('00:18')}<small>Hours : minutes</small></div>
+      </div>
+      <div class="tabs">
+        <div class="seg"><button>ARRIVALS<span class="n">4</span></button><button class="on">DEPARTURES<span class="n">6</span></button><button>MONTH</button></div>
+      </div>
+      <div class="arrivals">${arrivals.map(a => `<div class="arr" style="--c:${a.c}"><div class="cv"></div><div style="min-width:0"><b>${a.title}</b><span>${a.sub}</span><br><span class="tag">${a.tag}</span></div></div>`).join('')}</div>
+      <table>
+        <thead><tr><th>Time</th><th>Title</th><th class="gatecol">Gate</th><th style="text-align:right">Status</th></tr></thead>
+        <tbody>${rows.map(g => `<tr class="day"><td colspan="4">${g.day}<span>${g.date}</span></td></tr>` + g.items.map(r => `
+          <tr class="row"><td class="time">${flap(r.t)}</td><td class="what"><b>${r.title}</b><span>${r.sub}</span></td>
+          <td class="gatecol"><span class="gate" style="--c:${r.c}"><i></i>${r.gate}</span></td><td class="status ${r.st[1]}">${r.st[0]}</td></tr>`).join('')).join('')}</tbody>
+      </table>
+    </section>`;
+  desk.innerHTML = board(false);
+  phone.innerHTML = board(true);
+
+  // month view
+  const wd = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const ev = { 30: [['Frieren','var(--living)'],['Severance','var(--living)']], 31: [['Death Stranding 2','var(--games)']], 35: [['Dandadan','var(--living)'],['Mickey 17','var(--cinema)']], 43: [['Ghost of Yotei','var(--games)']], 20: [['One Piece','var(--reading)']] };
+  let html = `<div class="head"><div class="title">${flap('NOVEMBER 2026', 'amber')}</div><div class="seg"><button>‹</button><button class="on">TODAY</button><button>›</button></div></div><div class="month">` + wd.map(w => `<div class="wd">${w}</div>`).join('');
+  for (let i = 0; i < 42; i++) {
+    const n = i - 5 + 1; const day = n < 1 ? 26 + n + 4 : n > 30 ? n - 30 : n;
+    const list = ev[i] || [];
+    html += `<div class="d ${n < 1 || n > 30 ? 'out' : ''} ${n === 30 ? 'today' : ''}"><span class="n">${day}</span>${list.map(([t, c]) => `<em style="--c:${c}">${t}</em>`).join('')}</div>`;
+  }
+  month.innerHTML = html + '</div>';
+</script>
+</body>
+</html>

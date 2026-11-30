@@ -40,36 +40,35 @@ export function MonthCalendar({ entries }: { entries: CalendarEntry[] }) {
   // an empty day shows what comes next after it instead
   const after = new Date(pickedDate.getFullYear(), pickedDate.getMonth(), pickedDate.getDate() + 1).getTime();
   const list = pickedList.length ? pickedList : entries.filter(e => e.t >= after).slice(0, 5);
-  const navBtn = 'grid h-10 w-10 cursor-pointer place-items-center rounded-lg border border-line bg-surface text-lg text-text hover:bg-raised';
+  const navBtn = 'grid h-10 w-10 cursor-pointer place-items-center rounded-[9px] border border-white/[0.07] bg-white/[0.03] font-mono text-lg text-text hover:bg-white/[0.07] pointer-coarse:h-11 pointer-coarse:w-11';
 
   return (
-    <section aria-label="Calendar" className="overflow-hidden rounded-xl border border-line bg-surface">
-      <div className="flex items-center gap-2 border-b border-line px-3 py-3 sm:px-5">
-        <h2 className="m-0 min-w-0 flex-1 text-lg font-semibold">
+    <section aria-label="Calendar">
+      <div className="flex items-center gap-2 pb-3">
+        <h2 className="m-0 min-w-0 flex-1 font-mono text-[13px] font-bold uppercase tracking-[0.2em] text-amber sm:text-[15px]">
           {month.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}
-          <span className="ml-2 text-sm font-normal text-muted">{inMonthCount ? `${inMonthCount} coming` : 'nothing yet'}</span>
+          <span className="ml-2 block text-[11px] font-semibold tracking-[0.14em] text-muted sm:inline">{inMonthCount ? `${inMonthCount} coming` : 'nothing yet'}</span>
         </h2>
-        <button type="button" className={cn(navBtn, 'w-auto px-3 text-sm font-semibold')} onClick={() => { setMonth(new Date(today.getFullYear(), today.getMonth(), 1)); setPicked(dayKey(today)); }}>Today</button>
+        <button type="button" className={cn(navBtn, 'w-auto px-3 text-[11px] font-bold uppercase tracking-[0.16em] pointer-coarse:w-auto')} onClick={() => { setMonth(new Date(today.getFullYear(), today.getMonth(), 1)); setPicked(dayKey(today)); }}>Today</button>
         <button type="button" aria-label="Previous month" className={navBtn} onClick={() => step(-1)}>‹</button>
         <button type="button" aria-label="Next month" className={navBtn} onClick={() => step(1)}>›</button>
       </div>
 
-      <div className="grid grid-cols-7 border-b border-line text-center text-[11px] font-semibold uppercase tracking-wider text-muted">
-        {WEEK.map(w => <div key={w} className="py-2">{w}</div>)}
+      <div className="grid grid-cols-7 gap-1 pb-1 text-center font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">
+        {WEEK.map(w => <div key={w} className="py-1">{w}</div>)}
       </div>
-      <div className="grid grid-cols-7">
-        {days.map((d, i) => {
+      <div className="grid grid-cols-7 gap-1">
+        {days.map(d => {
           const k = dayKey(d), list = byDay.get(k) || [];
           const out = d.getMonth() !== month.getMonth();
           const isToday = k === dayKey(today), isPicked = k === picked;
           return (
             <button key={k} type="button" onClick={() => setPicked(k)} aria-pressed={isPicked}
               aria-label={`${d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}${list.length ? `, ${list.length} coming` : ''}`}
-              className={cn('relative flex min-h-[58px] cursor-pointer flex-col items-stretch gap-1 border-line p-1 text-left align-top sm:min-h-[96px] sm:p-1.5',
-                i % 7 !== 6 && 'border-r', i < cells - 7 && 'border-b', out ? 'bg-black/20 text-muted/50' : 'text-text',
-                isPicked ? 'bg-raised' : 'hover:bg-white/[0.03]')}>
-              <span className={cn('grid h-6 w-6 place-items-center self-center rounded-full text-[12px] font-semibold sm:self-start',
-                isToday && 'bg-amber text-[#1a1206]')}>{d.getDate()}</span>
+              className={cn('relative flex min-h-[52px] cursor-pointer flex-col items-stretch gap-1 rounded-lg border p-1 text-left align-top sm:min-h-[88px] sm:p-1.5',
+                out ? 'border-transparent bg-transparent text-muted/40' : 'border-[#17171d] bg-[#0d0d12] text-text',
+                isToday ? 'border-amber shadow-[inset_0_0_0_1px_var(--color-amber)]' : isPicked ? 'border-[#3a3a46] bg-[#14141b]' : 'hover:border-[#2a2a33]')}>
+              <span className={cn('self-center font-mono text-[11px] font-bold sm:self-start sm:pl-0.5', isToday ? 'text-amber' : 'text-muted')}>{d.getDate()}</span>
               {/* phone: coloured dots; wider screens: the titles */}
               {list.length > 0 && (
                 <span className="flex flex-wrap justify-center gap-0.5 sm:hidden">
@@ -78,7 +77,7 @@ export function MonthCalendar({ entries }: { entries: CalendarEntry[] }) {
               )}
               <span className="hidden min-w-0 flex-col gap-0.5 sm:flex">
                 {list.slice(0, 3).map((e, j) => (
-                  <span key={j} className="truncate rounded px-1 py-px text-[11px] font-semibold leading-tight text-ink" style={{ background: colorOf(e.it.type) }}>{e.it.title}</span>
+                  <span key={j} className="truncate border-l-2 pl-1 text-[10.5px] font-medium leading-tight text-text" style={{ borderColor: colorOf(e.it.type) }}>{e.it.title}</span>
                 ))}
                 {list.length > 3 && <span className="px-1 text-[11px] text-muted">+{list.length - 3} more</span>}
               </span>
@@ -87,15 +86,15 @@ export function MonthCalendar({ entries }: { entries: CalendarEntry[] }) {
         })}
       </div>
 
-      <div className="border-t border-line px-3 py-3 sm:px-5">
-        <h3 className="m-0 mb-2 text-sm font-semibold text-muted">
+      <div className="mt-3 rounded-[14px] border border-[#1d1d25] bg-[#0d0d12] px-3 py-3 sm:px-4">
+        <h3 className="m-0 mb-2 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">
           {pickedDate.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}{!pickedList.length && (list.length ? ': nothing, next up' : ': nothing')}
         </h3>
         {list.length ? (
           <ul className="m-0 flex list-none flex-col gap-1 p-0">
             {list.map((e, i) => (
               <li key={i}>
-                <a href={href('item', e.it.id)} className="flex items-center gap-3 rounded-lg px-1 py-1.5 text-text no-underline hover:bg-raised">
+                <a href={href('item', e.it.id)} className="flex min-h-11 items-center gap-3 rounded-lg px-1 py-1.5 text-text no-underline hover:bg-white/[0.03]">
                   {e.it.cover
                     ? <img src={e.it.cover} alt="" loading="lazy" className="h-12 w-8 shrink-0 rounded-[3px] object-cover" />
                     : <span aria-hidden="true" className="h-12 w-8 shrink-0 rounded-[3px] bg-raised" />}

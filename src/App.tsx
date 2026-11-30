@@ -11,6 +11,12 @@ const CommandMenu = lazy(() => import('./components/CommandMenu'));
 const DataPage = lazy(() => import('./views/DataPage').then(m => ({ default: m.DataPage })));
 const Detail = lazy(() => import('./views/Detail').then(m => ({ default: m.Detail })));
 const TrophyRoom = lazy(() => import('./views/TrophyRoom').then(m => ({ default: m.TrophyRoom })));
+// fetch those pages quietly once the app is idle, so the first tap on them opens at once
+const warm = () => { void import('./views/Detail'); void import('./views/TrophyRoom'); void import('./views/DataPage'); };
+if (typeof window !== 'undefined') {
+  const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+  window.addEventListener('load', () => (ric ? ric(warm, { timeout: 4000 }) : setTimeout(warm, 2500)), { once: true });
+}
 /** While a page loads: an empty space the size of a page, no spinner (it takes a moment at most). */
 const PageLoading = () => <div className="min-h-[60dvh]" aria-busy="true" />;
 

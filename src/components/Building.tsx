@@ -105,13 +105,35 @@ export function Building() {
     const el = row.current, card = el?.children[i] as HTMLElement | undefined;
     if (el && card) el.scrollTo({ left: card.offsetLeft - (el.clientWidth - card.offsetWidth) / 2, behavior: 'smooth' });
   };
+  // Taps on phones: right after a swipe the row is still gliding, and a phone spends the first tap on
+  // stopping it, so no click arrives. Read the tap from the finger instead, so it always counts.
+  // A side card glides to the middle; the card in the middle opens its room.
+  const tap = useRef<{ x: number; y: number; t: number } | null>(null);
+  const handled = useRef(false);
+  const narrow = () => !matchMedia('(min-width: 1024px)').matches;
+  const choose = (i: number) => {
+    if (i === active) location.hash = href(ROOMS[i].id);
+    else go(i);
+  };
   return (
     <nav aria-label="Rooms" className="mx-auto w-full max-w-6xl">
       <ul ref={row} onScroll={onScroll}
         className="-mx-5 m-0 flex list-none snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain px-[calc((100vw-min(76vw,340px))/2)] py-2 [scrollbar-width:none] lg:mx-0 lg:grid lg:grid-cols-5 lg:overflow-visible lg:px-0">
-        {ROOMS.map(room => (
+        {ROOMS.map((room, i) => (
           // phones: the card in the middle is sharp, the ones beside it sit back, smaller and blurred
-          <li key={room.id} className="w-[76vw] max-w-[340px] shrink-0 snap-center snap-always will-change-transform lg:w-auto lg:max-w-none lg:will-change-auto">
+          <li key={room.id} className="w-[76vw] max-w-[340px] shrink-0 snap-center snap-always will-change-transform lg:w-auto lg:max-w-none lg:will-change-auto"
+            onPointerDown={e => { if (e.pointerType !== 'mouse') tap.current = { x: e.clientX, y: e.clientY, t: performance.now() }; }}
+            onPointerUp={e => {
+              const t = tap.current; tap.current = null;
+              if (!t || !narrow() || Math.hypot(e.clientX - t.x, e.clientY - t.y) > 10 || performance.now() - t.t > 600) return;
+              handled.current = true;
+              choose(i);
+            }}
+            onClickCapture={e => {
+              // the tap was already handled from the finger; on phones a side card glides in instead of opening
+              if (handled.current) { handled.current = false; e.preventDefault(); return; }
+              if (narrow() && i !== active) { e.preventDefault(); go(i); }
+            }}>
             <RoomCard room={room} />
           </li>
         ))}
