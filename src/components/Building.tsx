@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { allTrophyStats } from '../data/items';
 import { store, useStoreVersion } from '../data/store';
 import type { Item } from '../data/types';
@@ -73,15 +73,34 @@ export function Building() {
   useStoreVersion();
   const row = useRef<HTMLUListElement>(null);
   const [active, setActive] = useState(0);
-  const onScroll = () => {
+  // phones: every card follows the finger. The nearer it is to the middle, the bigger, brighter and sharper;
+  // worked out per frame from the scroll position (no transitions, so it never lags behind the swipe).
+  const frame = useRef(0);
+  const paint = () => {
+    frame.current = 0;
     const el = row.current;
     if (!el) return;
-    const first = el.firstElementChild as HTMLElement | null;
-    if (!first) return;
-    const step = first.offsetWidth + 16;
-    const i = Math.max(0, Math.min(ROOMS.length - 1, Math.round(el.scrollLeft / step)));
-    if (i !== active) setActive(i);
+    const wide = matchMedia('(min-width: 1024px)').matches;
+    const mid = el.scrollLeft + el.clientWidth / 2;
+    let best = 0, bestD = Infinity;
+    [...el.children].forEach((node, i) => {
+      const li = node as HTMLElement;
+      if (wide) { li.style.transform = li.style.opacity = li.style.filter = ''; return; }
+      const d = Math.abs(li.offsetLeft + li.offsetWidth / 2 - mid) / (li.offsetWidth + 16);
+      if (d < bestD) { bestD = d; best = i; }
+      const k = Math.min(1, d);
+      li.style.transform = `scale(${1 - 0.1 * k})`;
+      li.style.opacity = String(1 - 0.5 * k);
+      li.style.filter = k > 0.02 ? `blur(${(3 * k).toFixed(2)}px)` : '';
+    });
+    setActive(a => (a === best ? a : best));
   };
+  const onScroll = () => { if (!frame.current) frame.current = requestAnimationFrame(paint); };
+  useEffect(() => {
+    paint();
+    addEventListener('resize', onScroll);
+    return () => { removeEventListener('resize', onScroll); cancelAnimationFrame(frame.current); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const go = (i: number) => {
     const el = row.current, card = el?.children[i] as HTMLElement | undefined;
     if (el && card) el.scrollTo({ left: card.offsetLeft - (el.clientWidth - card.offsetWidth) / 2, behavior: 'smooth' });
@@ -90,10 +109,9 @@ export function Building() {
     <nav aria-label="Rooms" className="mx-auto w-full max-w-6xl">
       <ul ref={row} onScroll={onScroll}
         className="-mx-5 m-0 flex list-none snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain px-[calc((100vw-min(76vw,340px))/2)] py-2 [scrollbar-width:none] lg:mx-0 lg:grid lg:grid-cols-5 lg:overflow-visible lg:px-0">
-        {ROOMS.map((room, i) => (
+        {ROOMS.map(room => (
           // phones: the card in the middle is sharp, the ones beside it sit back, smaller and blurred
-          <li key={room.id} className={cn('w-[76vw] max-w-[340px] shrink-0 snap-center snap-always transition-[filter,opacity,transform] duration-300 ease-out lg:w-auto lg:max-w-none lg:!scale-100 lg:!opacity-100 lg:!blur-none',
-            i === active ? 'scale-100 opacity-100' : 'scale-[.9] opacity-50 blur-[3px]')}>
+          <li key={room.id} className="w-[76vw] max-w-[340px] shrink-0 snap-center snap-always will-change-transform lg:w-auto lg:max-w-none lg:will-change-auto">
             <RoomCard room={room} />
           </li>
         ))}

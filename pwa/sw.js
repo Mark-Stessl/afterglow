@@ -68,3 +68,36 @@ self.addEventListener('fetch', event => {
     event.respondWith(staleWhileRevalidate(request, FONTS));
   }
 });
+
+/* ---------- Push notifications (new episodes and chapters, sent by your server every 30 minutes) ---------- */
+// The server shares its messages with Nightshelf: map its routes onto Afterglow's.
+const route = url => {
+  const hash = String(url || '').replace(/^\.?\/?/, '').replace(/^#?\/?/, '');
+  if (!hash || hash === 'upcoming') return `${BASE}#/trophies/calendar`;
+  return `${BASE}#/${hash}`;
+};
+
+self.addEventListener('push', event => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch { data = { title: 'Afterglow', body: event.data ? event.data.text() : '' }; }
+  const title = data.title === 'Nightshelf' ? 'Afterglow' : (data.title || 'Afterglow');
+  event.waitUntil(self.registration.showNotification(title, {
+    body: data.body || '',
+    icon: data.icon || `${BASE}icons/icon-192.png`,
+    badge: `${BASE}icons/icon-192.png`,
+    tag: data.tag || undefined,
+    data: { url: route(data.url) },
+  }));
+});
+
+// tapping a notification opens the item (in an open Afterglow window when there is one)
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || BASE, self.location.origin).href;
+  event.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const open = wins.find(w => w.url.startsWith(self.location.origin + BASE));
+    if (open) { await open.focus(); return open.navigate(target).catch(() => {}); }
+    return self.clients.openWindow(target);
+  })());
+});

@@ -21,7 +21,8 @@
  *   GET  /manga/series?id=            -> Details + höchstes Kapitel (alle Sprachen)
  *   POST /manga/latest { ids }        -> höchstes Kapitel für bis zu 40 Manga
  *   GET  /push/key                    -> öffentlicher VAPID-Schlüssel für Push
- *   POST /push/subscribe { subscription, device } / POST /push/unsubscribe { endpoint }
+ *   POST /push/subscribe { subscription, device, lang?, app? } / POST /push/unsubscribe { endpoint }
+ *     lang "en" (Afterglow) or "de" (Nightshelf, default): each device gets its messages in its language
  *   POST /push/test                   -> Testnachricht an ein oder alle Geräte
  *   POST /push/run                    -> Prüfung sofort ausführen (läuft sonst per Cron alle 30 Minuten)
  *   POST /steam/connect { apiKey, profile? } / POST /steam/disconnect / GET /steam/status
@@ -524,7 +525,11 @@ async function broadcast(env, subs, messages) {
   const dead = new Set(); let sent = 0;
   for (const m of messages) for (const s of subs) {
     if (dead.has(s.endpoint)) continue;
-    try { const st = await sendPush(env, s, m, vapid); if (st === 404 || st === 410) dead.add(s.endpoint); else if (st < 300) sent++; } catch {}
+    // messages may carry both languages: { de, en } per text; each device gets its own (Afterglow: en)
+    const lang = s.lang === 'en' ? 'en' : 'de';
+    const pick = v => (v && typeof v === 'object' ? v[lang] ?? v.de : v);
+    const msg = { ...m, title: pick(m.title), body: pick(m.body), url: pick(m.url) };
+    try { const st = await sendPush(env, s, msg, vapid); if (st === 404 || st === 410) dead.add(s.endpoint); else if (st < 300) sent++; } catch {}
   }
   if (dead.size) await env.DATA.put('push-subs', JSON.stringify(subs.filter(s => !dead.has(s.endpoint))));
   return { sent, removed: dead.size };
@@ -539,7 +544,7 @@ async function handlePush(url, request, env, json) {
   const body = await request.json().catch(() => ({}));
   if (url.pathname === '/push/subscribe') {
     if (!validSub(body.subscription)) return json({ error: 'subscription_invalid' }, 400);
-    const entry = { endpoint: body.subscription.endpoint, keys: body.subscription.keys, device: String(body.device || 'Gerät').slice(0, 60), createdAt: new Date().toISOString() };
+    const entry = { endpoint: body.subscription.endpoint, keys: body.subscription.keys, device: String(body.device || 'Gerät').slice(0, 60), lang: body.lang === 'en' ? 'en' : 'de', app: String(body.app || 'nightshelf').slice(0, 20), createdAt: new Date().toISOString() };
     const next = [entry, ...subs.filter(s => s.endpoint !== entry.endpoint)].slice(0, 6);
     await env.DATA.put('push-subs', JSON.stringify(next));
     return json({ ok: true, devices: next.length });
@@ -551,7 +556,7 @@ async function handlePush(url, request, env, json) {
   if (url.pathname === '/push/test') {
     const targets = body.endpoint ? subs.filter(s => s.endpoint === body.endpoint) : subs;
     if (!targets.length) return json({ sent: 0 });
-    return json(await broadcast(env, targets, [{ title: 'Nightshelf', body: 'Benachrichtigungen funktionieren. Du hörst von mir, sobald etwas Neues erscheint.', url: './#/upcoming', tag: 'test' }]));
+    return json(await broadcast(env, targets, [{ title: { de: 'Nightshelf', en: 'Afterglow' }, body: { de: 'Benachrichtigungen funktionieren. Du hörst von mir, sobald etwas Neues erscheint.', en: 'Notifications work. You will hear from Afterglow as soon as something new is out.' }, url: './#/upcoming', tag: 'test' }]));
   }
   if (url.pathname === '/push/run') return json(await runChecks(env));
   return json({ error: 'not_found' }, 404);
@@ -587,7 +592,7 @@ async function runChecks(env) {
     if (!due.length) return;
     const a = due[0], b = due[due.length - 1];
     const label = b.season ? ` · ${b.season}` : '';
-    push(it, due.length > 1 ? `Folgen ${a.ep}–${b.ep} sind da${label}` : `Folge ${b.ep} ist da${b.last ? ' (Finale)' : ''}${label}`, `a${String(it.id).slice(0, 12)}`, recentlySeen(it.newEpisodeAt));
+    push(it, { de: due.length > 1 ? `Folgen ${a.ep}–${b.ep} sind da${label}` : `Folge ${b.ep} ist da${b.last ? ' (Finale)' : ''}${label}`, en: due.length > 1 ? `Episodes ${a.ep}–${b.ep} are out${label}` : `Episode ${b.ep} is out${b.last ? ' (finale)' : ''}${label}` }, `a${String(it.id).slice(0, 12)}`, recentlySeen(it.newEpisodeAt));
     state.anime[it.id] = b.at;
   });
   Object.keys(state.anime).forEach(k => { if (!items.some(i => i.id === k)) delete state.anime[k]; });
@@ -613,14 +618,14 @@ async function runChecks(env) {
         if (base != null && eps.length > base) {
           const last = eps[eps.length - 1];
           const cnt = eps.length - base;
-          push(it, cnt > 1 ? `${cnt} neue Folgen · bis Staffel ${last.season}, Folge ${last.number}` : `Neue Folge · Staffel ${last.season}, Folge ${last.number}${last.name ? ` · ${last.name}` : ''}`, `s${id}`, recentlySeen(it.newEpisodeAt));
+          push(it, { de: cnt > 1 ? `${cnt} neue Folgen · bis Staffel ${last.season}, Folge ${last.number}` : `Neue Folge · Staffel ${last.season}, Folge ${last.number}${last.name ? ` · ${last.name}` : ''}`, en: cnt > 1 ? `${cnt} new episodes · up to S${last.season} E${last.number}` : `New episode · S${last.season} E${last.number}${last.name ? ` · ${last.name}` : ''}` }, `s${id}`, recentlySeen(it.newEpisodeAt));
         }
         state.series[id] = Math.max(base ?? 0, eps.length);
       } else {
         const latest = await mdLatest(it.mangadexId);
         if (!latest) continue;
         const base = Math.max(state.manga[it.mangadexId] ?? 0, it.chapters ?? 0);
-        if (base > 0 && latest > base) push(it, `Kapitel ${latest} ist da`, `m${it.mangadexId.slice(0, 8)}`, recentlySeen(it.newChapterAt));
+        if (base > 0 && latest > base) push(it, { de: `Kapitel ${latest} ist da`, en: `Chapter ${latest} is out` }, `m${it.mangadexId.slice(0, 8)}`, recentlySeen(it.newChapterAt));
         state.manga[it.mangadexId] = Math.max(base, latest);
       }
     } catch {}
@@ -628,7 +633,7 @@ async function runChecks(env) {
   state.cursor = n ? (start + done) % n : 0;
 
   let messages = news;
-  if (news.length > 4) messages = [...news.slice(0, 3), { title: `${news.length - 3} weitere Neuigkeiten`, body: news.slice(3, 8).map(m => m.title).join(', ') + (news.length > 8 ? ' …' : ''), url: './#/upcoming', tag: 'summary' }];
+  if (news.length > 4) messages = [...news.slice(0, 3), { title: { de: `${news.length - 3} weitere Neuigkeiten`, en: `${news.length - 3} more new things` }, body: news.slice(3, 8).map(m => m.title).join(', ') + (news.length > 8 ? ' …' : ''), url: './#/upcoming', tag: 'summary' }];
   const result = messages.length ? await broadcast(env, subs, messages) : { sent: 0 };
   if (JSON.stringify(state) !== JSON.stringify(prev)) await env.DATA.put('push-state', JSON.stringify(state));
   return { checked: { anime: animeChecked, rotating: done, of: n }, news: news.length, ...result };

@@ -2,6 +2,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import * as Lookup from '../data/lookup';
 import * as PSN from '../data/psn';
+import { disablePush, enablePush, pushState, testPush, type PushState } from '../data/push';
 import * as Steam from '../data/steam';
 import * as Sync from '../data/sync';
 import { DEFAULT_WORKER, setWorkerUrl, workerUrl, type CodedError } from '../data/worker';
@@ -117,6 +118,41 @@ function SyncRow() {
   );
 }
 
+/** New episodes and chapters as notifications on this device. */
+function NotifyRow() {
+  const [state, setState] = useState<PushState | null>(null);
+  const refresh = () => pushState().then(setState).catch(() => setState('unsupported'));
+  useEffect(() => { void refresh(); }, []);
+  const sync = Sync.enabled();
+  const label = state === 'on' ? 'On' : state === 'blocked' ? 'Blocked' : state === 'unsupported' ? 'Not supported' : 'Off';
+  return (
+    <Row title="Notifications" state={state ? label : ''}>
+      <p className="m-0">A message on this device when a new episode or chapter is out, even with Afterglow closed. Your server checks every 30 minutes.</p>
+      {state === 'needs-home-screen' ? (
+        <p className="m-0 mt-2 text-text">On iPhone and iPad this works from the home screen: in Safari tap Share, then “Add to Home Screen”, open Afterglow from there and turn it on here.</p>
+      ) : state === 'unsupported' ? (
+        <p className="m-0 mt-2">This browser cannot show notifications from web apps.</p>
+      ) : state === 'blocked' ? (
+        <p className="m-0 mt-2 text-text">Notifications are blocked for Afterglow. Allow them in this browser's (or the phone's) settings, then come back.</p>
+      ) : !sync ? (
+        <p className="m-0 mt-2">Turn on sync above first: the server checks your synced library.</p>
+      ) : state === 'on' ? (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <BusyButton className={cn(btn.secondary, btn.small)} busy="Sending…" onClick={async () => {
+            try { const r = await testPush(); toast(r.sent ? 'Test sent' : 'Nothing sent', r.sent ? 'It should arrive in a moment' : 'The server could not reach this device'); } catch (e) { toast('Could not send a test', errText(e)); }
+          }}>Send a test</BusyButton>
+          <button type="button" className={cn(btn.ghost, btn.small)} onClick={async () => { await disablePush(); await refresh(); toast('Notifications off on this device'); }}>Turn off on this device</button>
+        </div>
+      ) : state === 'off' ? (
+        <BusyButton className={cn(btn.primary, 'mt-3')} busy="Turning on…" onClick={async () => {
+          try { await enablePush(); toast('Notifications are on'); } catch (e) { toast('Could not turn on notifications', errText(e)); }
+          await refresh();
+        }}>Turn on notifications</BusyButton>
+      ) : null}
+    </Row>
+  );
+}
+
 function PsnRow() {
   const [, bump] = useState(0);
   const [npsso, setNpsso] = useState('');
@@ -219,6 +255,7 @@ export function Connections() {
       <h2 className="m-0 mb-4 text-lg font-semibold">Connections</h2>
       <ServerRow />
       <SyncRow />
+      <NotifyRow />
       <PsnRow />
       <SteamRow />
       <TmdbRow />

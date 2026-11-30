@@ -30,7 +30,6 @@ export const PLATFORM_GROUPS: [string, string[]][] = [
   ['Steam', ['Steam']],
   ['Other', ['Mobile', 'Andere', 'Other']],
 ];
-export const PLATFORMS = PLATFORM_GROUPS.flatMap(([, list]) => list);
 const LEGACY_FAMILY: Record<string, string> = { PC: 'Steam', 'Steam Deck': 'Steam' };
 export const familyOf = (p?: string) =>
   (p && LEGACY_FAMILY[p]) || (PLATFORM_GROUPS.find(([, list]) => p && list.includes(p)) || ['Other'])[0];

@@ -138,36 +138,6 @@ export const poster = (seed: number) => make(`poster${seed}`, 128, 192, (g, w, h
   g.fillRect(w * 0.25, h * 0.88, w * 0.5, 4);
 });
 
-/** Game console home screen: wallpaper plus a row of tiles. */
-export const consoleUI = () => make('consoleUI', 512, 288, (g, w, h) => {
-  const grd = g.createLinearGradient(0, 0, w, h);
-  grd.addColorStop(0, '#0b1d5c'); grd.addColorStop(0.5, '#3b1f7a'); grd.addColorStop(1, '#0a2a52');
-  g.fillStyle = grd; g.fillRect(0, 0, w, h);
-  // nebula
-  for (let i = 0; i < 6; i++) {
-    const rg = g.createRadialGradient(80 + i * 70, 70 + (i % 2) * 40, 0, 80 + i * 70, 70 + (i % 2) * 40, 90);
-    rg.addColorStop(0, `hsla(${200 + i * 25},90%,65%,.35)`); rg.addColorStop(1, 'transparent');
-    g.fillStyle = rg; g.fillRect(0, 0, w, h);
-  }
-  const cols = ['#e94e77', '#f5b544', '#36c3ff', '#7ee081', '#b07cff', '#ff7b3d', '#3d8bff'];
-  cols.forEach((c, i) => {
-    const x = 26 + i * 68, y = 170;
-    g.fillStyle = c; g.fillRect(x, y, 58, i === 0 ? 74 : 58);
-    g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(x, y, 58, 10);
-  });
-  g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(26, 140, 120, 8);
-});
-
-/** Monitor showing a game: bright scene. */
-export const monitorUI = (seed: number) => make(`monitor${seed}`, 256, 144, (g, w, h) => {
-  const r = rng(seed);
-  const grd = g.createLinearGradient(0, 0, 0, h);
-  grd.addColorStop(0, `hsl(${190 + r() * 40} 80% 45%)`); grd.addColorStop(1, `hsl(${260 + r() * 40} 70% 25%)`);
-  g.fillStyle = grd; g.fillRect(0, 0, w, h);
-  g.fillStyle = 'rgba(10,10,30,.8)';
-  g.beginPath(); g.moveTo(0, h); g.lineTo(w * 0.3, h * 0.5); g.lineTo(w * 0.55, h * 0.75); g.lineTo(w * 0.8, h * 0.4); g.lineTo(w, h); g.fill();
-});
-
 /** Night outside a window: dark sky, city glow, a tree. */
 export const night = () => make('night', 256, 512, (g, w, h) => {
   const grd = g.createLinearGradient(0, 0, 0, h);
@@ -187,21 +157,6 @@ export const art = (seed: number, light = true) => make(`art${seed}${light}`, 19
   g.fillStyle = light ? '#2a2a2c' : '#d9d2c4';
   g.beginPath(); g.ellipse(w * (0.35 + r() * 0.3), h * 0.55, w * 0.22, h * 0.3, r(), 0, Math.PI * 2); g.fill();
   g.fillStyle = `hsla(${r() * 40},60%,40%,.7)`; g.fillRect(w * 0.2, h * 0.15, w * 0.3, h * 0.12);
-});
-
-/** Football shirt in a frame. */
-export const jersey = (seed: number) => make(`jersey${seed}`, 160, 200, (g, w, h) => {
-  const r = rng(seed);
-  g.fillStyle = '#111215'; g.fillRect(0, 0, w, h);
-  const c = ['#f2f2f2', '#b3122e', '#1d3f9e', '#0f0f10'][seed % 4];
-  g.fillStyle = c;
-  g.beginPath();
-  g.moveTo(w * 0.3, h * 0.2); g.lineTo(w * 0.7, h * 0.2); g.lineTo(w * 0.9, h * 0.35); g.lineTo(w * 0.78, h * 0.45); g.lineTo(w * 0.72, h * 0.4);
-  g.lineTo(w * 0.72, h * 0.82); g.lineTo(w * 0.28, h * 0.82); g.lineTo(w * 0.28, h * 0.4); g.lineTo(w * 0.22, h * 0.45); g.lineTo(w * 0.1, h * 0.35);
-  g.closePath(); g.fill();
-  g.fillStyle = c === '#f2f2f2' ? '#1d3f9e' : '#f2f2f2';
-  g.font = 'bold 34px sans-serif'; g.textAlign = 'center';
-  g.fillText(String(7 + Math.floor(r() * 20)), w / 2, h * 0.65);
 });
 
 /** Book spines for instanced shelves: one strip of many colours, sampled per book. */

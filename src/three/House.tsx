@@ -56,8 +56,6 @@ const opening = (id: RoomId) => {
 };
 const DOOR = { x: 0, y: Y0 + 1.65, w: 2.3, h: 3.3 };
 
-/** The visible width a narrow screen gets; the rest is a sideways drag away. */
-export const PHONE_SPAN = 9.5;
 /** Height a portrait screen shows: the plinth to the gable tops. */
 const PHONE_H = YT + 5.6;
 /** Height the wide view shows: driveway in front up to the sky over the roof. */
