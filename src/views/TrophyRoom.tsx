@@ -3,11 +3,10 @@
  * split-flap departure board (calendar). Everything also works without the 3D.
  */
 import { lazy, Suspense, useState } from 'react';
-import { ORDER_TYPES, TYPES } from '../data/constants';
-import { allTrophyStats, hoursOf, newCount, newItems, recentTrophies, seasonsOf, upcomingEntries, upcomingText, type CalendarEntry } from '../data/items';
+import { TYPES } from '../data/constants';
+import { allTrophyStats, newCount, newItems, recentTrophies, upcomingEntries, upcomingText, type CalendarEntry } from '../data/items';
 import { store, useStoreVersion } from '../data/store';
 import { TIERS, TIER_ORDER, progress } from '../data/trophies';
-import type { Item } from '../data/types';
 import { Cover } from '../components/Cover';
 import { canDo3D } from '../components/Overview';
 import { RoomArt } from '../components/RoomArt';
@@ -16,6 +15,7 @@ import { href } from '../router';
 import { Num, PillTrack, btn, cn } from '../ui/kit';
 import { TrophyCup } from './Trophies';
 import { MonthCalendar } from './MonthCalendar';
+import { Scoreboard } from './Scoreboard';
 import { FlatCase, type FlatCup } from '../components/FlatCase';
 
 type Tab = 'trophies' | 'stats' | 'calendar';
@@ -83,20 +83,6 @@ function Flap({ text, width, className }: { text: string; width: number; classNa
 }
 const KIND: Record<string, string> = { ep: 'EP', start: 'START', movie: 'FILM', game: 'GAME' };
 
-/** One LED number with the unlit segments ("888") behind it. */
-function Led({ value, label }: { value: number; label: string }) {
-  const v = fmt(value);
-  const ghost = v.replace(/\d/g, '8').padStart(Math.max(4, v.length), '8');
-  return (
-    <div className="rounded-lg bg-black/50 px-3 py-3 shadow-[inset_0_0_0_1px_#1d1d1a]">
-      <div className="relative text-right font-mono text-3xl font-bold leading-none tabular-nums sm:text-4xl">
-        <span aria-hidden="true" className="text-[#2a120a]">{ghost}</span>
-        <span className="absolute inset-0 text-[#ff6a45] [text-shadow:0_0_10px_rgba(255,106,69,.65)]">{v}</span>
-      </div>
-      <div className="mt-2 text-[11px] uppercase tracking-[0.12em] text-[#a8a29e]">{label}</div>
-    </div>
-  );
-}
 const fmtDay = (t: number) => new Date(t).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 
 function Panel({ title, children, className }: { title?: string; children: React.ReactNode; className?: string }) {
@@ -213,62 +199,6 @@ function Display({ light }: { light: string }) {
   );
 }
 
-function Score() {
-  const all = store.all();
-  const year = new Date().getFullYear();
-  const done = (i: Item) => i.status === 'done';
-  const episodes = all.reduce((a, i) => a + (i.type === 'anime' || i.type === 'series' ? seasonsOf(i).reduce((b, x) => b + (x.seen || 0), 0) : 0), 0);
-  const trophies = allTrophyStats();
-  const chapters = all.reduce((a, i) => a + (i.type === 'manga' ? Math.floor(i.chaptersRead || 0) : 0), 0);
-  const hours = store.all('game').reduce((a, g) => a + (hoursOf(g) || 0), 0);
-  const thisYear = all.filter(i => done(i) && i.finishedAt?.startsWith(String(year))).length;
-  const topGames = store.all('game').filter(g => (hoursOf(g) || 0) > 0).sort((a, b) => hoursOf(b)! - hoursOf(a)!).slice(0, 5);
-  const board: [string, number][] = [
-    ['Trophy level', trophies.level.level], ['Platinum', trophies.counts.platinum], ['Hours played', Math.round(hours)],
-    ['Episodes', episodes], ['Chapters', chapters], [`Finished in ${year}`, thisYear],
-  ];
-
-  return (
-    <div className="grid gap-4">
-      <section aria-label="Scoreboard" className="rounded-xl border border-[#2a2a2a] bg-[#0b0c0a] p-3 shadow-[inset_0_0_40px_rgba(0,0,0,.6)] sm:p-4">
-        <div className="mb-3 flex items-center justify-between px-1">
-          <span className="font-mono text-[12px] font-bold uppercase tracking-[0.3em] text-[#ff6a45] [text-shadow:0_0_8px_rgba(255,106,69,.6)]">Scoreboard</span>
-          <span aria-hidden="true" className="flex gap-1">{[0, 1, 2].map(i => <i key={i} className="block h-1.5 w-1.5 rounded-full bg-[#ff6a45] opacity-70" />)}</span>
-        </div>
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
-          {board.map(([l, v]) => <Led key={l} label={l} value={v} />)}
-        </div>
-      </section>
-      <div className="grid gap-4 md:grid-cols-2">
-        <Panel title="By type">
-          <table className="w-full border-collapse text-sm">
-            <thead><tr className="text-left text-[12px] text-muted"><th className="pb-2 font-medium">Type</th><th className="pb-2 text-right font-medium">All</th><th className="pb-2 text-right font-medium">Finished</th></tr></thead>
-            <tbody>
-              {ORDER_TYPES.map(t => {
-                const list = store.all(t);
-                return <tr key={t} className="border-t border-line"><td className="py-2">{TYPES[t].plural}</td><td className="py-2 text-right tabular-nums">{fmt(list.length)}</td><td className="py-2 text-right tabular-nums text-muted">{fmt(list.filter(done).length)}</td></tr>;
-              })}
-            </tbody>
-          </table>
-        </Panel>
-        <Panel title="Most played">
-          {topGames.length ? (
-            <ol className="m-0 flex list-none flex-col gap-2.5 p-0">
-              {topGames.map((g, i) => (
-                <li key={g.id} className="flex items-center gap-3 text-sm">
-                  <span className="w-4 text-right tabular-nums text-muted">{i + 1}</span>
-                  <a href={href('item', g.id)} className="min-w-0 flex-1 truncate font-semibold text-text no-underline hover:underline">{g.title}</a>
-                  <span className="tabular-nums text-muted">{fmt(Math.round(hoursOf(g)!))} h</span>
-                </li>
-              ))}
-            </ol>
-          ) : <p className="m-0 text-sm text-muted">Playtime comes from Steam and PlayStation, or enter it on a game.</p>}
-        </Panel>
-      </div>
-    </div>
-  );
-}
-
 const timeOf = (e: CalendarEntry) => new Date(e.t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
 function Departures({ light }: { light: string }) {
@@ -365,7 +295,7 @@ export function TrophyRoom({ room, tab = 'trophies' }: { room: Room; tab?: strin
           </a>
         ))}
       </PillTrack>
-      <div className="mt-6">{active === 'trophies' ? <Display light={room.light} /> : active === 'stats' ? <Score /> : <Departures light={room.light} />}</div>
+      <div className="mt-6">{active === 'trophies' ? <Display light={room.light} /> : active === 'stats' ? <Scoreboard /> : <Departures light={room.light} />}</div>
     </section>
   );
 }

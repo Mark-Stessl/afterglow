@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preview · scoreboard rework</title>
+<style>
+  :root { --ink:#0A0A0F; --surface:#14141C; --line:#23232c; --text:#F1EEE8; --muted:#9a97a6;
+    --cinema:#F5B544; --games:#5B8CFF; --living:#A77BFF; --reading:#FFD66B; --trophies:#5EEAD4; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--ink); color:var(--text); font-family: Inter, system-ui, sans-serif; }
+  .wrap { max-width:1100px; margin:0 auto; padding:28px 20px 60px; }
+  h1 { font:600 22px 'Space Grotesk', system-ui, sans-serif; margin:0; }
+  .lede { color:var(--muted); font-size:14px; margin:6px 0 22px; }
+  .label { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.12em; margin:30px 0 10px; }
+
+  /* one board: matte black, faint grid, everything lit in dot-matrix */
+  .board { position:relative; border-radius:22px; padding:20px; background:#08080b;
+    border:1px solid #1b1b22; box-shadow: inset 0 1px 0 #ffffff0a, inset 0 0 60px #000;
+    background-image: radial-gradient(#ffffff08 1px, transparent 1.2px); background-size: 14px 14px; }
+  .bar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px; }
+  .brand { display:flex; align-items:center; gap:10px; font:600 12px ui-monospace, monospace; letter-spacing:.32em; text-transform:uppercase; color:#e9e4da; }
+  .live { width:8px; height:8px; border-radius:50%; background:#ff4d4d; box-shadow:0 0 10px #ff4d4d; animation: blink 2.4s ease-in-out infinite; }
+  @keyframes blink { 50% { opacity:.35 } }
+  .seg { display:inline-flex; padding:4px; border-radius:12px; background:#ffffff08; border:1px solid #ffffff10; }
+  .seg button { all:unset; cursor:pointer; padding:8px 12px; border-radius:9px; font:600 12px Inter; color:var(--muted); }
+  .seg button.on { background:#e9e4da; color:#0a0a0f; }
+
+  .top { display:grid; grid-template-columns: 1.1fr 2fr; gap:14px; }
+  .cell { position:relative; border-radius:16px; background:#0d0d12; border:1px solid #1d1d25; padding:16px; overflow:hidden; }
+  .cell h3 { margin:0 0 12px; font:600 11px ui-monospace, monospace; letter-spacing:.22em; text-transform:uppercase; color:var(--muted); }
+  .level { display:flex; align-items:center; gap:18px; }
+  .ring { width:118px; height:118px; flex:none; }
+  .lvnum svg { height:56px; }
+  .lvsub { color:var(--muted); font-size:13px; margin-top:8px; }
+  .meter { display:flex; gap:3px; margin-top:12px; }
+  .meter i { flex:1; height:8px; border-radius:2px; background:#1a2a27; }
+  .meter i.on { background:var(--trophies); box-shadow:0 0 8px #5eead480; }
+  .tiers { display:flex; gap:14px; margin-top:14px; font:600 13px Inter; color:var(--muted); }
+  .tiers b { color:var(--text); font-weight:600; }
+  .tiers span::before { content:''; display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; background:var(--c); box-shadow:0 0 6px var(--c); }
+
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .stat { --c:#fff; border-radius:14px; background:#0b0b10; border:1px solid #1d1d25; padding:12px 14px 12px; }
+  .stat .k { display:flex; align-items:center; gap:7px; font:600 10.5px ui-monospace, monospace; letter-spacing:.18em; text-transform:uppercase; color:var(--muted); }
+  .stat .k i { width:6px; height:6px; border-radius:50%; background:var(--c); box-shadow:0 0 8px var(--c); }
+  .stat .v { margin-top:10px; height:34px; }
+  .stat .v svg { height:100%; }
+  .stat .d { margin-top:8px; font-size:12px; color:var(--muted); }
+  .stat .d b { color:var(--c); font-weight:600; }
+
+  .mid { display:grid; grid-template-columns: 1fr 1fr; gap:14px; margin-top:14px; }
+  .rooms { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; align-items:end; height:170px; }
+  .col { --c:#fff; display:flex; flex-direction:column; align-items:stretch; gap:6px; height:100%; justify-content:flex-end; }
+  .stack { display:flex; flex-direction:column-reverse; gap:2px; border-radius:6px; overflow:hidden; }
+  .stack i { display:block; background:var(--c); }
+  .stack i.done { opacity:1; box-shadow:0 0 10px color-mix(in oklab, var(--c) 50%, transparent); }
+  .stack i.going { opacity:.55; }
+  .stack i.later { opacity:.2; }
+  .col .n { text-align:center; font:600 13px Inter; }
+  .col .t { text-align:center; font-size:11px; color:var(--muted); }
+  .legend { display:flex; gap:14px; margin-top:12px; font-size:11.5px; color:var(--muted); }
+  .legend span::before { content:''; display:inline-block; width:10px; height:6px; border-radius:2px; margin-right:6px; background:#e9e4da; vertical-align:middle; }
+  .legend .g::before { opacity:.55 } .legend .l::before { opacity:.2 }
+
+  .lead { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px; }
+  .lead li { display:grid; grid-template-columns: 26px 1fr auto; gap:10px; align-items:center; }
+  .rank svg { height:18px; }
+  .lead .name { font:600 13.5px Inter; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .lead .track { grid-column: 2 / 4; height:6px; border-radius:3px; background:#141a2a; overflow:hidden; margin-top:-4px; }
+  .lead .track i { display:block; height:100%; background:linear-gradient(90deg, #2d4fb8, var(--games)); box-shadow:0 0 10px #5b8cff80; border-radius:3px; }
+  .lead .h { font:600 12px ui-monospace, monospace; color:var(--games); }
+
+  .heat { margin-top:14px; }
+  .grid { display:grid; grid-auto-flow:column; grid-template-rows:repeat(7, 12px); grid-auto-columns:12px; gap:3px; justify-content:space-between; }
+  .grid i { width:12px; height:12px; border-radius:3px; background:#15151c; }
+  .heatbar { display:flex; align-items:center; justify-content:space-between; margin-top:10px; font-size:11.5px; color:var(--muted); gap:10px; flex-wrap:wrap; }
+  .keys { display:flex; gap:12px; }
+  .keys span::before { content:''; display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:5px; background:var(--c); }
+
+  .phone { width:390px; margin:0 auto; border:1px solid var(--line); border-radius:30px; padding:14px; background:var(--ink); }
+  .phone .board { padding:14px; border-radius:18px; }
+  .phone .top, .phone .mid { grid-template-columns:1fr; }
+  .phone .stats { grid-template-columns:repeat(2,1fr); }
+
+  .phone .heat .scroll { overflow-x:auto; }
+  .phone .heat .grid { width:max-content; justify-content:start; }
+  @media (max-width: 860px) { .top, .mid { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Preview: the scoreboard, reworked</h1>
+  <p class="lede">One board in one language: matte black with a faint dot grid, every number in lit dot-matrix digits, each stat in its room's light colour. This year or all time at the top. Numbers are examples.</p>
+
+  <div class="label">Desktop</div>
+  <div id="desk"></div>
+
+  <div class="label">Phone (390 px)</div>
+  <div class="phone" id="phone"></div>
+</div>
+
+<template id="tpl">
+  <section class="board">
+    <div class="bar">
+      <div class="brand"><span class="live"></span>Scoreboard</div>
+      <div class="seg"><button class="on">2026</button><button>All time</button></div>
+    </div>
+
+    <div class="top">
+      <div class="cell">
+        <h3>Trophy level</h3>
+        <div class="level">
+          <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+            <circle cx="60" cy="60" r="50" fill="none" stroke="#14231f" stroke-width="10"/>
+            <circle cx="60" cy="60" r="50" fill="none" stroke="#5EEAD4" stroke-width="10" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="85" transform="rotate(-90 60 60)" style="filter:drop-shadow(0 0 6px #5eead4aa)"/>
+            <g class="ringnum" transform="translate(60 60)"></g>
+          </svg>
+          <div>
+            <div class="lvnum" data-dots="8" data-c="#5EEAD4"></div>
+            <div class="lvsub">1,890 points · 30 to level 9</div>
+          </div>
+        </div>
+        <div class="meter">${'<i class="on"></i>'.repeat(14)}${'<i></i>'.repeat(6)}</div>
+        <div class="tiers">
+          <span style="--c:#bfe9ff"><b>6</b> platinum</span>
+          <span style="--c:#f5c451"><b>24</b> gold</span>
+          <span style="--c:#d7dbe0"><b>61</b> silver</span>
+          <span style="--c:#c98a5a"><b>203</b> bronze</span>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="stat" style="--c:var(--games)"><div class="k"><i></i>Hours played</div><div class="v" data-dots="412"></div><div class="d"><b>+38 h</b> this month</div></div>
+        <div class="stat" style="--c:var(--living)"><div class="k"><i></i>Episodes</div><div class="v" data-dots="1284"></div><div class="d"><b>+52</b> this month</div></div>
+        <div class="stat" style="--c:var(--reading)"><div class="k"><i></i>Chapters</div><div class="v" data-dots="3910"></div><div class="d"><b>+118</b> this month</div></div>
+        <div class="stat" style="--c:var(--cinema)"><div class="k"><i></i>Movies seen</div><div class="v" data-dots="48"></div><div class="d"><b>+3</b> this month</div></div>
+        <div class="stat" style="--c:var(--trophies)"><div class="k"><i></i>Platinum</div><div class="v" data-dots="6"></div><div class="d"><b>+1</b> this month</div></div>
+        <div class="stat" style="--c:#e9e4da"><div class="k"><i></i>Finished</div><div class="v" data-dots="27"></div><div class="d"><b>27</b> things in 2026</div></div>
+      </div>
+    </div>
+
+    <div class="mid">
+      <div class="cell">
+        <h3>Your rooms</h3>
+        <div class="rooms">
+          <div class="col" style="--c:var(--cinema)"><div class="stack"><i class="done" style="height:70px"></i><i class="going" style="height:6px"></i><i class="later" style="height:30px"></i></div><div class="n">48</div><div class="t">Cinema</div></div>
+          <div class="col" style="--c:var(--games)"><div class="stack"><i class="done" style="height:40px"></i><i class="going" style="height:22px"></i><i class="later" style="height:14px"></i></div><div class="n">31</div><div class="t">Games</div></div>
+          <div class="col" style="--c:var(--living)"><div class="stack"><i class="done" style="height:34px"></i><i class="going" style="height:18px"></i><i class="later" style="height:20px"></i></div><div class="n">27</div><div class="t">Living</div></div>
+          <div class="col" style="--c:var(--reading)"><div class="stack"><i class="done" style="height:16px"></i><i class="going" style="height:30px"></i><i class="later" style="height:8px"></i></div><div class="n">19</div><div class="t">Reading</div></div>
+          <div class="col" style="--c:var(--trophies)"><div class="stack"><i class="done" style="height:12px"></i><i class="going" style="height:28px"></i><i class="later" style="height:0px"></i></div><div class="n">6</div><div class="t">Platinum</div></div>
+        </div>
+        <div class="legend"><span>Finished</span><span class="g">In progress</span><span class="l">Planned</span></div>
+      </div>
+
+      <div class="cell">
+        <h3>Most played</h3>
+        <ol class="lead">
+          <li><span class="rank" data-dots="1" data-c="#5B8CFF"></span><span class="name">Elden Ring</span><span class="h">132 h</span><span class="track"><i style="width:100%"></i></span></li>
+          <li><span class="rank" data-dots="2" data-c="#5B8CFF"></span><span class="name">Baldur's Gate 3</span><span class="h">118 h</span><span class="track"><i style="width:89%"></i></span></li>
+          <li><span class="rank" data-dots="3" data-c="#5B8CFF"></span><span class="name">Persona 5 Royal</span><span class="h">96 h</span><span class="track"><i style="width:73%"></i></span></li>
+          <li><span class="rank" data-dots="4" data-c="#5B8CFF"></span><span class="name">Hades</span><span class="h">41 h</span><span class="track"><i style="width:31%"></i></span></li>
+          <li><span class="rank" data-dots="5" data-c="#5B8CFF"></span><span class="name">Astro Bot</span><span class="h">19 h</span><span class="track"><i style="width:14%"></i></span></li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="cell heat">
+      <h3>Your year, day by day</h3>
+      <div class="scroll"><div class="grid"></div></div>
+      <div class="heatbar">
+        <span>Every day lights up in the colour of what you did most: watched, read, played, or earned.</span>
+        <div class="keys"><span style="--c:var(--living)">Watched</span><span style="--c:var(--reading)">Read</span><span style="--c:var(--games)">Trophies</span><span style="--c:var(--cinema)">Movies</span></div>
+      </div>
+    </div>
+  </section>
+</template>
+
+<script>
+  // 5×7 dot-matrix digits, like a stadium board
+  const FONT = {
+    '0':['01110','10001','10011','10101','11001','10001','01110'], '1':['00100','01100','00100','00100','00100','00100','01110'],
+    '2':['01110','10001','00001','00010','00100','01000','11111'], '3':['11110','00001','00001','01110','00001','00001','11110'],
+    '4':['00010','00110','01010','10010','11111','00010','00010'], '5':['11111','10000','11110','00001','00001','10001','01110'],
+    '6':['00110','01000','10000','11110','10001','10001','01110'], '7':['11111','00001','00010','00100','01000','01000','01000'],
+    '8':['01110','10001','10001','01110','10001','10001','01110'], '9':['01110','10001','10001','01111','00001','00010','01100'],
+    ',':['00000','00000','00000','00000','00000','00100','01000'] };
+  function dots(text, color) {
+    const chars = [...String(text)];
+    const w = chars.reduce((a, c) => a + (c === ',' ? 3 : 6), -1);
+    let x = 0, out = '';
+    chars.forEach(ch => {
+      const g = FONT[ch] || FONT['0'];
+      g.forEach((row, y) => [...row].forEach((b, i) => {
+        if (ch === ',' && i !== 1 && i !== 2) return;
+        const cx = x + (ch === ',' ? i - 1 : i) + 0.5, cy = y + 0.5;
+        out += b === '1' ? `<circle cx="${cx}" cy="${cy}" r=".42" fill="${color}"/>` : `<circle cx="${cx}" cy="${cy}" r=".38" fill="${color}" opacity=".08"/>`;
+      }));
+      x += ch === ',' ? 3 : 6;
+    });
+    return `<svg viewBox="0 0 ${w} 7" style="filter:drop-shadow(0 0 3px ${color}99)" aria-hidden="true">${out}</svg>`;
+  }
+  const fmt = n => Number(n).toLocaleString('en');
+  function build(host) {
+    host.innerHTML = document.getElementById('tpl').innerHTML.replace(/\$\{'<i class="on"><\/i>'\.repeat\(14\)\}\$\{'<i><\/i>'\.repeat\(6\)\}/, '<i class="on"></i>'.repeat(14) + '<i></i>'.repeat(6));
+    host.querySelectorAll('[data-dots]').forEach(el => {
+      const c = el.dataset.c || getComputedStyle(el.closest('.stat') || el).getPropertyValue('--c').trim() || '#fff';
+      const col = c.startsWith('var') ? getComputedStyle(document.documentElement).getPropertyValue(c.slice(4, -1)).trim() : c;
+      el.innerHTML = dots(fmt(el.dataset.dots), col || '#fff');
+    });
+    // a year of days: lit by a made-up rhythm (evenings and weekends busier)
+    const grid = host.querySelector('.grid');
+    const cols = ['#A77BFF', '#FFD66B', '#5B8CFF', '#F5B544'];
+    let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+    for (let d = 0; d < 7 * 48; d++) {
+      const i = document.createElement('i');
+      const busy = rnd() * (d % 7 >= 5 ? 1.4 : 1) * (d > 7 * 44 ? 0 : 1);
+      if (busy > 0.35) { const c = cols[Math.floor(rnd() * 4)]; i.style.background = c; i.style.opacity = Math.min(1, 0.25 + busy * 0.6).toFixed(2); if (busy > 0.95) i.style.boxShadow = `0 0 6px ${c}`; }
+      grid.appendChild(i);
+    }
+  }
+  build(document.getElementById('desk'));
+  build(document.getElementById('phone'));
+</script>
+</body>
+</html>
