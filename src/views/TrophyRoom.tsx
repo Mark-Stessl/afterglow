@@ -1,25 +1,21 @@
 /**
- * The trophy room: display case (trophies, 3D when the device can), LED scoreboard (stats),
- * split-flap departure board (calendar). Everything also works without the 3D.
+ * The trophy room: display case (trophies, 3D when the device can) with the hall below it (TrophyHall),
+ * the scoreboard (stats) and the departures board (calendar). Everything also works without the 3D.
  */
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { allTrophyStats, recentTrophies } from '../data/items';
 import { store, useStoreVersion } from '../data/store';
-import { TIERS, TIER_ORDER, progress } from '../data/trophies';
-import { Cover } from '../components/Cover';
 import { canDo3D } from '../components/Overview';
 import { RoomArt } from '../components/RoomArt';
 import type { Room } from '../rooms';
 import { href } from '../router';
-import { Num, PillTrack, btn, cn } from '../ui/kit';
-import { TrophyCup } from './Trophies';
+import { PillTrack, btn, cn } from '../ui/kit';
 import { DeparturesBoard } from './DeparturesBoard';
+import { TrophyHall } from './TrophyHall';
 import { Scoreboard } from './Scoreboard';
 import { FlatCase, type FlatCup } from '../components/FlatCase';
 
 type Tab = 'trophies' | 'stats' | 'calendar';
 const TABS: [Tab, string][] = [['trophies', 'Display case'], ['stats', 'Scoreboard'], ['calendar', 'Departures']];
-const fmt = (n: number) => n.toLocaleString('en');
 const Vitrine = lazy(() => import('../three/Vitrine'));
 /** + / − for the case's zoom: the 3D chunk loads lazily, so the buttons reach it through its event target. */
 const zoomCase = async (k: number) => { const m = await import('../three/Vitrine'); m.vitrineZoom.dispatchEvent(new CustomEvent('zoom', { detail: k })); };
@@ -83,17 +79,7 @@ function CaseStage({ cups }: { cups: FlatCup[] }) {
 }
 
 
-function Panel({ title, children, className }: { title?: string; children: React.ReactNode; className?: string }) {
-  return (
-    <section className={cn('rounded-xl border border-line bg-surface p-5', className)}>
-      {title && <h2 className="m-0 mb-4 text-lg font-semibold">{title}</h2>}
-      {children}
-    </section>
-  );
-}
-
 function Display({ light }: { light: string }) {
-  const s = allTrophyStats();
   const games = store.all('game');
   // the case shows one year at a time, this year first; back three years, or all of them
   const now = new Date().getFullYear();
@@ -104,12 +90,6 @@ function Display({ light }: { light: string }) {
     .filter(x => x.p)
     .sort((a, b) => (b.p!.doneAt || '').localeCompare(a.p!.doneAt || ''));
   const plats = year === 'all' ? allPlats : allPlats.filter(x => x.p!.doneAt && new Date(x.p!.doneAt).getFullYear() === year);
-  const going = games
-    .map(g => ({ g, p: progress(g.trophies) }))
-    .filter(x => x.p.total && x.p.done < x.p.total && x.p.done > 0)
-    .sort((a, b) => b.p.pct - a.p.pct)
-    .slice(0, 6);
-  const recent = recentTrophies(8);
 
   return (
     <div className="grid gap-4">
@@ -125,74 +105,7 @@ function Display({ light }: { light: string }) {
         <span className="text-sm text-muted">{plats.length ? `${plats.length} platinum` : year === 'all' ? 'No platinum yet' : `No platinum in ${year}${year === now ? " yet" : ""}`}</span>
       </div>
       <CaseStage key={String(year)} cups={plats.map(x => ({ item: x.g, at: x.p!.doneAt }))} />
-      <Panel>
-        <div className="flex flex-wrap items-center gap-6">
-          <div>
-            <div className="text-[13px] text-muted">Trophy level</div>
-            <div className="font-display text-5xl font-bold tabular-nums"><Num value={s.level.level} /></div>
-          </div>
-          <div className="min-w-48 flex-1">
-            <div className="flex justify-between text-[13px] text-muted"><span><Num value={s.pts} /> points</span><span>{s.level.need - s.level.into} to level {s.level.level + 1}</span></div>
-            <div className="mt-2 h-2 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-room-trophies" style={{ width: `${s.level.pct}%` }} /></div>
-          </div>
-          <div className="flex gap-5">
-            {TIER_ORDER.map(t => (
-              <div key={t} className="flex flex-col items-center gap-1" title={TIERS[t].label}>
-                <TrophyCup tier={t} size={26} />
-                <span className="text-sm font-semibold tabular-nums">{fmt(s.counts[t])}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </Panel>
-
-      <Panel title={`Platinum${year === 'all' ? '' : ` ${year}`} · ${plats.length}`}>
-        {plats.length ? (
-          <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-4 p-0">
-            {plats.map(({ g, p }) => (
-              <li key={g.id}>
-                <a href={href('item', g.id)} className="block text-text no-underline">
-                  <Cover item={g} />
-                  <div className="mt-2 truncate text-[13px] font-semibold">{g.title}</div>
-                  {p!.doneAt && <div className="text-[12px] text-muted">{new Date(p!.doneAt).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</div>}
-                </a>
-              </li>
-            ))}
-          </ul>
-        ) : <p className="m-0 text-sm text-muted">{year === 'all' || !allPlats.length ? 'No platinum yet. The case is waiting.' : `None earned in ${year}. Pick another year, or All years.`}</p>}
-      </Panel>
-
-      <div className="grid gap-4 md:grid-cols-2">
-        <Panel title="Closest to platinum">
-          {going.length ? (
-            <ul className="m-0 flex list-none flex-col gap-3 p-0">
-              {going.map(({ g, p }) => (
-                <li key={g.id}>
-                  <a href={href('item', g.id)} className="block text-text no-underline">
-                    <div className="flex justify-between gap-3 text-sm"><span className="truncate font-semibold">{g.title}</span><span className="tabular-nums text-muted">{p.pct}%</span></div>
-                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-room-trophies" style={{ width: `${p.pct}%` }} /></div>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          ) : <p className="m-0 text-sm text-muted">Games with started trophy lists show up here.</p>}
-        </Panel>
-        <Panel title="Recently earned">
-          {recent.length ? (
-            <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
-              {recent.map(({ t, g }) => (
-                <li key={g.id + t.id} className="flex items-center gap-3">
-                  <TrophyCup tier={t.tier} />
-                  <div className="min-w-0">
-                    <div className="truncate text-sm font-semibold">{t.name}</div>
-                    <div className="truncate text-[12px] text-muted">{g.title} · {new Date(t.doneAt!).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</div>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          ) : <p className="m-0 text-sm text-muted">Nothing earned yet.</p>}
-        </Panel>
-      </div>
+      <TrophyHall plats={plats} year={year} hasAny={allPlats.length > 0} />
     </div>
   );
 }
