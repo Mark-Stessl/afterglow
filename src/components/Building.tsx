@@ -120,7 +120,7 @@ export function Building() {
       <div className="mt-3 flex justify-center lg:hidden" role="group" aria-label="Choose a room">
         {ROOMS.map((r, i) => (
           <button key={r.id} type="button" onClick={() => go(i)} aria-label={r.name} aria-current={i === active ? 'true' : undefined}
-            className="flex h-8 w-6 cursor-pointer items-center justify-center">
+            className="flex h-11 w-9 cursor-pointer items-center justify-center">
             <span className={cn('block h-1.5 rounded-full transition-all duration-300', i === active ? 'w-5' : 'w-1.5')}
               style={{ background: i === active ? r.light : 'var(--color-line)' }} />
           </button>

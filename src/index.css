@@ -204,3 +204,21 @@
 @media (min-width: 768px) { .house { height: max(480px, calc(100dvh - 3.5rem - 1px - env(safe-area-inset-top))); } }
 .house[data-dragging] { cursor: grabbing; }
 @media (min-width: 768px) { .house { cursor: default; } }
+
+/* While a sheet or dialog is open the page behind it stays put (no scrolling underneath). */
+html:has(dialog[open]), html:has(dialog[open]) body { overflow: hidden; }
+dialog[open] { overscroll-behavior: contain; }
+dialog[open] * { overscroll-behavior: contain; }
+
+/* Phones zoom into any field with text under 16 px and often stay zoomed after you leave it:
+   every field is 16 px on touch screens, so the page never zooms in the first place. */
+@media (pointer: coarse) {
+  input, textarea, select { font-size: 16px !important; }
+}
+
+/* Fingers: switches with a sliding pill (Shelf/Covers, years, Month/Board…) get full-size targets on
+   touch screens, and taps never wait for a double-tap zoom. */
+@media (pointer: coarse) {
+  [data-pill] { min-height: 44px; }
+}
+a, button, [role="button"], label, summary, select { touch-action: manipulation; }

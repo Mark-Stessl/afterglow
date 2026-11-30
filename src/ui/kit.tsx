@@ -11,9 +11,9 @@ export const btn = {
   secondary: `${base} border border-line bg-raised text-text hover:border-muted`,
   ghost: `${base} text-muted hover:bg-raised hover:text-text`,
   danger: `${base} border border-danger/50 text-[#ff8a8d] hover:bg-danger/10`,
-  small: 'min-h-9 px-3 text-[13px]',
+  small: 'min-h-9 px-3 text-[13px] pointer-coarse:min-h-11',
 };
-export const input = 'min-h-11 w-full rounded-lg border border-line bg-ink px-3 text-[15px] text-text placeholder:text-muted/70 focus:border-amber focus:outline-none';
+export const input = 'min-h-11 w-full rounded-lg border border-line bg-ink px-3 text-base text-text placeholder:text-muted/70 focus:border-amber focus:outline-none';
 
 export function Chip({ on, onClick, children, count }: { on: boolean; onClick: () => void; children: ReactNode; count?: number }) {
   return (
@@ -22,7 +22,7 @@ export function Chip({ on, onClick, children, count }: { on: boolean; onClick: (
       aria-pressed={on}
       onClick={onClick}
       className={cn(
-        'inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-colors',
+        'inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium pointer-coarse:min-h-11 pointer-coarse:px-4 transition-colors',
         on ? 'border-text bg-text text-ink' : 'border-line text-muted hover:border-muted hover:text-text',
       )}
     >
@@ -67,6 +67,26 @@ function useSwipeDown(ref: React.RefObject<HTMLDialogElement | null>, onClose: (
 }
 
 /** Modal sheet: bottom sheet on phones, centred dialog on larger screens. */
+/**
+ * Keeps the page behind an open sheet from scrolling. iPhone Safari ignores overflow: hidden for finger
+ * scrolling, so the page is pinned in place (position: fixed at its scroll offset) and put back on close.
+ * Counted, so two sheets on top of each other unlock only when both are closed.
+ */
+let locks = 0, savedY = 0;
+function lockScroll() {
+  if (locks++ > 0) return;
+  savedY = window.scrollY;
+  const b = document.body.style;
+  b.position = 'fixed'; b.top = `-${savedY}px`; b.left = '0'; b.right = '0'; b.width = '100%';
+}
+function unlockScroll() {
+  if (--locks > 0) return;
+  locks = 0;
+  const b = document.body.style;
+  b.position = b.top = b.left = b.right = b.width = '';
+  window.scrollTo(0, savedY);
+}
+
 export function Sheet({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   const swipe = useSwipeDown(ref, onClose);
@@ -79,6 +99,11 @@ export function Sheet({ open, onClose, title, children, wide }: { open: boolean;
       d.querySelector<HTMLElement>("[data-autofocus]")?.focus();
     }
     if (!open && d.open) d.close();
+  }, [open]);
+  useEffect(() => {
+    if (!open) return;
+    lockScroll();
+    return unlockScroll;
   }, [open]);
   return (
     <dialog
@@ -222,7 +247,7 @@ export function Stars({ value, onChange }: { value: number; onChange?: (n: numbe
         const star = <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" fill={on ? 'var(--color-amber)' : 'none'} stroke={on ? 'var(--color-amber)' : 'var(--color-line)'} strokeWidth="1.6" strokeLinejoin="round" /></svg>;
         return onChange ? (
           <button key={n} type="button" role="radio" aria-checked={value === n} aria-label={`${n} star${n > 1 ? 's' : ''}`}
-            className="grid h-11 w-9 cursor-pointer place-items-center" onClick={() => onChange(value === n ? 0 : n)}>{star}</button>
+            className="grid h-11 w-9 cursor-pointer place-items-center pointer-coarse:w-11" onClick={() => onChange(value === n ? 0 : n)}>{star}</button>
         ) : <span key={n}>{star}</span>;
       })}
     </div>

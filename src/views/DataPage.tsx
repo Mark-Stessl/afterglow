@@ -106,7 +106,7 @@ export function DataPage() {
             <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={onFile} />
           </div>
           <label className="mt-4 flex min-h-11 cursor-pointer items-center gap-3 text-text">
-            <input type="checkbox" checked={replace} onChange={e => setReplace(e.target.checked)} className="h-4 w-4 accent-[var(--color-danger)]" />
+            <input type="checkbox" checked={replace} onChange={e => setReplace(e.target.checked)} className="h-5 w-5 shrink-0 accent-[var(--color-danger)] pointer-coarse:h-6 pointer-coarse:w-6" />
             Replace everything with the backup instead of adding to it
           </label>
         </Panel>

@@ -288,7 +288,7 @@ function Departures({ light }: { light: string }) {
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {fresh.slice(0, 8).map(it => (
               <li key={it.id}>
-                <a href={href('item', it.id)} className="flex items-center justify-between gap-3 rounded-lg px-1 py-1.5 text-text no-underline hover:bg-raised">
+                <a href={href('item', it.id)} className="flex min-h-11 items-center justify-between gap-3 rounded-lg px-1 py-1.5 text-text no-underline hover:bg-raised">
                   <span className="truncate font-semibold">{it.title}</span>
                   <span className="shrink-0 rounded-full bg-amber px-2 py-0.5 text-[12px] font-bold text-[#1a1206]">+{newCount(it)} {it.type === 'manga' ? 'ch.' : 'ep.'}</span>
                 </a>

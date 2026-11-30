@@ -33,7 +33,7 @@ function TopBar({ active }: { active?: string }) {
   return (
     <header className="sticky top-0 z-10 border-b border-line/60 bg-ink/85 backdrop-blur pt-[env(safe-area-inset-top)]">
       <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-5">
-        <a href={href()} className="flex items-center gap-2.5 text-text no-underline">
+        <a href={href()} className="flex min-h-11 items-center gap-2.5 text-text no-underline">
           <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" className="h-7 w-7" />
           <span className="font-display text-[17px] font-semibold">Afterglow</span>
         </a>
@@ -52,13 +52,13 @@ function TopBar({ active }: { active?: string }) {
           ))}
         </nav>
           <button type="button" onClick={openCommandMenu} aria-label="Search (Ctrl+K)" title="Search (Ctrl+K)"
-            className="grid h-10 w-10 cursor-pointer place-items-center rounded-md text-muted transition-colors hover:text-text md:ml-1">
+            className="grid h-11 w-11 cursor-pointer place-items-center rounded-md text-muted transition-colors hover:text-text md:ml-1">
             <SearchIcon />
           </button>
           <a
             href={href('data')}
             aria-current={active === 'data' ? 'page' : undefined}
-            className="rounded-md px-3 py-2 text-sm text-muted no-underline hover:text-text aria-[current=page]:text-text md:ml-2 md:border-l md:border-line md:pl-4"
+            className="flex min-h-11 items-center rounded-md px-3 text-sm text-muted no-underline hover:text-text aria-[current=page]:text-text md:ml-2 md:border-l md:border-line md:pl-4"
           >
             Data
           </a>

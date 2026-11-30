@@ -132,7 +132,7 @@ export function TrophySection({ item }: { item: Item }) {
               <li key={t.id} className={cn('flex items-start gap-3 rounded-lg px-2 py-2.5', t.done ? '' : 'opacity-[0.82]')}>
                 <button type="button" aria-pressed={t.done} aria-label={t.done ? `Mark ${t.name} as open` : `Tick ${t.name}`}
                   onClick={() => toggleTrophy(item.id, t.id)}
-                  className={cn('mt-0.5 grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-full border transition-colors',
+                  className={cn('mt-0.5 grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-full border transition-colors pointer-coarse:-my-1.5 pointer-coarse:h-11 pointer-coarse:w-11',
                     t.done ? 'border-room-trophies bg-room-trophies text-ink' : 'border-line text-transparent hover:border-muted')}>
                   <Check />
                 </button>
@@ -147,7 +147,7 @@ export function TrophySection({ item }: { item: Item }) {
                 </div>
                 {t.rarity != null && <span className="shrink-0 pt-1 text-[12px] tabular-nums text-muted">{t.rarity}%</span>}
                 <button type="button" aria-label={`Delete ${t.name}`} title="Delete trophy" onClick={() => deleteTrophy(item.id, t.id)}
-                  className="-mr-1 grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-full text-muted/70 transition-colors hover:bg-raised hover:text-[#ff8a8d]">
+                  className="-mr-1 grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-full pointer-coarse:-my-1.5 pointer-coarse:h-11 pointer-coarse:w-11 text-muted/70 transition-colors hover:bg-raised hover:text-[#ff8a8d]">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
                 </button>
               </li>
