@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Preview · constellation icon (refined)</title>
+<style>
+  body { margin:0; background:#0A0A0F; color:#F1EEE8; font-family: Inter, system-ui, sans-serif; }
+  .wrap { max-width:1180px; margin:0 auto; padding:28px 20px 60px; }
+  h1 { font:600 22px system-ui, sans-serif; margin:0; }
+  .lede { color:#9a97a6; font-size:14px; margin:6px 0 24px; max-width:820px; }
+  .grid { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:18px; }
+  .opt { border:1px solid #23232c; border-radius:18px; padding:16px; background:#101016; }
+  .opt h2 { margin:0; font:600 16px system-ui, sans-serif; }
+  .opt p { margin:4px 0 12px; color:#9a97a6; font-size:12.5px; min-height:36px; }
+  .big { display:flex; gap:14px; align-items:center; }
+  .big svg.main { width:58%; height:auto; display:block; border-radius:22.5%; box-shadow: 0 16px 40px #000c, inset 0 0 0 1px #fff1; }
+  .sizes { display:flex; flex-direction:column; gap:10px; align-items:flex-start; }
+  .sizes svg { border-radius:22.5%; }
+  .tab { display:flex; align-items:center; gap:6px; padding:6px 10px; border-radius:8px 8px 0 0; background:#2a2a33; font-size:12px; }
+  .tab svg { width:16px; height:16px; border-radius:3px; }
+  .light { background:#f1f1f4; color:#111; }
+  .mono { display:flex; align-items:center; gap:10px; margin-top:12px; padding:10px 12px; border-radius:10px; background:#f6f5f2; color:#14131a; font:700 17px system-ui, sans-serif; letter-spacing:-.01em; }
+  .mono svg { width:28px; height:28px; }
+  .phone { margin-top:26px; display:flex; gap:22px; flex-wrap:wrap; align-items:center; padding:22px; border-radius:22px; background: linear-gradient(160deg, #43376e, #1a1d38 55%, #0b0d18); }
+  .home { display:flex; flex-direction:column; align-items:center; gap:6px; font-size:11px; color:#fff; text-shadow:0 1px 3px #000; }
+  .home svg { width:62px; height:62px; border-radius:22.5%; }
+  .label { color:#9a97a6; font-size:12px; text-transform:uppercase; letter-spacing:.12em; margin:30px 0 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Preview: The Constellation, refined, on the first background</h1>
+  <p class="lede">Six marks in one system: white stars and hairline-even lines on deep midnight, and a single warm amber star, the afterglow. Built on a grid, one line weight, three star sizes. Each is shown as the icon, at home-screen and tab size, and as a flat one-colour logo next to the name.</p>
+  <div class="grid" id="grid"></div>
+  <div class="label">On a home screen</div>
+  <div class="phone" id="phone"></div>
+</div>
+<script>
+  const AMBER = '#F7B955', WHITE = '#F4F1FF';
+  // the faint dust stars of the first round, the same in every icon
+  let seed = 11; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  const DUST = Array.from({ length: 26 }, () => [rnd() * 128, rnd() * 128, 0.25 + rnd() * 0.5, 0.2 + rnd() * 0.45]).map(([x, y, r, a]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(2)}" fill="#fff" opacity="${a.toFixed(2)}"/>`).join('');
+  const S = { lg: 5.2, md: 3.6, sm: 2.6 };
+  // a four-point star, used for the lead star
+  const spark = (x, y, r, c) => `<path d="M${x} ${y - r} C${x + r * .16} ${y - r * .16} ${x + r * .16} ${y - r * .16} ${x + r} ${y} C${x + r * .16} ${y + r * .16} ${x + r * .16} ${y + r * .16} ${x} ${y + r} C${x - r * .16} ${y + r * .16} ${x - r * .16} ${y + r * .16} ${x - r} ${y} C${x - r * .16} ${y - r * .16} ${x - r * .16} ${y - r * .16} ${x} ${y - r}Z" fill="${c}"/>`;
+
+  function draw(o, { flat = false } = {}) {
+    const id = Math.random().toString(36).slice(2, 7);
+    const ink = flat ? '#14131a' : WHITE, accent = flat ? '#14131a' : AMBER;
+    const lines = o.lines.map(([a, b]) => `<line x1="${o.p[a][0]}" y1="${o.p[a][1]}" x2="${o.p[b][0]}" y2="${o.p[b][1]}"/>`).join('');
+    const stars = o.p.map(([x, y, size, kind], i) => {
+      const c = kind === 'amber' ? accent : ink;
+      if (kind === 'spark') return (flat ? '' : `<circle cx="${x}" cy="${y}" r="${S[size] * 2.6}" fill="url(#h${id})"/>`) + spark(x, y, S[size] * 2.4, c) + (flat ? '' : `<circle cx="${x}" cy="${y}" r="${S[size] * .5}" fill="#fff"/>`);
+      return (kind === 'amber' && !flat ? `<circle cx="${x}" cy="${y}" r="${S[size] * 2.4}" fill="url(#a${id})"/>` : '') + `<circle cx="${x}" cy="${y}" r="${S[size]}" fill="${c}"/>`;
+    }).join('');
+    const bg = flat ? '' : `<rect width="128" height="128" fill="url(#bg${id})"/><rect width="128" height="128" fill="url(#v${id})"/>${o.extra || ''}${DUST}`;
+    return `<svg viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg"${flat ? '' : ' class="main"'}>
+      <defs>
+        <linearGradient id="bg${id}" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#1b1538"/><stop offset=".6" stop-color="#0c0a1a"/><stop offset="1" stop-color="#06050b"/></linearGradient>
+        <radialGradient id="v${id}" cx="${o.glow?.[0] ?? .5}" cy="${o.glow?.[1] ?? .3}" r=".7"><stop offset="0" stop-color="#A77BFF" stop-opacity=".28"/><stop offset="1" stop-color="#A77BFF" stop-opacity="0"/></radialGradient>
+        <radialGradient id="h${id}"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+        <radialGradient id="a${id}"><stop offset="0" stop-color="${AMBER}" stop-opacity=".45"/><stop offset="1" stop-color="${AMBER}" stop-opacity="0"/></radialGradient>
+      </defs>
+      ${bg}
+      <g stroke="${ink}" stroke-opacity="${flat ? 1 : .55}" stroke-width="${flat ? 3 : 1.6}" stroke-linecap="round" fill="none">${lines}</g>
+      ${o.shape ? o.shape(ink, accent, flat) : ''}
+      ${stars}
+    </svg>`;
+  }
+
+  const OPTIONS = [
+    { name: 'Monogram A', text: 'Four stars and four lines form an A. The amber star sits where the crossbar meets the right leg.',
+      p: [[64, 24, 'lg', 'spark'], [36, 102, 'md'], [92, 102, 'md'], [47, 72, 'sm'], [81, 72, 'md', 'amber']],
+      lines: [[0, 1], [0, 2], [3, 4]] },
+    { name: 'North Star', text: 'One bright guiding star with a short trail of three: the thing you track, and the trail of what you have saved.',
+      p: [[78, 38, 'lg', 'spark'], [56, 66, 'sm'], [40, 82, 'md'], [30, 104, 'md', 'amber']],
+      lines: [[0, 1], [1, 2], [2, 3]], glow: [.62, .28] },
+    { name: 'Afterglow Arc', text: 'Three stars rise along an arc above a warm horizon line: the glow after sunset, the name made into a mark.',
+      p: [[30, 82, 'sm'], [56, 56, 'md'], [90, 38, 'lg', 'spark']],
+      lines: [[0, 1], [1, 2]], glow: [.5, 1],
+      shape: (ink, accent, flat) => `<path d="M18 100 Q64 84 110 100" stroke="${accent}" stroke-width="${flat ? 4 : 3}" stroke-linecap="round" fill="none"/>` + (flat ? '' : `<path d="M10 112 Q64 92 118 112 V128 H10Z" fill="${AMBER}" opacity=".08"/>`) },
+    { name: 'Roofline', text: 'The house from your home screen, drawn as a constellation: a roof and two walls, the door lit amber.',
+      p: [[64, 26, 'lg', 'spark'], [28, 58, 'md'], [100, 58, 'md'], [28, 102, 'sm'], [100, 102, 'sm'], [64, 102, 'md', 'amber']],
+      lines: [[0, 1], [0, 2], [1, 3], [2, 4]] },
+    { name: 'Orbit', text: 'Stars resting on a ring, a bright one rising over its rim like a sunrise. Calm, round, very recognisable small.',
+      p: [[96, 40, 'lg', 'spark'], [32, 76, 'sm'], [52, 98, 'md'], [86, 92, 'md', 'amber']],
+      lines: [],
+      shape: (ink, accent, flat) => `<circle cx="64" cy="70" r="34" stroke="${ink}" stroke-opacity="${flat ? 1 : .55}" stroke-width="${flat ? 3 : 1.6}" fill="none"/>` },
+    { name: 'Spark', text: 'Four stars joined at a bright centre into a compass spark, one arm warm. The most logo-like of the set.',
+      p: [[64, 64, 'lg', 'spark'], [64, 26, 'sm'], [102, 64, 'sm'], [64, 102, 'md', 'amber'], [26, 64, 'sm']],
+      lines: [[0, 1], [0, 2], [0, 3], [0, 4]], glow: [.5, .5] },
+  ];
+
+  const grid = document.getElementById('grid'), phone = document.getElementById('phone');
+  OPTIONS.forEach((o, i) => {
+    const sm = s => draw(o).replace('class="main"', `width="${s}" height="${s}"`);
+    grid.insertAdjacentHTML('beforeend', `<div class="opt"><h2>${i + 1}. ${o.name}</h2><p>${o.text}</p>
+      <div class="big">${draw(o)}<div class="sizes">${sm(60)}${sm(32)}<div class="tab">${sm(16)}Afterglow</div><div class="tab light">${sm(16)}Afterglow</div></div></div>
+      <div class="mono">${draw(o, { flat: true })}Afterglow</div></div>`);
+    phone.insertAdjacentHTML('beforeend', `<div class="home">${draw(o).replace('class="main"', '')}<span>${i + 1}. ${o.name}</span></div>`);
+  });
+</script>
+</body>
+</html>
