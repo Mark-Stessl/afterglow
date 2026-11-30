@@ -2,7 +2,7 @@
  * The trophy room: display case (trophies, 3D when the device can), LED scoreboard (stats),
  * split-flap departure board (calendar). Everything also works without the 3D.
  */
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { allTrophyStats, recentTrophies } from '../data/items';
 import { store, useStoreVersion } from '../data/store';
 import { TIERS, TIER_ORDER, progress } from '../data/trophies';
@@ -38,6 +38,16 @@ function CaseStage({ cups }: { cups: FlatCup[] }) {
   const games = cups.map(c => c.item);
   const [mode, setMode] = useState(caseMode);
   const [ready, setReady] = useState(false);
+  // The 3D case (three.js, about 1.2 MB) starts loading only once the page has settled, so the tabs and
+  // everything else answer at once when you arrive. Leave the tab before that and it never loads.
+  const [start, setStart] = useState(false);
+  useEffect(() => {
+    if (mode !== '3d') return;
+    const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void });
+    let idle = 0;
+    const t = window.setTimeout(() => { idle = ric.requestIdleCallback ? ric.requestIdleCallback(() => setStart(true), { timeout: 1500 }) : window.setTimeout(() => setStart(true), 200); }, 450);
+    return () => { clearTimeout(t); if (idle) (ric.cancelIdleCallback ? ric.cancelIdleCallback(idle) : clearTimeout(idle)); };
+  }, [mode]);
   const pick = (m: 'flat' | '3d') => { localStorage.setItem(CASE_KEY, m); setMode(m); };
   const switcher = canDo3D() && (
     <button type="button" onClick={() => pick(mode === 'flat' ? '3d' : 'flat')}
@@ -51,9 +61,11 @@ function CaseStage({ cups }: { cups: FlatCup[] }) {
     <section aria-label="Display case" className="relative overflow-hidden rounded-xl border border-line bg-[radial-gradient(70%_80%_at_50%_35%,#2a2018,#120d09_70%,#0a0806)]">
       <div aria-hidden="true" className="absolute inset-x-[20%] top-0 h-[2px] bg-[#bff5ec] opacity-70 shadow-[0_0_30px_8px_rgba(94,234,212,.25)]" />
       <div className={cn('h-[min(92vw,58vh,520px)] min-h-[280px] cursor-grab transition-opacity duration-700 active:cursor-grabbing', ready ? 'opacity-100' : 'opacity-0')}>
-        <Suspense fallback={null}>
-          <Vitrine cups={games.map(item => ({ item }))} onReady={() => setReady(true)} onPick={id => { location.hash = href('item', id); }} />
-        </Suspense>
+        {start && (
+          <Suspense fallback={null}>
+            <Vitrine cups={games.map(item => ({ item }))} onReady={() => setReady(true)} onPick={id => { location.hash = href('item', id); }} />
+          </Suspense>
+        )}
       </div>
       {games.length > 0 && ready && (
         <div role="group" aria-label="Zoom" className="absolute right-3 top-3 flex flex-col gap-1.5">
