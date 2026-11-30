@@ -11,6 +11,7 @@ import { href } from '../router';
 import { BackLink, Num, ask, btn, cn } from '../ui/kit';
 import { ICONS, SettingRow, SettingsGroup, SettingsScope } from '../ui/settings';
 import { AnimeImport } from './AnimeImport';
+import * as Sync from '../data/sync';
 import { NotifyRow, PsnRow, ServerRow, SteamRow, SyncRow, TmdbRow, useSteamRefresh } from './Connections';
 
 type Note = { kind: 'ok' | 'error'; text: string } | null;
@@ -20,6 +21,30 @@ function download(name: string, text: string) {
   const a = Object.assign(document.createElement('a'), { href: url, download: name });
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+const BACKUP_KEY = 'afterglow.lastBackup';
+/** Downloads the whole library and remembers when, for the reminder. */
+function backup() {
+  download(`afterglow-${new Date().toISOString().slice(0, 10)}.json`, store.exportJSON());
+  localStorage.setItem(BACKUP_KEY, new Date().toISOString());
+}
+
+/** Without sync the library lives only in this browser: after 30 days without a backup, a gentle nudge. */
+function BackupReminder({ count, onSaved }: { count: number; onSaved: () => void }) {
+  const last = localStorage.getItem(BACKUP_KEY);
+  const days = last ? Math.floor((Date.now() - new Date(last).getTime()) / 864e5) : null;
+  if (Sync.enabled() || !count || (days != null && days < 30)) return null;
+  return (
+    <div role="note" className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[18px] border border-[#86efac40] bg-[#86efac0d] px-4 py-3.5">
+      <span aria-hidden="true" className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[10px] bg-[#86efac] text-[#0b0b10]">{ICONS.down}</span>
+      <div className="min-w-0 flex-1 basis-52">
+        <b className="block text-[15px] text-text">Time for a backup</b>
+        <span className="block text-[13px] text-muted">{days == null ? 'No backup yet' : `Last one ${days} days ago`}, and sync is off: your {count.toLocaleString('en')} items live only on this device.</span>
+      </div>
+      <button type="button" className={cn(btn.secondary, btn.small)} onClick={() => { backup(); onSaved(); }}>Download now</button>
+    </div>
+  );
 }
 
 const plural = (n: number, one: string, many = one + 's') => `${n.toLocaleString('en')} ${n === 1 ? one : many}`;
@@ -48,6 +73,7 @@ export function DataPage() {
   useStoreVersion();
   useSteamRefresh();
   const [note, setNote] = useState<Note>(null);
+  const [, bump] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
   const mode = useRef<'merge' | 'replace'>('merge');
   const items = store.all();
@@ -77,6 +103,7 @@ export function DataPage() {
       <h1 className="m-0 mt-2 text-3xl font-bold">Settings</h1>
       <p className="m-0 mt-1 text-muted">Everything is saved on this device. Sync keeps your other devices in step.</p>
       <Glance />
+      <BackupReminder count={items.length} onSaved={() => bump(n => n + 1)} />
 
       {note && (
         <p role="status" className={`m-0 mt-5 rounded-xl border px-4 py-3 text-sm ${note.kind === 'ok' ? 'border-room-trophies/40 text-text' : 'border-danger/50 text-text'}`}>
@@ -103,7 +130,7 @@ export function DataPage() {
           </SettingRow>
           <SettingRow id="download" icon={ICONS.down} color="#86efac" title="Download a backup"
             sub={items.length ? `Everything in one file · ${plural(items.length, 'item')}` : 'Nothing to back up yet'}
-            onAction={() => { if (items.length) download(`afterglow-${new Date().toISOString().slice(0, 10)}.json`, store.exportJSON()); }} />
+            onAction={() => { if (items.length) { backup(); bump(n => n + 1); } }} />
           <SettingRow id="restore" icon={ICONS.up} color="#fdba74" title="Restore a backup" sub="Add to your library, or replace it">
             <p className="m-0 mt-2">Works with any Afterglow backup (.json). Adding keeps everything here and brings in what is new; replacing makes this library exactly the backup.</p>
             <div className="mt-3 flex flex-wrap gap-2">

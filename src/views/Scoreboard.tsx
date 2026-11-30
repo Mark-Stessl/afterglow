@@ -6,12 +6,12 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { allTrophyStats, hoursOf } from '../data/items';
-import { dayActivity, dayKey, scoreNumbers, topActivity } from '../data/stats';
+import { dayActivity, dayKey, scoreNumbers, streak, topActivity } from '../data/stats';
 import { store, useStoreVersion } from '../data/store';
 import { progress } from '../data/trophies';
 import type { Item } from '../data/types';
 import { href } from '../router';
-import { cn } from '../ui/kit';
+import { cn, Num } from '../ui/kit';
 
 const C = { cinema: '#F5B544', games: '#5B8CFF', living: '#A77BFF', reading: '#FFD66B', trophies: '#5EEAD4', white: '#E9E4DA' };
 const TIER_DOT: Record<string, string> = { platinum: '#bfe9ff', gold: '#f5c451', silver: '#d7dbe0', bronze: '#c98a5a' };
@@ -193,6 +193,21 @@ function MostPlayed() {
   );
 }
 
+/** Days in a row with something logged: a small flame that burns brighter the longer it runs. */
+function Streak({ days }: { days: number }) {
+  const hot = days >= 7;
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#ff8a3d55] bg-[#ff8a3d14] py-1 pl-2 pr-2.5 font-semibold text-[#ffb27a]"
+      style={hot ? { boxShadow: '0 0 14px #ff8a3d44' } : undefined} title="Days in a row with an episode, chapter, trophy or movie">
+      <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style={{ filter: `drop-shadow(0 0 ${hot ? 5 : 3}px #ff8a3d)` }}>
+        <path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2.5 1.2-4 2.5-5 .2 2 1 3 2 3.2C11 8.5 11 5 12 2z" fill="#ff8a3d" />
+        <path d="M12 21a2.6 2.6 0 0 1-2.6-2.6c0-1.6 1.3-2.6 2.6-4.4 1.3 1.8 2.6 2.8 2.6 4.4A2.6 2.6 0 0 1 12 21z" fill="#ffd66b" />
+      </svg>
+      <Num value={days} /> {days === 1 ? 'day' : 'days'} in a row
+    </span>
+  );
+}
+
 /** One square per day, lit in the colour of what you did most that day. */
 function YearGrid({ year }: { year: number | 'all' }) {
   const v = useStoreVersion();
@@ -213,6 +228,7 @@ function YearGrid({ year }: { year: number | 'all' }) {
   const total = (a?: { watched: number; read: number; trophies: number; movies: number }) => (a ? a.watched + a.read + a.trophies + a.movies : 0);
   const peak = Math.max(1, ...days.map(d => total(d.act)));
   const active = days.filter(d => total(d.act) > 0 && !d.outside).length;
+  const run = useMemo(() => streak(dayActivity(store.all())), [v]);
   // phones scroll the grid: open it at the newest weeks
   const scroller = useRef<HTMLDivElement>(null);
   useEffect(() => { const el = scroller.current; if (el) el.scrollLeft = el.scrollWidth; }, [year]);
@@ -235,7 +251,10 @@ function YearGrid({ year }: { year: number | 'all' }) {
         </div>
       </div>
       <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-muted">
-        <span>{active ? `${active} active day${active === 1 ? '' : 's'}` : 'Episodes, chapters, trophies and movies light up their day as you log them.'}</span>
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          {run.current > 0 && <Streak days={run.current} />}
+          <span>{active ? `${active} active day${active === 1 ? '' : 's'}` : 'Episodes, chapters, trophies and movies light up their day as you log them.'}{run.best > 1 && ` · best run ${run.best} days`}</span>
+        </span>
         <span className="flex flex-wrap gap-3">
           {([['Watched', colour.watched], ['Read', colour.read], ['Trophies', colour.trophies], ['Movies', colour.movies]] as const).map(([l, c]) => (
             <span key={l} className="inline-flex items-center gap-1.5"><i aria-hidden="true" className="h-2 w-2 rounded-[2px]" style={{ background: c }} />{l}</span>

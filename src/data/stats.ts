@@ -76,3 +76,22 @@ export function dayActivity(all: Item[]): Map<string, DayActivity> {
 
 /** The kind of activity a day had most of (its colour in the year grid). */
 export const topActivity = (a: DayActivity) => (Object.entries(a) as [keyof DayActivity, number][]).sort((x, y) => y[1] - x[1])[0][0];
+
+/**
+ * Days in a row with something logged. The current streak still counts while today is empty (you have
+ * until midnight); it ends once a whole day passed without anything. `best` is the longest run ever.
+ */
+export function streak(acts: Map<string, unknown>, now = new Date()): { current: number; best: number } {
+  const day = (d: Date, back: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() - back);
+  let current = 0;
+  for (let back = acts.has(dayKey(now)) ? 0 : 1; acts.has(dayKey(day(now, back))); back++) current++;
+  // best: walk the logged days in date order
+  const dates = [...acts.keys()].map(k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m, d).getTime(); }).sort((a, b) => a - b);
+  let best = 0, run = 0, prev = 0;
+  for (const t of dates) {
+    run = prev && Math.round((t - prev) / 864e5) === 1 ? run + 1 : 1;
+    best = Math.max(best, run);
+    prev = t;
+  }
+  return { current, best: Math.max(best, current) };
+}

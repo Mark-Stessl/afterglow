@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { countdown, dayDiff, dayLabel, status } from './departures';
 import { keyBytes } from './push';
-import { dayActivity, dayKey, scoreNumbers, topActivity } from './stats';
+import { dayActivity, dayKey, scoreNumbers, streak, topActivity } from './stats';
 import type { Item, Trophy } from './types';
 import { serverAddress } from './worker';
 
@@ -69,6 +69,16 @@ describe('year grid', () => {
     expect(topActivity(nov3)).toBe('read');
     expect(acts.get(dayKey(new Date(2026, 10, 4)))!.movies).toBe(3); // a movie counts as 3
   });
+});
+
+describe('streak', () => {
+  const now = new Date(2026, 10, 30, 20);
+  const days = (...back: number[]) => new Map(back.map(b => [dayKey(new Date(2026, 10, 30 - b)), 1]));
+  it('counts back from today', () => expect(streak(days(0, 1, 2, 4), now)).toEqual({ current: 3, best: 3 }));
+  it('keeps going while today is still empty', () => expect(streak(days(1, 2), now).current).toBe(2));
+  it('ends after a whole empty day', () => expect(streak(days(2, 3, 4), now).current).toBe(0));
+  it('remembers the best run, across months', () => expect(streak(days(0, 30, 31, 32, 33), now)).toEqual({ current: 1, best: 4 }));
+  it('is zero with nothing logged', () => expect(streak(new Map(), now)).toEqual({ current: 0, best: 0 }));
 });
 
 describe('departures', () => {

@@ -3,7 +3,7 @@ import { ROOMS, roomById } from './rooms';
 import { href, useRoute } from './router';
 import { Overview } from './components/Overview';
 import { Library } from './views/Library';
-import { SearchIcon, Toaster } from './ui/kit';
+import { SearchIcon, Toaster, cn } from './ui/kit';
 import { OPEN_EVENT, openCommandMenu } from './components/commandBus';
 
 const CommandMenu = lazy(() => import('./components/CommandMenu'));
@@ -17,8 +17,35 @@ if (typeof window !== 'undefined') {
   const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
   window.addEventListener('load', () => (ric ? ric(warm, { timeout: 4000 }) : setTimeout(warm, 2500)), { once: true });
 }
-/** While a page loads: an empty space the size of a page, no spinner (it takes a moment at most). */
-const PageLoading = () => <div className="min-h-[60dvh]" aria-busy="true" />;
+/**
+ * While a page loads: soft shapes where its parts will be (no spinner). They fade in only after a short
+ * moment, so a page that is already fetched (the idle warm-up) never flashes them.
+ */
+function PageLoading({ kind }: { kind: 'item' | 'trophies' | 'settings' }) {
+  const b = (cls: string) => <div className={cn('skel', cls)} />;
+  return (
+    <div aria-busy="true" aria-label="Loading" className="skel-page mx-auto w-full max-w-4xl px-5 pt-6">
+      {b('h-10 w-32 rounded-full')}
+      {kind === 'item' && (<>
+        {b('mt-4 h-[min(52vw,300px)] rounded-xl')}
+        <div className="mt-5 grid gap-6 sm:grid-cols-[200px_1fr] sm:gap-8">
+          {b('aspect-[2/3] rounded-lg max-sm:hidden')}
+          <div>{b('h-9 w-3/4 rounded-lg')}{b('mt-3 h-4 w-40 rounded')}<div className="mt-5 flex gap-2">{b('h-9 w-24 rounded-full')}{b('h-9 w-20 rounded-full')}{b('h-9 w-20 rounded-full')}</div></div>
+        </div>
+      </>)}
+      {kind === 'trophies' && (<>
+        {b('mt-4 h-9 w-56 rounded-lg')}{b('mt-2 h-4 w-44 rounded')}
+        {b('mt-6 h-11 w-72 max-w-full rounded-xl')}
+        {b('mt-6 h-[min(70vw,420px)] rounded-xl')}
+      </>)}
+      {kind === 'settings' && (<div className="mx-auto max-w-2xl">
+        {b('mt-2 h-9 w-40 rounded-lg')}{b('mt-2 h-4 w-72 max-w-full rounded')}
+        {b('mt-5 h-[74px] rounded-[18px]')}
+        {b('mt-8 h-[180px] rounded-[18px]')}{b('mt-8 h-[180px] rounded-[18px]')}
+      </div>)}
+    </div>
+  );
+}
 
 /** Loads the command menu the first time it is asked for (Ctrl/⌘K or the search button). */
 function CommandMenuLoader() {
@@ -34,6 +61,25 @@ function CommandMenuLoader() {
   return wanted ? <Suspense fallback={null}><CommandMenu /></Suspense> : null;
 }
 import { store } from './data/store';
+import * as Sync from './data/sync';
+
+/** Sync at a glance next to Settings: green when synced, amber while syncing, red on an error, nothing when off. */
+function SyncDot() {
+  const [s, set] = useState(() => Sync.syncStatus());
+  const [on, setOn] = useState(Sync.enabled);
+  useEffect(() => {
+    const off = Sync.onSyncChange(() => { set(Sync.syncStatus()); setOn(Sync.enabled()); });
+    const t = window.setInterval(() => setOn(Sync.enabled()), 5000); // turned on/off in Settings
+    return () => { off(); clearInterval(t); };
+  }, []);
+  if (!on) return null;
+  const busy = s.status === 'syncing' || s.status === 'pending';
+  const [c, label] = s.status === 'error' ? ['#ff5a5f', 'Sync error'] : busy ? ['var(--color-amber)', 'Syncing'] : ['#4ade80', 'Synced'];
+  return (
+    <span role="img" aria-label={label} title={s.status === 'error' && s.error ? `Sync error: ${s.error}` : label}
+      className={cn('h-2 w-2 shrink-0 rounded-full', busy && 'motion-safe:animate-pulse')} style={{ background: c, boxShadow: `0 0 8px ${c}` }} />
+  );
+}
 
 function TopBar({ active }: { active?: string }) {
   return (
@@ -64,8 +110,9 @@ function TopBar({ active }: { active?: string }) {
           <a
             href={href('data')}
             aria-current={active === 'data' ? 'page' : undefined}
-            className="flex min-h-11 items-center rounded-md px-3 text-sm text-muted no-underline hover:text-text aria-[current=page]:text-text md:ml-2 md:border-l md:border-line md:pl-4"
+            className="flex min-h-11 items-center gap-2 rounded-md px-3 text-sm text-muted no-underline hover:text-text aria-[current=page]:text-text md:ml-2 md:border-l md:border-line md:pl-4"
           >
+            <SyncDot />
             Settings
           </a>
         </div>
@@ -120,11 +167,11 @@ export function App() {
       <TopBar active={isData ? 'data' : room?.id} />
       <main>
         {isData ? (
-          <Suspense fallback={<PageLoading />}><DataPage /></Suspense>
+          <Suspense fallback={<PageLoading kind="settings" />}><DataPage /></Suspense>
         ) : isItem ? (
-          <Suspense fallback={<PageLoading />}><Detail id={second} /></Suspense>
+          <Suspense fallback={<PageLoading kind="item" />}><Detail id={second} /></Suspense>
         ) : room?.id === 'trophies' ? (
-          <Suspense fallback={<PageLoading />}><TrophyRoom room={room} tab={second} /></Suspense>
+          <Suspense fallback={<PageLoading kind="trophies" />}><TrophyRoom room={room} tab={second} /></Suspense>
         ) : room ? (
           <Library key={room.id} room={room} />
         ) : (

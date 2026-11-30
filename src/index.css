@@ -363,3 +363,10 @@ select {
 /* Settings: calm, a faint cool light from the top */
 [data-room="settings"] { --color-surface: #12131d; --color-raised: #1a1c29; --color-line: #24273a; }
 [data-room="settings"] .room-backdrop { background: radial-gradient(50% 30% at 50% 0%, #7dd3fc12, transparent 70%), linear-gradient(180deg, #0d0e17, #0a0a0f 60%); }
+
+/* Loading placeholders (App.tsx PageLoading): appear after a short moment, then a slow sheen passes over them */
+.skel-page { min-height: 60dvh; opacity: 0; animation: skel-in .3s ease-out .18s forwards; }
+.skel { background: linear-gradient(100deg, var(--color-surface) 40%, var(--color-raised) 50%, var(--color-surface) 60%) 0 0 / 300% 100%; animation: skel-sheen 1.6s linear infinite; }
+@keyframes skel-in { to { opacity: 1; } }
+@keyframes skel-sheen { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .skel { animation: none; } .skel-page { animation-duration: .01s; } }
