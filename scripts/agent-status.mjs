@@ -5,7 +5,7 @@
  * writing at once from overwriting each other.
  *
  *   node scripts/agent-status.mjs <agent> start "what I was asked to do"
- *   node scripts/agent-status.mjs <agent> step  "what I am doing now"
+ *   node scripts/agent-status.mjs <agent> step  "what I am doing now" [percent]
  *   node scripts/agent-status.mjs <agent> done  "what came out of it"
  *   node scripts/agent-status.mjs <agent> fail  "what went wrong"
  *   node scripts/agent-status.mjs --clear        (empty the log)
@@ -23,5 +23,9 @@ if (!agent || !['start', 'step', 'done', 'fail'].includes(kind)) {
   process.exit(1);
 }
 mkdirSync(dirname(LOG), { recursive: true });
+// an optional last number is how far along the work is (0–100), for the progress bar
+const last = rest.at(-1);
+const pct = rest.length > 1 && /^\d{1,3}%?$/.test(last ?? '') ? Math.min(100, parseInt(last, 10)) : undefined;
+if (pct !== undefined) rest.pop();
 const text = rest.join(' ').replace(/\s+/g, ' ').trim().slice(0, 300);
-appendFileSync(LOG, JSON.stringify({ at: new Date().toISOString(), agent, kind, text }) + '\n');
+appendFileSync(LOG, JSON.stringify({ at: new Date().toISOString(), agent, kind, text, ...(pct !== undefined ? { pct } : {}) }) + '\n');

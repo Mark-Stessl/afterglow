@@ -31,16 +31,17 @@ function status() {
     ? readFileSync(LOG, 'utf8').split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean)
     : [];
   const agents = {};
-  for (const d of definitions()) agents[d.name] = { ...d, state: 'idle', task: '', step: '', startedAt: null, updatedAt: null, steps: 0 };
+  for (const d of definitions()) agents[d.name] = { ...d, state: 'idle', task: '', step: '', startedAt: null, updatedAt: null, steps: 0, pct: 0 };
   for (const e of events) {
-    const a = agents[e.agent] ||= { name: e.agent, description: '', model: '', state: 'idle', task: '', step: '', startedAt: null, updatedAt: null, steps: 0 };
+    const a = agents[e.agent] ||= { name: e.agent, description: '', model: '', state: 'idle', task: '', step: '', startedAt: null, updatedAt: null, steps: 0, pct: 0 };
     a.updatedAt = e.at;
-    if (e.kind === 'start') Object.assign(a, { state: 'working', task: e.text, step: '', startedAt: e.at, steps: 0, endedAt: null });
-    else if (e.kind === 'step') Object.assign(a, { state: 'working', step: e.text, steps: a.steps + 1 });
-    else if (e.kind === 'done') Object.assign(a, { state: 'done', step: e.text, endedAt: e.at });
+    // progress: what the agent says (pct), otherwise each step closes a quarter of the remaining gap
+    if (e.kind === 'start') Object.assign(a, { pct: e.pct ?? 3, state: 'working', task: e.text, step: '', startedAt: e.at, steps: 0, endedAt: null });
+    else if (e.kind === 'step') Object.assign(a, { state: 'working', step: e.text, steps: a.steps + 1, pct: e.pct ?? Math.round(Math.min(92, a.pct + (92 - a.pct) * 0.25)) });
+    else if (e.kind === 'done') Object.assign(a, { state: 'done', step: e.text, endedAt: e.at, pct: 100 });
     else if (e.kind === 'fail') Object.assign(a, { state: 'failed', step: e.text, endedAt: e.at });
   }
-  return { now: new Date().toISOString(), agents: Object.values(agents), log: events.slice(-80).reverse() };
+  return { title: 'Agents', subtitle: 'What each Afterglow helper is doing right now', hint: 'npm run agents', report: 'node scripts/agent-status.mjs', now: new Date().toISOString(), agents: Object.values(agents), log: events.slice(-80).reverse() };
 }
 
 createServer((req, res) => {

@@ -16,6 +16,6 @@ When done: `npm test` and `npx tsc --noEmit` must pass. Do not commit or push. R
 
 Report your progress for the agent dashboard (`npm run agents`, http://localhost:8790), from the repo root:
 - first thing: `node scripts/agent-status.mjs logic-tests start "<your task in a few words>"`
-- at each real step (reading, editing a file, building, checking): `node scripts/agent-status.mjs logic-tests step "<what you are doing>"`
+- at each real step (reading, editing a file, building, checking): `node scripts/agent-status.mjs logic-tests step "<what you are doing>" <percent done>` (the number is optional; give it when you can tell, e.g. step 3 of 5 = 60)
 - last thing: `node scripts/agent-status.mjs logic-tests done "<the result in one line>"`, or `... logic-tests fail "<what went wrong>"`
 Keep the lines short and plain; never put keys or other secrets in them.

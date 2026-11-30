@@ -17,6 +17,6 @@ Report: the commit hash, the new live build number, or exactly what failed.
 
 Report your progress for the agent dashboard (`npm run agents`, http://localhost:8790), from the repo root:
 - first thing: `node scripts/agent-status.mjs deploy-check start "<your task in a few words>"`
-- at each real step (reading, editing a file, building, checking): `node scripts/agent-status.mjs deploy-check step "<what you are doing>"`
+- at each real step (reading, editing a file, building, checking): `node scripts/agent-status.mjs deploy-check step "<what you are doing>" <percent done>` (the number is optional; give it when you can tell, e.g. step 3 of 5 = 60)
 - last thing: `node scripts/agent-status.mjs deploy-check done "<the result in one line>"`, or `... deploy-check fail "<what went wrong>"`
 Keep the lines short and plain; never put keys or other secrets in them.
