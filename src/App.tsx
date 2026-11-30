@@ -3,12 +3,16 @@ import { ROOMS, roomById } from './rooms';
 import { href, useRoute } from './router';
 import { Overview } from './components/Overview';
 import { Library } from './views/Library';
-import { Detail } from './views/Detail';
-import { TrophyRoom } from './views/TrophyRoom';
 import { SearchIcon, Toaster } from './ui/kit';
 import { OPEN_EVENT, openCommandMenu } from './components/commandBus';
 
 const CommandMenu = lazy(() => import('./components/CommandMenu'));
+// pages opened less often load on demand, so the app starts faster
+const DataPage = lazy(() => import('./views/DataPage').then(m => ({ default: m.DataPage })));
+const Detail = lazy(() => import('./views/Detail').then(m => ({ default: m.Detail })));
+const TrophyRoom = lazy(() => import('./views/TrophyRoom').then(m => ({ default: m.TrophyRoom })));
+/** While a page loads: an empty space the size of a page, no spinner (it takes a moment at most). */
+const PageLoading = () => <div className="min-h-[60dvh]" aria-busy="true" />;
 
 /** Loads the command menu the first time it is asked for (Ctrl/⌘K or the search button). */
 function CommandMenuLoader() {
@@ -24,7 +28,6 @@ function CommandMenuLoader() {
   return wanted ? <Suspense fallback={null}><CommandMenu /></Suspense> : null;
 }
 import { store } from './data/store';
-import { DataPage } from './views/DataPage';
 
 function TopBar({ active }: { active?: string }) {
   return (
@@ -111,11 +114,11 @@ export function App() {
       <TopBar active={isData ? 'data' : room?.id} />
       <main>
         {isData ? (
-          <DataPage />
+          <Suspense fallback={<PageLoading />}><DataPage /></Suspense>
         ) : isItem ? (
-          <Detail id={second} />
+          <Suspense fallback={<PageLoading />}><Detail id={second} /></Suspense>
         ) : room?.id === 'trophies' ? (
-          <TrophyRoom room={room} tab={second} />
+          <Suspense fallback={<PageLoading />}><TrophyRoom room={room} tab={second} /></Suspense>
         ) : room ? (
           <Library key={room.id} room={room} />
         ) : (
