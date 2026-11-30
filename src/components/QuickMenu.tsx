@@ -69,6 +69,14 @@ export function useQuickMenu(room: RoomId) {
       cancel();
       show(a);
     },
+    // keyboard: the context-menu key or Shift+F10 on a focused cover opens the menu too
+    onKeyDown: (e: React.KeyboardEvent) => {
+      if (e.key !== 'ContextMenu' && !(e.shiftKey && e.key === 'F10')) return;
+      const a = itemLink(e.target);
+      if (!a) return;
+      e.preventDefault();
+      show(a);
+    },
     onClickCapture: (e: React.MouseEvent) => {
       if (swallow.current) { e.preventDefault(); e.stopPropagation(); swallow.current = false; }
     },
@@ -128,7 +136,10 @@ function QuickMenu({ room, id, from, onClose }: { room: RoomId; id: string; from
     addEventListener('keydown', onKey);
     const html = document.documentElement, overflow = html.style.overflow;
     html.style.overflow = 'hidden';
-    return () => { removeEventListener('keydown', onKey); html.style.overflow = overflow; prev?.focus?.({ preventScroll: true }); };
+    // the page behind can't take focus or clicks while the menu is open (keeps Tab inside the menu)
+    const root = document.getElementById('root');
+    if (root) root.inert = true;
+    return () => { removeEventListener('keydown', onKey); html.style.overflow = overflow; if (root) root.inert = false; prev?.focus?.({ preventScroll: true }); };
   }, [onClose]);
 
   // drag the menu down to close it (anywhere but on a button); the lifted cover goes along

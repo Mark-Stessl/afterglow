@@ -28,7 +28,7 @@ export function Chip({ on, onClick, children, count }: { on: boolean; onClick: (
       )}
     >
       {children}
-      {count != null && <span className={cn('tabular-nums', on ? 'text-ink/60' : 'text-muted/70')}>{count}</span>}
+      {count != null && <span className={cn('tabular-nums', on ? 'text-ink' : 'text-muted')}>{count}</span>}
     </button>
   );
 }

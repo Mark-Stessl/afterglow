@@ -41,7 +41,7 @@ export function Switch({ on, onChange, label, disabled }: { on: boolean; onChang
   return (
     <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled}
       onClick={e => { e.stopPropagation(); onChange(!on); }}
-      className={cn('relative h-[30px] w-[50px] shrink-0 cursor-pointer rounded-full shadow-[inset_0_1px_2px_#0008] transition-colors duration-200 disabled:cursor-wait disabled:opacity-60',
+      className={cn('relative h-[30px] w-[50px] shrink-0 cursor-pointer rounded-full before:absolute before:-inset-y-[7px] before:-inset-x-1 shadow-[inset_0_1px_2px_#0008] transition-colors duration-200 disabled:cursor-wait disabled:opacity-60',
         on ? 'bg-[#4ade80]' : 'bg-[#2f2e3a]')}>
       <span aria-hidden="true" className={cn('absolute left-[3px] top-[3px] h-6 w-6 rounded-full bg-[#f4f2f8] shadow-[0_2px_5px_#0007] transition-transform duration-300 ease-[cubic-bezier(.3,1.5,.5,1)] motion-reduce:transition-none',
         on && 'translate-x-5')} />
@@ -80,7 +80,7 @@ export function SettingRow({ id, icon, color, title, sub, state, dot, right, onA
                 {state}
               </span>
             )}
-            {(children || onAction) && <span aria-hidden="true" className={cn('text-lg text-[#6b6878] transition-transform duration-300 ease-[cubic-bezier(.23,1,.32,1)]', open && 'rotate-90')}>›</span>}
+            {(children || onAction) && <span aria-hidden="true" className={cn('text-lg text-[#8a8798] transition-transform duration-300 ease-[cubic-bezier(.23,1,.32,1)]', open && 'rotate-90')}>›</span>}
           </>
         )}
       </div>

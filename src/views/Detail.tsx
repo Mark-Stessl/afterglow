@@ -94,7 +94,7 @@ function Seasons({ item, light, onCover }: { item: Item; light: string; onCover?
         </span>
       </div>
       {/* the seasons side by side as small tiles; tap one to count its episodes in the panel below */}
-      <div ref={rail} role="tablist" aria-label="Seasons" className="-mx-5 mt-3 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
+      <div ref={rail} role="group" aria-label="Seasons" className="-mx-5 mt-3 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
         {list.map((x, i) => {
           const done = seasonDone(x);
           const max = epTotal(x);
@@ -104,7 +104,7 @@ function Seasons({ item, light, onCover }: { item: Item; light: string; onCover?
           const share = movie ? (done ? 1 : 0) : max ? Math.min(1, seen / max) : 0;
           const picked = i === sel;
           return (
-            <button key={x.id} type="button" role="tab" aria-selected={picked} onClick={() => setSel(i)}
+            <button key={x.id} type="button" aria-pressed={picked} aria-label={`${x.label}${done ? ', seen' : ''}`} onClick={() => setSel(i)}
               className={cn('relative w-[92px] shrink-0 cursor-pointer rounded-xl border bg-surface px-2.5 pb-2.5 pt-2 text-left transition-colors pointer-coarse:w-[100px]',
                 picked ? 'bg-raised' : 'border-line hover:border-muted')}
               style={picked ? { borderColor: light, boxShadow: `0 0 0 1px ${light}, 0 0 18px color-mix(in oklab, ${light} 25%, transparent)` } : undefined}>
@@ -127,7 +127,7 @@ function Seasons({ item, light, onCover }: { item: Item; light: string; onCover?
         const behindHere = x.aired != null && max && out < max ? `${out} out` : '';
         const movie = x.format === 'MOVIE';
         return (
-          <div role="tabpanel" className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-xl border border-line bg-surface px-4 py-3">
+          <div role="region" aria-label={x.label} className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-xl border border-line bg-surface px-4 py-3">
             {x.cover && <SeasonCover key={x.id} src={x.cover} />}
             <div className="min-w-0 flex-1 basis-40">
               <div className="flex items-center gap-2 font-semibold">

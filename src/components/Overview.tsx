@@ -147,7 +147,7 @@ export function Overview() {
                 <nav aria-label="Rooms" className="absolute bottom-4 left-1/2 hidden -translate-x-1/2 items-stretch gap-1 rounded-2xl border border-white/15 bg-black/45 p-1.5 shadow-[0_10px_30px_rgba(0,0,0,.5),inset_0_1px_0_rgba(255,255,255,.1)] backdrop-blur-md md:flex lg:left-auto lg:right-6 lg:translate-x-0 xl:left-1/2 xl:right-auto xl:-translate-x-1/2">
                   {ROOMS.map((r, i) => (
                     <a key={r.id} href={href(r.id)} onClick={e => { e.preventDefault(); enter(i); }}
-                      className="flex min-w-[96px] flex-col items-center gap-1 rounded-xl px-3 py-2 text-[13px] text-white/85 no-underline transition-colors hover:bg-white/10 hover:text-white">
+                      className="flex min-w-[96px] flex-col items-center gap-1 rounded-xl px-3 py-2 text-[13px] pointer-coarse:min-h-11 pointer-coarse:justify-center text-white/85 no-underline transition-colors hover:bg-white/10 hover:text-white">
                       <span aria-hidden="true" className="h-1.5 w-6 rounded-full" style={{ background: r.light }} />
                       {r.name}
                     </a>

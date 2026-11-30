@@ -109,7 +109,7 @@ function Spine({ item }: { item: Item }) {
           <span aria-hidden="true" className="ribbon absolute right-[12%] top-0 w-[4px]" style={{ height: `${Math.max(8, share * 100)}%`, background: RIBBON }} />
         )}
         <span className={cn('relative mb-[4%] mt-[6%] flex w-full flex-col items-center py-1', parts.foot2 === 'soon' ? 'bg-amber text-[#1a1206]' : parts.foot2 === 'obi' ? 'bg-white text-[#111]' : item.type === 'manga' ? 'bg-[#f2ead8] text-[#2a1d14]' : 'bg-black/55 text-[#f2ead8]')}>
-          {parts.foot[0] && <span className="text-[8px] uppercase leading-none tracking-wider opacity-70">{parts.foot[0]}</span>}
+          {parts.foot[0] && <span className="text-[9px] uppercase leading-none tracking-wide opacity-80">{parts.foot[0]}</span>}
           <span className="font-display text-[12px] font-bold leading-tight tabular-nums">{parts.foot[1]}</span>
         </span>
       </span>

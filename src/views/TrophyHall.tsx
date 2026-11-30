@@ -36,7 +36,7 @@ const rankName = (level: number) =>
 
 function Eyebrow({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <h3 className={cn('m-0 mb-3 flex items-center gap-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.24em] text-[#c9b07a] after:h-px after:flex-1 after:bg-[linear-gradient(90deg,#c9b07a55,transparent)]', className)}>{children}</h3>
+    <h2 className={cn('m-0 mb-3 flex items-center gap-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.24em] text-[#c9b07a] after:h-px after:flex-1 after:bg-[linear-gradient(90deg,#c9b07a55,transparent)]', className)}>{children}</h2>
   );
 }
 
@@ -66,7 +66,7 @@ function RankPlaque() {
         <div className="absolute inset-0 grid place-items-center text-center">
           <div>
             <b className="block bg-[linear-gradient(180deg,#f3d99a,#b98a3a_60%,#6e4c19)] bg-clip-text font-serif text-[34px] font-extrabold leading-none text-transparent [filter:drop-shadow(0_1px_0_#000)] sm:text-[46px]">{s.level.level}</b>
-            <span className="font-mono text-[9px] font-semibold tracking-[0.3em] text-[#c9b07a] sm:text-[9.5px]">LEVEL</span>
+            <span className="font-mono text-[11px] font-semibold tracking-[0.3em] text-[#c9b07a]">LEVEL</span>
           </div>
         </div>
       </div>
@@ -108,7 +108,7 @@ function Portrait({ item, at }: { item: Item; at?: string | null }) {
       </span>
       <span className="mt-2.5 flex h-[38px] w-full flex-col items-center justify-center rounded-[3px] bg-[linear-gradient(180deg,#e8cf8f,#a57d33)] px-2 text-center text-[#2a1d08] shadow-[inset_0_1px_0_#fff8,0_3px_6px_#0008]">
         <b className="block w-full truncate font-serif text-[11.5px] font-bold leading-tight">{item.title}</b>
-        <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em] opacity-75">{at ? new Date(at).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) : 'Platinum'}</span>
+        <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.1em] opacity-80">{at ? new Date(at).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) : 'Platinum'}</span>
       </span>
     </a>
   );

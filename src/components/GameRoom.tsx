@@ -214,7 +214,7 @@ export function ConsoleBoard({ items, value, onPick }: { items: Item[]; value: C
                   style={{ filter: on ? 'drop-shadow(0 0 10px rgba(91,140,255,.6))' : undefined }}>{MODEL[k].el(on)}</span>
                 <span className={cn('flex h-11 flex-col items-center justify-center leading-tight', on ? 'text-white [text-shadow:0_0_8px_#5b8cff]' : 'text-[#9aa6e0]')}>
                   <span className="text-[11px] font-semibold whitespace-nowrap sm:text-xs">{k === 'all' ? <><span className="sm:hidden">All</span><span className="max-sm:hidden">All games</span></> : LABEL[k]}</span>
-                  <span className="text-[10px] tabular-nums opacity-75 sm:text-[11px]">{n}<span className="sr-only"> {n === 1 ? 'game' : 'games'}</span></span>
+                  <span className="text-[11px] tabular-nums opacity-80">{n}<span className="sr-only"> {n === 1 ? 'game' : 'games'}</span></span>
                   <i aria-hidden="true" className="mt-0.5 block h-[3px] w-6 rounded-full transition-[background,box-shadow] duration-300"
                     style={on ? { background: 'linear-gradient(90deg,#5B8CFF,#ff4fa3)', boxShadow: '0 0 10px 1px rgba(255,79,163,.7)' } : { background: 'transparent' }} />
                 </span>

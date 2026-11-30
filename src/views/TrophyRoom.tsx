@@ -2,7 +2,7 @@
  * The trophy room: display case (trophies, 3D when the device can) with the hall below it (TrophyHall),
  * the scoreboard (stats) and the departures board (calendar). Everything also works without the 3D.
  */
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { store, useStoreVersion } from '../data/store';
 import { canDo3D } from '../components/Overview';
 import { RoomArt } from '../components/RoomArt';
@@ -44,6 +44,15 @@ function CaseStage({ cups }: { cups: FlatCup[] }) {
     const t = window.setTimeout(() => { idle = ric.requestIdleCallback ? ric.requestIdleCallback(() => setStart(true), { timeout: 1500 }) : window.setTimeout(() => setStart(true), 200); }, 450);
     return () => { clearTimeout(t); if (idle) (ric.cancelIdleCallback ? ric.cancelIdleCallback(idle) : clearTimeout(idle)); };
   }, [mode]);
+  // the case must not swallow the page's scrolling: only Ctrl/⌘ + wheel (trackpad pinch sends that too) reaches the 3D zoom
+  const wheelBox = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = wheelBox.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => { if (!e.ctrlKey && !e.metaKey) e.stopPropagation(); };
+    el.addEventListener('wheel', onWheel, { capture: true });
+    return () => el.removeEventListener('wheel', onWheel, { capture: true });
+  }, [mode]);
   const pick = (m: 'flat' | '3d') => { localStorage.setItem(CASE_KEY, m); setMode(m); };
   const switcher = canDo3D() && (
     <button type="button" onClick={() => pick(mode === 'flat' ? '3d' : 'flat')}
@@ -56,7 +65,7 @@ function CaseStage({ cups }: { cups: FlatCup[] }) {
     <div>
     <section aria-label="Display case" className="relative overflow-hidden rounded-xl border border-line bg-[radial-gradient(70%_80%_at_50%_35%,#2a2018,#120d09_70%,#0a0806)]">
       <div aria-hidden="true" className="absolute inset-x-[20%] top-0 h-[2px] bg-[#bff5ec] opacity-70 shadow-[0_0_30px_8px_rgba(94,234,212,.25)]" />
-      <div className={cn('h-[min(92vw,58vh,520px)] min-h-[280px] cursor-grab transition-opacity duration-700 active:cursor-grabbing', ready ? 'opacity-100' : 'opacity-0')}>
+      <div ref={wheelBox} className={cn('h-[min(92vw,58vh,520px)] min-h-[280px] cursor-grab transition-opacity duration-700 active:cursor-grabbing', ready ? 'opacity-100' : 'opacity-0')}>
         {start && (
           <Suspense fallback={null}>
             <Vitrine cups={games.map(item => ({ item }))} onReady={() => setReady(true)} onPick={id => { location.hash = href('item', id); }} />
@@ -70,7 +79,7 @@ function CaseStage({ cups }: { cups: FlatCup[] }) {
         </div>
       )}
       <p className="pointer-events-none absolute inset-x-0 bottom-3 m-0 px-4 text-center text-[13px] text-muted">
-        {games.length ? `${games.length} platinum · drag to look, pinch or scroll to zoom, click a cup for its trophies` : 'No platinum here yet. The case is waiting.'}
+        {games.length ? `${games.length} platinum · drag to look, pinch or Ctrl + scroll to zoom, click a cup for its trophies` : 'No platinum here yet. The case is waiting.'}
       </p>
     </section>
     {switcher}

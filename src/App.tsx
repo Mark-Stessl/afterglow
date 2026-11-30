@@ -185,8 +185,10 @@ export function App() {
 
   return (
     <div className="min-h-dvh">
+      {/* keyboard users jump past the top bar (a plain #main link would change the hash route) */}
+      <a href="#main" className="skip-link" onClick={e => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a>
       <TopBar active={isData ? 'data' : room?.id} />
-      <main>
+      <main id="main" tabIndex={-1} className="outline-none">
         {isData ? (
           <Suspense fallback={<PageLoading kind="settings" />}><DataPage /></Suspense>
         ) : isItem ? (

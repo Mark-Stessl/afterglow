@@ -54,7 +54,7 @@ export function MonthCalendar({ entries }: { entries: CalendarEntry[] }) {
         <button type="button" aria-label="Next month" className={navBtn} onClick={() => step(1)}>›</button>
       </div>
 
-      <div className="grid grid-cols-7 gap-1 pb-1 text-center font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">
+      <div className="grid grid-cols-7 gap-1 pb-1 text-center font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
         {WEEK.map(w => <div key={w} className="py-1">{w}</div>)}
       </div>
       <div className="grid grid-cols-7 gap-1">
