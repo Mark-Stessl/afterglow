@@ -118,3 +118,10 @@ describe('release wording', () => {
     expect(releaseWords({}, now).short).toBe('Date TBA');
   });
 });
+
+describe('+1 on games', () => {
+  it('games and movies have no +1 (trophies are ticked in their list)', () => {
+    expect(plusOneLabel({ id: 'g', type: 'game', title: 'G', status: 'active', addedAt: '', updatedAt: '', trophies: [{ id: 't', name: 't', desc: '', tier: 'bronze', done: false }] })).toBeNull();
+    expect(plusOneLabel({ id: 'm', type: 'movie', title: 'M', status: 'planned', addedAt: '', updatedAt: '' })).toBeNull();
+  });
+});

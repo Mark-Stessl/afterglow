@@ -149,8 +149,9 @@ export function mediaProgress(item: Item): number | null {
 
 /* ---------- +1: next episode, chapter, season or trophy ---------- */
 
-export function plusOneLabel(item: Item): 'Trophy' | 'Season' | 'Chapter' | 'Episode' | null {
-  if (item.type === 'game') return (item.trophies || []).some(t => !t.done && t.tier !== 'platinum') ? 'Trophy' : null;
+export function plusOneLabel(item: Item): 'Season' | 'Chapter' | 'Episode' | null {
+  // games have no +1: trophies are ticked one by one in their list (a "+1 trophy" used to store a fake episode)
+  if (item.type === 'game' || item.type === 'movie') return null;
   if (item.type === 'series' && !item.seasonList?.some(x => x.episodes)) return item.seasons && (item.seasonSeen || 0) < item.seasons ? 'Season' : null;
   if (item.type === 'manga') return item.chapters && (item.chaptersRead || 0) >= item.chapters ? null : 'Chapter';
   if (!['series', 'anime'].includes(item.type)) return null;
@@ -161,6 +162,7 @@ export function plusOneLabel(item: Item): 'Trophy' | 'Season' | 'Chapter' | 'Epi
 }
 
 export function plusOne(item: Item) {
+  if (item.type === 'game' || item.type === 'movie') return;
   if (item.type === 'series' && !item.seasonList?.some(x => x.episodes)) {
     store.update(item.id, { seasonSeen: Math.min(item.seasons || Infinity, (item.seasonSeen || 0) + 1) });
     return;
@@ -274,4 +276,16 @@ export function attachMovies(item: Item, movies: Season[]) {
     list.push({ ...mv, id: uid(), format: 'MOVIE', label: undefined });
   });
   saveSeasons(item, list, { autoStatus: false });
+}
+
+/**
+ * Undo what the old "+1 trophy" stored in games: a made-up season with watched "episodes" and a watch log
+ * (which counted as watched days on the scoreboard). Games never have these otherwise. Runs once per load.
+ */
+export function cleanGamePlusOne() {
+  store.all('game').forEach(g => {
+    if (g.seasonList || g.watchLog || g.episodesSeen != null || g.episodes != null) {
+      store.update(g.id, { seasonList: undefined, watchLog: undefined, episodesSeen: undefined, episodes: undefined });
+    }
+  });
 }

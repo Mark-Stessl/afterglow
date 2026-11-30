@@ -6,6 +6,7 @@ import { startSync } from './data/sync';
 import { registerServiceWorker } from './pwa';
 import { startNewsChecks } from './news';
 import { setOnRateLimit } from './data/lookup';
+import { cleanGamePlusOne } from './data/items';
 import { toast } from './ui/kit';
 
 // A page still open on an older version asks for lazy parts (3D house, trophy case, command menu)
@@ -26,6 +27,9 @@ setOnRateLimit(seconds => {
   busySaidAt = Date.now();
   toast('AniList is busy', `Trying again in ${seconds} s, nothing to do`);
 });
+
+// tidy what the old "+1 trophy" button left in games (see items.ts)
+cleanGamePlusOne();
 
 startSync();
 registerServiceWorker();

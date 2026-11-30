@@ -176,9 +176,11 @@ function CoverEditor({ item }: { item: Item }) {
   };
   return (
     <>
-      <button type="button" className={cn(missing ? btn.primary : btn.secondary, btn.small)}
+      <button type="button" aria-label={missing ? 'Add a cover' : 'Change the cover'}
+        className={cn(missing ? btn.primary : btn.ghost, btn.small, 'gap-1.5')}
         onClick={() => { setUrl(item.cover && !item.cover.startsWith('data:') ? item.cover : ''); setPreview(item.cover || ''); setOpen(true); }}>
-        {missing ? 'Add cover' : 'Change cover'}
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2" /><path d="m4 16 4.5-4.5a1.5 1.5 0 0 1 2.1 0L16 17M14 13l1.5-1.5a1.5 1.5 0 0 1 2.1 0L20 14" /><circle cx="9" cy="8" r="1.5" /></svg>
+        {missing ? 'Add cover' : 'Cover'}
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title={missing ? 'Add a cover' : 'Change the cover'}>
         <div className="grid gap-5 sm:grid-cols-[140px_1fr]">
@@ -243,9 +245,13 @@ export function Detail({ id }: { id: string }) {
     <article data-room={room.id} className="room-page relative mx-auto w-full max-w-4xl px-5 pt-6 pb-28 md:pb-12">
       {/* the room's own material behind the page, as in its library (index.css: .room-backdrop) */}
       <div aria-hidden="true" className="room-backdrop" />
-      <a href={href(room.id)} className="inline-flex min-h-11 items-center gap-2 text-sm text-muted no-underline hover:text-text">
-        <span aria-hidden="true">←</span> {room.name}
-      </a>
+      {/* top row: back to the room, and the cover (it belongs to the picture, not to the rating and +1 below) */}
+      <div className="flex items-center justify-between gap-3">
+        <a href={href(room.id)} className="inline-flex min-h-11 items-center gap-2 text-sm text-muted no-underline hover:text-text">
+          <span aria-hidden="true">←</span> {room.name}
+        </a>
+        <CoverEditor item={item} />
+      </div>
 
       {item.type === 'movie' && <CinemaScreen key={item.id} item={item} className="mt-4" />}
       {item.type === 'game' && <GameStage key={item.id} item={item} className="mt-4" />}
@@ -289,7 +295,6 @@ export function Detail({ id }: { id: string }) {
                 +1 {plus.toLowerCase()}
               </HoldButton>
             )}
-            <CoverEditor item={item} />
           </div>
           {item.type === 'game' && <Playtime item={item} />}
         </div>
