@@ -343,7 +343,7 @@ export function BackLink({ to, children }: { to: string; children: ReactNode }) 
 export function PressHold({ onTap, onHold, className, children, label }: { onTap: () => void; onHold?: () => void; className?: string; children: ReactNode; label?: string }) {
   const fill = useRef<HTMLSpanElement>(null);
   // one press = one result: either a tap or a hold, never both (the click after a pointer press is ignored)
-  const press = useRef<{ t0: number; raf: number; done: boolean; holdable: boolean } | null>(null);
+  const press = useRef<{ t0: number; raf: number; timer: number; done: boolean; holdable: boolean } | null>(null);
   const fromPointer = useRef(false);
   const HOLD = 900, WAIT = 180; // the fill starts only after a short moment, so taps never flash it
   const setFill = (k: number, animate = false) => {
@@ -353,15 +353,15 @@ export function PressHold({ onTap, onHold, className, children, label }: { onTap
   };
   const down = () => {
     fromPointer.current = true;
-    const r = { t0: performance.now(), raf: 0, done: false, holdable: !!onHold };
+    const r = { t0: performance.now(), raf: 0, timer: 0, done: false, holdable: !!onHold };
     press.current = r;
     if (!onHold) return;
     const hold = onHold;
+    // a timer decides (animation frames can pause); the frames only draw the fill
+    r.timer = window.setTimeout(() => { if (press.current !== r) return; r.done = true; cancelAnimationFrame(r.raf); setFill(0, true); hold(); }, WAIT + HOLD);
     const step = () => {
-      if (press.current !== r) return;
-      const k = Math.min(1, Math.max(0, (performance.now() - r.t0 - WAIT) / HOLD));
-      setFill(k);
-      if (k >= 1) { r.done = true; setFill(0, true); hold(); return; }
+      if (press.current !== r || r.done) return;
+      setFill(Math.min(1, Math.max(0, (performance.now() - r.t0 - WAIT) / HOLD)));
       r.raf = requestAnimationFrame(step);
     };
     r.raf = requestAnimationFrame(step);
@@ -370,7 +370,7 @@ export function PressHold({ onTap, onHold, className, children, label }: { onTap
     const r = press.current;
     press.current = null;
     if (!r) return;
-    cancelAnimationFrame(r.raf);
+    cancelAnimationFrame(r.raf); clearTimeout(r.timer);
     setFill(0, true);
     if (tap && !r.done && (!r.holdable || performance.now() - r.t0 < WAIT + 120)) onTap();
   };

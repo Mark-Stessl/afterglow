@@ -22,16 +22,31 @@ const fmtDate = (d: string) => new Date(d.length === 10 ? d + 'T00:00:00' : d).t
 
 const stepBtn = 'grid h-9 w-9 shrink-0 cursor-pointer touch-none select-none place-items-center rounded-full bg-raised text-lg leading-none text-text shadow-[inset_0_1px_0_#ffffff14] transition-[background-color,transform,opacity] duration-150 hover:bg-line active:scale-90 disabled:cursor-default disabled:bg-transparent disabled:text-muted disabled:opacity-40 disabled:shadow-none pointer-coarse:h-11 pointer-coarse:w-11';
 
-/** − value + ; hold either button to keep counting. `get` reads the live value so held repeats never use a stale one. */
-function Stepper({ value, max, onChange, label, get }: { value: number; max?: number | null; onChange: (n: number) => void; label: string; get: () => number }) {
+/**
+ * − value + . Hold − to count down; with `hold`, holding + fills up and then takes the big step (the whole
+ * season, every chapter), otherwise holding + keeps counting. `get` reads the live value for held repeats.
+ */
+function Stepper({ value, max, onChange, label, get, hold }: { value: number; max?: number | null; onChange: (n: number) => void; label: string; get: () => number; hold?: () => void }) {
   const step = (d: number) => { const n = get() + d; if (n < 0 || (max && n > max)) return; tick(); onChange(n); };
   return (
     <div className="inline-flex items-center rounded-full border border-line bg-ink/60 p-1 shadow-[inset_0_1px_3px_#0006]" role="group" aria-label={label}>
       <HoldButton className={stepBtn} label={`One less (${label})`} disabled={value <= 0} onStep={() => step(-1)}>−</HoldButton>
       <span className="min-w-[4.25rem] text-center text-[15px] font-semibold tabular-nums"><Num value={value} />{max ? <span className="font-normal text-muted"> / {max}</span> : null}</span>
-      <HoldButton className={stepBtn} label={`One more (${label})`} disabled={!!max && value >= max} onStep={() => step(1)}>+</HoldButton>
+      {hold
+        ? <PressHold className={cn(stepBtn, 'p-0')} label={`One more, hold for all (${label})`} onTap={() => step(1)} onHold={hold}>+</PressHold>
+        : <HoldButton className={stepBtn} label={`One more (${label})`} disabled={!!max && value >= max} onStep={() => step(1)}>+</HoldButton>}
     </div>
   );
+}
+
+/** Hold +: run a big step, buzz, and offer Undo with the item as it was. */
+function bigStep(id: string, run: (it: Item) => number, title: string, unit: [string, string]) {
+  const it = store.get(id); if (!it) return;
+  const before = JSON.parse(JSON.stringify(it)) as Item;
+  const n = run(it);
+  if (!n) return;
+  tick(); navigator.vibrate?.(12);
+  toast(title, `${n} ${n === 1 ? unit[0] : unit[1]} marked`, { label: 'Undo', run: () => store.restore(before) });
 }
 
 /** The picked season's own cover, fading in when you switch seasons; gone if it does not load. */
@@ -127,7 +142,11 @@ function Seasons({ item, light, onCover }: { item: Item; light: string; onCover?
             {movie || (!max && item.type === 'series' && !item.seasonList?.length) ? (
               <Chip on={done} onClick={() => edit(i, { complete: !done, seen: !done ? (x.episodes || 1) : 0 })}>{done ? 'Seen' : 'Mark seen'}</Chip>
             ) : (
-              <Stepper label={`${x.label} episodes`} value={x.seen || 0} max={max} get={() => seasonsOf(store.get(item.id)!)[i]?.seen || 0} onChange={n => edit(i, { seen: n, complete: !!max && n >= max })} />
+              <div className="flex flex-col items-end gap-1">
+                <Stepper label={`${x.label} episodes`} value={x.seen || 0} max={max} get={() => seasonsOf(store.get(item.id)!)[i]?.seen || 0} onChange={n => edit(i, { seen: n, complete: !!max && n >= max })}
+                  hold={out - (x.seen || 0) > 1 ? () => bigStep(item.id, () => { const n = out - (seasonsOf(store.get(item.id)!)[i]?.seen || 0); if (n > 0) edit(i, { seen: out, complete: !!x.episodes && out >= x.episodes }); return Math.max(0, n); }, `${x.label} caught up`, ['episode', 'episodes']) : undefined} />
+                {out - (x.seen || 0) > 1 && <span className="text-[11px] text-muted">Hold + for the whole season</span>}
+              </div>
             )}
           </div>
         );
@@ -147,10 +166,9 @@ function Manga({ item }: { item: Item }) {
           {item.mdStatus && ` · ${item.mdStatus}`}
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          {!!item.chapters && read < Math.floor(item.chapters) && (
-            <button type="button" className={cn(btn.secondary, btn.small)} onClick={() => catchUp(store.get(item.id)!)}>Mark all read</button>
-          )}
+          {!!item.chapters && Math.floor(item.chapters) - read > 1 && <span className="text-[11px] text-muted">Hold + for all chapters</span>}
           <Stepper label="Chapters read" value={read} max={item.chapters ? Math.floor(item.chapters) : null}
+            hold={item.chapters && Math.floor(item.chapters) - read > 1 ? () => bigStep(item.id, it => finishCurrent(it).n, 'All caught up', ['chapter', 'chapters']) : undefined}
             get={() => Math.floor(store.get(item.id)?.chaptersRead || 0)} onChange={n => saveManga(store.get(item.id)!, { chaptersRead: n })} />
         </div>
       </div>
@@ -339,28 +357,9 @@ export function Detail({ id }: { id: string }) {
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-4">
             <Stars value={item.rating || 0} onChange={n => store.update(item.id, { rating: n })} />
-            {plus && (() => {
-              // hold: the rest of what is out (this season's episodes, or every chapter), with Undo
-              const rest = item.type === 'manga' ? (item.chapters ? Math.floor(item.chapters) - Math.floor(item.chaptersRead || 0) : 0)
-                : (() => { const cur = currentSeason(item); return cur && cur.format !== 'MOVIE' && item.seasonList?.length ? released(cur) - (cur.seen || 0) : 0; })();
-              const hold = rest > 1 ? () => {
-                const it = store.get(item.id); if (!it) return;
-                const before = JSON.parse(JSON.stringify(it)) as Item;
-                const r = finishCurrent(it);
-                if (!r.n) return;
-                tick(); navigator.vibrate?.(12);
-                toast(item.type === 'manga' ? 'All caught up' : `${r.what} caught up`, `${r.n} ${item.type === 'manga' ? (r.n === 1 ? 'chapter' : 'chapters') : (r.n === 1 ? 'episode' : 'episodes')} marked`, { label: 'Undo', run: () => store.restore(before) });
-              } : undefined;
-              return (
-                <span className="flex items-center gap-3">
-                  <PressHold className={cn(btn.primary, 'touch-none select-none')} onHold={hold}
-                    onTap={() => { const it = store.get(item.id); if (it && plusOneLabel(it)) { tick(); plusOne(it); } }}>
-                    +1 {plus.toLowerCase()}
-                  </PressHold>
-                  {hold && <span className="text-[12px] leading-tight text-muted">Hold for {item.type === 'manga' ? 'all chapters' : 'the whole season'}</span>}
-                </span>
-              );
-            })()}
+            {plus === 'Season' && (
+              <button type="button" className={btn.primary} onClick={() => { const it = store.get(item.id); if (it && plusOneLabel(it)) { tick(); plusOne(it); } }}>+1 season</button>
+            )}
           </div>
           {item.type === 'game' && <Playtime item={item} />}
         </div>
