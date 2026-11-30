@@ -129,16 +129,18 @@ export function TrophySection({ item }: { item: Item }) {
           <div className="mt-4 flex gap-2">
             {([['all', 'All'], ['open', 'Open'], ['done', 'Earned']] as const).map(([k, l]) => <Chip key={k} on={filter === k} onClick={() => setFilter(k)}>{l}</Chip>)}
           </div>
-          <ul className="m-0 mt-3 flex list-none flex-col gap-1 p-0">
+          <ul className="m-0 mt-3 flex list-none flex-col gap-2 p-0">
             {shown.map(t => (
-              <li key={t.id} className={cn('flex items-start gap-3 rounded-lg px-2 py-2.5', t.done ? '' : 'opacity-[0.82]')}>
+              <li key={t.id} className={cn('flex items-start gap-3 rounded-xl border border-line bg-surface py-3 pl-3 pr-2', t.done ? '' : 'opacity-[0.82]')}
+                // each trophy its own card: a stripe in its tier colour on the left
+                style={{ boxShadow: `inset 3px 0 0 ${TIERS[t.tier].hex}` }}>
                 <button type="button" aria-pressed={t.done} aria-label={t.done ? `Mark ${t.name} as open` : `Tick ${t.name}`}
                   onClick={() => toggleTrophy(item.id, t.id)}
                   className={cn('mt-0.5 grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-full border transition-colors pointer-coarse:-my-1.5 pointer-coarse:h-11 pointer-coarse:w-11',
                     t.done ? 'border-room-trophies bg-room-trophies text-ink' : 'border-line text-transparent hover:border-muted')}>
                   <Check />
                 </button>
-                <span className="mt-1 shrink-0"><TrophyCup tier={t.tier} /></span>
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full" style={{ background: `color-mix(in oklab, ${TIERS[t.tier].hex} 16%, transparent)` }}><TrophyCup tier={t.tier} /></span>
                 <div className="min-w-0 flex-1">
                   <div className="text-[15px] font-semibold leading-snug">
                     {t.name}
