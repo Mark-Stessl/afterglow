@@ -4,8 +4,8 @@ import * as Lookup from '../data/lookup';
 import * as PSN from '../data/psn';
 import * as Steam from '../data/steam';
 import * as Sync from '../data/sync';
-import type { CodedError } from '../data/worker';
-import { BusyButton, btn, cn, input, toast } from '../ui/kit';
+import { DEFAULT_WORKER, setWorkerUrl, workerUrl, type CodedError } from '../data/worker';
+import { BusyButton, ask, btn, cn, input, toast } from '../ui/kit';
 
 function Row({ title, state, children }: { title: string; state: string; children: ReactNode }) {
   return (
@@ -22,10 +22,64 @@ function Row({ title, state, children }: { title: string; state: string; childre
 const errText = (e: unknown) => {
   const c = (e as CodedError).code;
   return ({
-    network: 'The server is not reachable.', key_wrong: 'That key is not right.', already_claimed: 'Sync is already set up: use your key from Nightshelf instead.',
+    network: 'The server is not reachable.', key_wrong: 'That key is not right.', already_claimed: 'This server already has an owner: enter their key, or use your own server.',
     expired: 'Sign-in expired, connect again.', key_rejected: 'Steam does not accept this key.',
   } as Record<string, string>)[c] || (e as Error).message || 'Something went wrong.';
 };
+
+const DEPLOY = 'https://deploy.workers.cloudflare.com/?url=https://github.com/Mark-Stessl/afterglow/tree/main/worker';
+
+/**
+ * Which server this device talks to. Everyone can run their own on a free Cloudflare account
+ * (worker/ in the repo, one-click deploy), so their data and keys stay with them.
+ */
+function ServerRow() {
+  const current = workerUrl();
+  const own = current !== DEFAULT_WORKER;
+  const [url, setUrl] = useState('');
+  const [open, setOpen] = useState(false);
+  const host = (u: string) => { try { return new URL(u).host; } catch { return u; } };
+  const use = async (next: string) => {
+    if (next === current) return;
+    if (Sync.enabled() && !(await ask('Switch servers?', { text: 'Sync turns off on this device. Your library here stays as it is.', ok: 'Switch' }))) return;
+    Sync.disconnect();
+    try { localStorage.removeItem('afterglow.steam'); } catch { /* ignore */ }
+    setWorkerUrl(next);
+    toast('Server changed', next === DEFAULT_WORKER ? 'Back to the default server' : host(next));
+    setTimeout(() => location.reload(), 700);
+  };
+  const check = async () => {
+    const u = url.trim().replace(/\/+$/, '');
+    if (!/^https:\/\/[^\s/]+$/.test(u)) { toast('That is not a server address', 'It looks like https://afterglow-server.name.workers.dev'); return; }
+    try {
+      const r = await fetch(u + '/');
+      const d = await r.json();
+      if (d?.service !== 'nightshelf-psn') throw new Error();
+    } catch { toast('No Afterglow server there', 'Check the address, or deploy one first'); return; }
+    await use(u);
+  };
+  return (
+    <Row title="Server" state={own ? `Your own · ${host(current)}` : 'Default'}>
+      <p className="m-0">Sync, PlayStation, Steam and the manga checks go through a small server. You can run your own for free on Cloudflare, so your data and keys stay with you.</p>
+      {own && <button type="button" className={cn(btn.ghost, btn.small, 'mt-2 -ml-3')} onClick={() => use(DEFAULT_WORKER)}>Back to the default server</button>}
+      {!open ? (
+        <button type="button" className={cn(btn.ghost, btn.small, 'mt-1 -ml-3')} onClick={() => setOpen(true)}>{own ? 'Use another server' : 'Use your own server'}</button>
+      ) : (
+        <div className="mt-3 rounded-lg border border-line p-3">
+          <ol className="m-0 list-decimal space-y-1 pl-5">
+            <li><a href={DEPLOY} target="_blank" rel="noreferrer" className="text-amber underline-offset-2 hover:underline">Deploy to Cloudflare</a> (free account; press Deploy, storage is set up for you).</li>
+            <li>Copy the address Cloudflare shows, like <span className="font-mono text-text">https://afterglow-server.name.workers.dev</span>, and paste it here.</li>
+            <li>Then press “First device? Set up sync” below and keep the key safe.</li>
+          </ol>
+          <form className="mt-3 flex flex-wrap gap-2" onSubmit={e => { e.preventDefault(); void check(); }}>
+            <input value={url} onChange={e => setUrl(e.target.value)} placeholder="https://afterglow-server.name.workers.dev" inputMode="url" autoComplete="off" spellCheck={false} aria-label="Server address" className={cn(input, 'min-w-0 flex-1 basis-56 font-mono')} />
+            <button type="submit" className={btn.primary} disabled={url.trim().length < 12}>Use this server</button>
+          </form>
+        </div>
+      )}
+    </Row>
+  );
+}
 
 function SyncRow() {
   const [s, setS] = useState(Sync.syncStatus());
@@ -44,7 +98,7 @@ function SyncRow() {
         </div>
       ) : (
         <>
-          <p className="m-0">Uses the same server and key as Nightshelf, so both apps share one library.</p>
+          <p className="m-0">{workerUrl() === DEFAULT_WORKER ? 'Uses the same server and key as Nightshelf, so both apps share one library.' : 'On your own server: set it up once here, then connect your other devices with the key.'}</p>
           <form className="mt-3 flex flex-wrap gap-2" onSubmit={async e => {
             e.preventDefault();
             try { await Sync.connect(key); setKey(''); toast('Sync is on'); } catch (err) { toast('Could not connect', errText(err)); }
@@ -163,6 +217,7 @@ export function Connections() {
   return (
     <section className="rounded-xl border border-line bg-surface p-5">
       <h2 className="m-0 mb-4 text-lg font-semibold">Connections</h2>
+      <ServerRow />
       <SyncRow />
       <PsnRow />
       <SteamRow />
