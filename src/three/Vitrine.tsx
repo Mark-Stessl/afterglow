@@ -5,13 +5,14 @@
  * frameloop="demand": nothing renders while nothing moves.
  */
 import { Canvas, useThree, type ThreeEvent } from '@react-three/fiber';
-import { Environment, Lightformer, OrbitControls } from '@react-three/drei';
+import { Environment, Lightformer, OrbitControls, useGLTF } from '@react-three/drei';
 import { Bloom, EffectComposer, ToneMapping } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three';
 import type { Item } from '../data/types';
 import { loadCanvasImage } from './corsImage';
+import { modelUrl } from './models';
 
 export interface Cup { item: Item }
 
@@ -55,17 +56,39 @@ function medalTexture(item: Item, onUpdate: () => void) {
   return tex;
 }
 
-/** Cup profile turned on a lathe: foot, stem, knot, bowl with a rolled lip. */
-const CUP = (() => {
-  const p = [[0, 0], [0.11, 0], [0.11, 0.025], [0.07, 0.04], [0.03, 0.06], [0.025, 0.16], [0.045, 0.18], [0.025, 0.2], [0.03, 0.23],
-    [0.09, 0.27], [0.135, 0.34], [0.15, 0.42], [0.155, 0.47], [0.165, 0.48], [0.14, 0.48], [0.13, 0.43], [0.11, 0.35], [0, 0.3]];
-  return new THREE.LatheGeometry(p.map(([x, y]) => new THREE.Vector2(x, y)), 40);
-})();
+/**
+ * The platinum trophy, modelled in Blender (art/house.blend, scene "Trophy"): a lidded cup with loop handles and
+ * bands on a two-tier black plinth. Its empty "MedalAnchor" marks where the game's medal sits on the bowl.
+ */
+const PLATINUM = modelUrl('trophy/platinum.glb');
+useGLTF.preload(PLATINUM);
+function useTrophy() {
+  const { scene } = useGLTF(PLATINUM);
+  return useMemo(() => {
+    const a = scene.getObjectByName('MedalAnchor');
+    return { scene, medal: (a ? a.position.toArray() : [0, 0.43, 0.155]) as [number, number, number] };
+  }, [scene]);
+}
 
 function TrophyCup({ cup, pos, onPick }: { cup: Cup; pos: [number, number, number]; onPick: (id: string) => void }) {
   const invalidate = useThree(s => s.invalidate);
   const [hover, setHover] = useState(false);
   const tex = useMemo(() => medalTexture(cup.item, invalidate), [cup.item, invalidate]);
+  const { scene, medal } = useTrophy();
+  // each cup its own copy of the polished platinum, so only the hovered one shines brighter
+  const { obj, shine } = useMemo(() => {
+    const o = scene.clone(true);
+    let mat: THREE.MeshStandardMaterial | null = null;
+    o.traverse(n => {
+      const m = n as THREE.Mesh;
+      if (m.isMesh && (m.material as THREE.Material).name === 'Platinum') { mat = (m.material as THREE.MeshStandardMaterial).clone(); m.material = mat; }
+    });
+    return { obj: o, shine: mat as THREE.MeshStandardMaterial | null };
+  }, [scene]);
+  useEffect(() => {
+    if (!shine) return;
+    shine.roughness = hover ? 0.14 : 0.2; shine.envMapIntensity = hover ? 2.2 : 1.5; invalidate();
+  }, [hover, shine, invalidate]);
   useEffect(() => () => tex.dispose(), [tex]);
   useEffect(() => {
     document.body.style.cursor = hover ? 'pointer' : '';
@@ -78,20 +101,9 @@ function TrophyCup({ cup, pos, onPick }: { cup: Cup; pos: [number, number, numbe
     <group position={[pos[0], pos[1] + (hover ? 0.03 : 0), pos[2]]}
       onPointerOver={over} onPointerOut={() => setHover(false)}
       onClick={e => { e.stopPropagation(); onPick(cup.item.id); }}>
-      {/* black plinth */}
-      <mesh position={[0, 0.03, 0]}><boxGeometry args={[0.26, 0.06, 0.26]} /><meshStandardMaterial color="#111" roughness={0.35} /></mesh>
-      <mesh geometry={CUP} position={[0, 0.06, 0]}>
-        <meshStandardMaterial color={PLAT} metalness={0.95} roughness={hover ? 0.18 : 0.26} envMapIntensity={hover ? 2.2 : 1.5} side={THREE.DoubleSide} />
-      </mesh>
-      {/* handles */}
-      {[-1, 1].map(s => (
-        <mesh key={s} position={[s * 0.15, 0.46, 0]} rotation={[0, 0, s * 0.3]}>
-          <torusGeometry args={[0.055, 0.011, 10, 24, Math.PI]} />
-          <meshStandardMaterial color={PLAT} metalness={1} roughness={0.2} />
-        </mesh>
-      ))}
+      <primitive object={obj} />
       {/* the game as a medal on the bowl */}
-      <group position={[0, 0.43, 0.15]} rotation={[-0.12, 0, 0]}>
+      <group position={medal} rotation={[-0.12, 0, 0]}>
         <mesh rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.088, 0.088, 0.012, 32]} /><meshStandardMaterial color={PLAT} metalness={1} roughness={0.25} /></mesh>
         <mesh position={[0, 0, 0.0065]} rotation={[0, 0, 0]}>
           <circleGeometry args={[0.075, 32]} />
@@ -224,7 +236,9 @@ export default function Vitrine({ cups, onPick, onReady }: { cups: Cup[]; onPick
       </Environment>
       <group position={[0, 0, 0]}>
         <Cabinet rows={rows} cols={cols} />
-        {cups.map((cup, i) => <TrophyCup key={cup.item.id} cup={cup} pos={place(i)} onPick={onPick} />)}
+        <Suspense fallback={null}>
+          {cups.map((cup, i) => <TrophyCup key={cup.item.id} cup={cup} pos={place(i)} onPick={onPick} />)}
+        </Suspense>
       </group>
       <OrbitControls makeDefault target={[0, cy, 0]} enablePan screenSpacePanning enableZoom zoomToCursor zoomSpeed={0.8} enableDamping={!matchMedia("(prefers-reduced-motion: reduce)").matches} dampingFactor={0.12}
         minAzimuthAngle={-0.55} maxAzimuthAngle={0.55} minPolarAngle={Math.PI / 2 - 0.35} maxPolarAngle={Math.PI / 2 + 0.12} />
