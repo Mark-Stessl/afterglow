@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Preview · app icon</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; background:#050507; color:#ECEAF2; font:14px/1.4 Inter, system-ui, sans-serif; padding:24px 16px 40px; }
+  .wrap { max-width:1180px; margin:0 auto; }
+  h1 { font:700 22px "Space Grotesk", system-ui; margin:0 0 4px; }
+  .lead { color:#9A97AD; margin:0 0 22px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:18px; }
+  .opt { border-radius:20px; padding:18px; background:#101017; box-shadow:inset 0 0 0 1px #22222c; }
+  .opt h2 { margin:0; font:700 16px "Space Grotesk"; }
+  .opt p { margin:4px 0 14px; color:#9A97AD; font-size:12.5px; min-height:54px; }
+  .big { width:160px; height:160px; border-radius:36px; overflow:hidden; box-shadow:0 14px 30px #000a, 0 0 0 1px #ffffff12; }
+  .big svg, .app svg, .tab svg { width:100%; height:100%; display:block; }
+  .sizes { display:flex; align-items:flex-end; gap:16px; margin-top:16px; }
+  .app { width:60px; height:60px; border-radius:14px; overflow:hidden; box-shadow:0 6px 14px #000a; }
+  .tabbar { display:flex; align-items:center; gap:8px; padding:6px 12px; border-radius:10px 10px 0 0; background:#202128; font-size:12px; color:#d6d6de; }
+  .tab { width:16px; height:16px; border-radius:4px; overflow:hidden; }
+  .home { margin-top:26px; border-radius:30px; padding:26px; background:linear-gradient(160deg,#2b3a6b,#121a33); display:flex; gap:26px; flex-wrap:wrap; justify-content:center; }
+  .home figure { margin:0; text-align:center; font-size:11.5px; color:#e8ecf8; }
+  .home .app { margin:0 auto 6px; }
+  .other { width:60px; height:60px; border-radius:14px; background:#ffffff26; margin:0 auto 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>New app icon, in the style of the room cards</h1>
+  <p class="lead">Flat drawings like the room cards on the home screen: a night scene with warm light. Each shown big, at home-screen size and as a browser tab, then all four on a phone home screen.</p>
+  <div class="grid" id="grid"></div>
+  <div class="home" id="home"></div>
+</div>
+<script>
+  const W = { living: '#E2876A', cinema: '#F5B544', games: '#57E1FF', reading: '#FFD66B', trophies: '#5EEAD4' };
+  const glow = (id, c) => '<radialGradient id="' + id + '"><stop offset="0" stop-color="' + c + '" stop-opacity=".55"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient>';
+  const win = (x, y, w, h, c, id) => '<circle cx="' + (x + w / 2) + '" cy="' + (y + h / 2) + '" r="' + (w * 1.1) + '" fill="url(#' + id + ')"/><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="1.5" fill="' + c + '"/><path d="M' + (x + w / 2) + ' ' + y + 'v' + h + 'M' + x + ' ' + (y + h / 2) + 'h' + w + '" stroke="#2a1d16" stroke-width="1.2" opacity=".55"/>';
+
+  const ICONS = [
+    ['A · The house at night', 'Your home screen as an icon: the stone house with each room\'s window lit in its own colour, a warm door, a moon. The most "Afterglow".',
+      '<svg viewBox="0 0 128 128"><defs><linearGradient id="a-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101a40"/><stop offset="1" stop-color="#060914"/></linearGradient>'
+      + Object.entries(W).map(([k, c]) => glow('a-' + k, c)).join('') + glow('a-door', '#ffcf8a') + '</defs>'
+      + '<rect width="128" height="128" fill="url(#a-sky)"/><circle cx="100" cy="24" r="8" fill="#f4e7c4"/><circle cx="96" cy="21" r="8" fill="#101a40" opacity=".0"/>'
+      + '<g fill="#fff" opacity=".7"><circle cx="22" cy="18" r=".9"/><circle cx="46" cy="10" r=".7"/><circle cx="80" cy="14" r=".8"/><circle cx="118" cy="44" r=".7"/><circle cx="12" cy="40" r=".7"/></g>'
+      + '<rect x="0" y="104" width="128" height="24" fill="#0a0d1a"/><ellipse cx="64" cy="106" rx="34" ry="6" fill="#ffcf8a" opacity=".16"/>'
+      + '<path d="M20 58L64 26l44 32z" fill="#262833"/><path d="M20 58L64 26l44 32" fill="none" stroke="#e8e2d6" stroke-width="2" stroke-linejoin="round" opacity=".8"/>'
+      + '<rect x="26" y="56" width="76" height="50" fill="#4a3b30"/><rect x="26" y="56" width="76" height="3" fill="#5c4a3c"/>'
+      + win(33, 63, 16, 14, W.living, 'a-living') + win(56, 63, 16, 14, W.cinema, 'a-cinema') + win(79, 63, 16, 14, W.games, 'a-games')
+      + win(33, 84, 16, 14, W.reading, 'a-reading') + win(79, 84, 16, 14, W.trophies, 'a-trophies')
+      + '<circle cx="64" cy="94" r="14" fill="url(#a-door)"/><path d="M58 106V88a6 6 0 0 1 12 0v18z" fill="#ffcf8a"/><circle cx="67.5" cy="97" r=".9" fill="#7a4a20"/>'
+      + '</svg>'],
+    ['B · Five lights in a gable', 'The same idea, pared down: a white house outline with five glowing room lights inside. Reads best when the icon is tiny.',
+      '<svg viewBox="0 0 128 128"><defs><linearGradient id="b-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#141a3a"/><stop offset="1" stop-color="#07080f"/></linearGradient>'
+      + Object.entries(W).map(([k, c]) => glow('b-' + k, c)).join('') + '<radialGradient id="b-warm"><stop offset="0" stop-color="#ffcf8a" stop-opacity=".3"/><stop offset="1" stop-color="#ffcf8a" stop-opacity="0"/></radialGradient></defs>'
+      + '<rect width="128" height="128" fill="url(#b-bg)"/><ellipse cx="64" cy="102" rx="50" ry="22" fill="url(#b-warm)"/>'
+      + '<path d="M24 60L64 28l40 32v42H24z" fill="#0d1022" stroke="#F4F1FF" stroke-width="5" stroke-linejoin="round"/>'
+      + [[44, 62, 'living'], [64, 62, 'cinema'], [84, 62, 'games'], [52, 84, 'reading'], [76, 84, 'trophies']].map(([x, y, k]) => '<circle cx="' + x + '" cy="' + y + '" r="13" fill="url(#b-' + k + ')"/><rect x="' + (x - 6) + '" y="' + (y - 6) + '" width="12" height="12" rx="3" fill="' + W[k] + '"/>').join('')
+      + '</svg>'],
+    ['C · A lit window', 'One window at night with the living room behind it: a lamp, a sofa and a glowing TV. Cosy and calm.',
+      '<svg viewBox="0 0 128 128"><defs><linearGradient id="c-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d1530"/><stop offset="1" stop-color="#0d0a16"/></linearGradient>'
+      + '<linearGradient id="c-room" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffcf8a"/><stop offset="1" stop-color="#e2876a"/></linearGradient>' + glow('c-out', '#ffb86b') + '</defs>'
+      + '<rect width="128" height="128" fill="url(#c-wall)"/><circle cx="64" cy="64" r="56" fill="url(#c-out)" opacity=".7"/>'
+      + '<rect x="26" y="22" width="76" height="84" rx="4" fill="#2a1d16"/><rect x="31" y="27" width="66" height="74" rx="2" fill="url(#c-room)"/>'
+      + '<rect x="40" y="44" width="30" height="20" rx="2" fill="#11131f"/><rect x="42" y="46" width="26" height="16" rx="1" fill="#57E1FF" opacity=".85"/>'
+      + '<path d="M80 52h12l-3-8h-6z" fill="#fff4dc"/><path d="M86 52v30" stroke="#5a3a26" stroke-width="2"/>'
+      + '<rect x="36" y="76" width="50" height="14" rx="6" fill="#8a4a32"/><rect x="34" y="84" width="54" height="12" rx="5" fill="#a65a3e"/>'
+      + '<path d="M64 27v74M31 60h66" stroke="#2a1d16" stroke-width="4"/>'
+      + '<rect x="22" y="104" width="84" height="5" rx="2" fill="#3a2a20"/></svg>'],
+    ['D · Now showing', 'The cinema card as an icon: a glowing screen in a dark room with two rows of seats. Says "films and shows" right away.',
+      '<svg viewBox="0 0 128 128"><defs><linearGradient id="d-scr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6dc"/><stop offset="1" stop-color="#f5b544"/></linearGradient>'
+      + '<radialGradient id="d-beam" cx=".5" cy="0" r="1"><stop offset="0" stop-color="#ffe6a8" stop-opacity=".5"/><stop offset="1" stop-color="#ffe6a8" stop-opacity="0"/></radialGradient></defs>'
+      + '<rect width="128" height="128" fill="#120c0a"/><path d="M0 0h128v10H0z" fill="#7a171d"/>'
+      + '<path d="M0 10c6 30 6 80 2 118H0z" fill="#6a1318"/><path d="M128 10c-6 30-6 80-2 118h2z" fill="#6a1318"/>'
+      + '<rect x="20" y="22" width="88" height="50" rx="3" fill="url(#d-scr)"/><path d="M34 64l14-18 10 11 8-9 16 16z" fill="#c98a2c" opacity=".6"/><circle cx="88" cy="36" r="6" fill="#fff" opacity=".75"/>'
+      + '<path d="M64 72L14 128h100z" fill="url(#d-beam)" opacity=".45"/>'
+      + '<g fill="#2a1b1a"><rect x="14" y="88" width="22" height="16" rx="6"/><rect x="40" y="88" width="22" height="16" rx="6"/><rect x="66" y="88" width="22" height="16" rx="6"/><rect x="92" y="88" width="22" height="16" rx="6"/></g>'
+      + '<g fill="#3a2422"><rect x="6" y="106" width="26" height="22" rx="7"/><rect x="36" y="106" width="26" height="22" rx="7"/><rect x="66" y="106" width="26" height="22" rx="7"/><rect x="96" y="106" width="26" height="22" rx="7"/></g>'
+      + '</svg>'],
+  ];
+  document.getElementById('grid').innerHTML = ICONS.map(([n, d, svg]) => '<div class="opt"><h2>' + n + '</h2><p>' + d + '</p><div class="big">' + svg + '</div>'
+    + '<div class="sizes"><div class="app">' + svg + '</div><div><div class="tabbar"><span class="tab">' + svg + '</span>Afterglow</div></div></div></div>').join('');
+  document.getElementById('home').innerHTML = ICONS.map(([n, , svg]) => '<figure><div class="app">' + svg + '</div>' + n.split(' · ')[0] + '</figure>').join('')
+    + '<figure><div class="other"></div>Photos</figure><figure><div class="other"></div>Maps</figure>';
+</script>
+</body>
+</html>
