@@ -82,52 +82,40 @@ function SyncDot() {
   );
 }
 
+/**
+ * The bar at the top: a wide search (¾ of the bar, opens the command menu) and Settings. It takes the colour of
+ * the room you are in, a little darker (the room's ink); the rooms themselves are in the bar at the bottom.
+ */
 function TopBar({ active }: { active?: string }) {
+  const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
   return (
-    <header className="sticky top-0 z-10 border-b border-line/60 bg-ink/85 backdrop-blur pt-[env(safe-area-inset-top)]">
-      <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-5">
-        <a href={href()} className="flex min-h-11 items-center gap-2.5 text-text no-underline">
-          <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" className="h-7 w-7" />
-          <span className="font-display text-[17px] font-semibold">Afterglow</span>
+    <header data-room={active === 'data' ? 'settings' : active} className="sticky top-0 z-10 border-b border-line/60 bg-ink pt-[env(safe-area-inset-top)]">
+      <div className="mx-auto flex h-14 max-w-5xl items-center gap-3 px-4 sm:px-5">
+        <button type="button" onClick={openCommandMenu} aria-label={`Search (${mac ? '⌘' : 'Ctrl+'}K)`}
+          className="flex h-10 w-3/4 min-w-0 cursor-pointer items-center gap-2.5 rounded-xl bg-white/[0.06] px-3.5 text-left text-[14px] text-muted shadow-[inset_0_0_0_1px_rgba(255,255,255,.09)] transition-colors hover:bg-white/[0.09] hover:text-text pointer-coarse:h-11">
+          <SearchIcon />
+          <span className="min-w-0 flex-1 truncate">Search</span>
+          <kbd className="hidden rounded-md px-1.5 py-0.5 font-mono text-[11px] shadow-[inset_0_0_0_1px_rgba(255,255,255,.14)] md:inline">{mac ? '⌘K' : 'Ctrl K'}</kbd>
+        </button>
+        <a
+          href={href('data')}
+          aria-current={active === 'data' ? 'page' : undefined}
+          className="ml-auto flex min-h-11 shrink-0 items-center gap-2 rounded-md px-2 text-sm text-muted no-underline hover:text-text aria-[current=page]:text-text"
+        >
+          <SyncDot />
+          Settings
         </a>
-        <div className="flex items-center gap-1">
-        <nav aria-label="Rooms" className="hidden gap-1 md:flex">
-          {ROOMS.map(r => (
-            <a
-              key={r.id}
-              href={href(r.id)}
-              aria-current={active === r.id ? 'page' : undefined}
-              className="rounded-md px-3 py-2 text-sm text-muted no-underline hover:text-text aria-[current=page]:text-text"
-              style={active === r.id ? { boxShadow: `inset 0 -2px 0 ${r.light}` } : undefined}
-            >
-              {r.name}
-            </a>
-          ))}
-        </nav>
-          <button type="button" onClick={openCommandMenu} aria-label="Search (Ctrl+K)" title="Search (Ctrl+K)"
-            className="grid h-11 w-11 cursor-pointer place-items-center rounded-md text-muted transition-colors hover:text-text md:ml-1">
-            <SearchIcon />
-          </button>
-          <a
-            href={href('data')}
-            aria-current={active === 'data' ? 'page' : undefined}
-            className="flex min-h-11 items-center gap-2 rounded-md px-3 text-sm text-muted no-underline hover:text-text aria-[current=page]:text-text md:ml-2 md:border-l md:border-line md:pl-4"
-          >
-            <SyncDot />
-            Settings
-          </a>
-        </div>
       </div>
     </header>
   );
 }
 
-/** Phone: quick jump between rooms, like the concept says. */
-function BottomNav({ active }: { active?: string }) {
+/** Quick jump between rooms, at the bottom on every screen (on a computer as a centred bar; the home screen has its own). */
+function BottomNav({ active, home }: { active?: string; home?: boolean }) {
   return (
     <nav
       aria-label="Rooms"
-      className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface/95 backdrop-blur pb-[env(safe-area-inset-bottom)] md:hidden"
+      className={cn('fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface/95 backdrop-blur pb-[env(safe-area-inset-bottom)] md:left-1/2 md:right-auto md:w-[560px] md:-translate-x-1/2 md:rounded-t-2xl md:border-x', home && 'md:hidden')}
     >
       <ul className="m-0 grid list-none grid-cols-5 p-0">
         {ROOMS.map(r => (
@@ -205,7 +193,7 @@ export function App() {
         )}
       </main>
       {dir !== 0 && room && <div key={room.id} aria-hidden="true" className="room-wash" style={{ '--wash': room.light } as React.CSSProperties} />}
-      <BottomNav active={room?.id} />
+      <BottomNav active={room?.id} home={!room && !isData && !isItem} />
       <Toaster />
       <CommandMenuLoader />
     </div>

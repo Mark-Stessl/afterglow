@@ -124,7 +124,7 @@ export function Library({ room }: { room: Room }) {
     .sort(sorter(type !== 'game' && (s.sort === 'progress' || s.sort === 'playtime') ? 'added' : s.sort));
 
   return (
-    <section data-room={room.id} {...quick.handlers} className="room-page relative mx-auto w-full max-w-6xl px-5 pt-6 pb-28 md:pb-12">
+    <section data-room={room.id} {...quick.handlers} className="room-page relative mx-auto w-full max-w-6xl px-5 pt-6 pb-28 md:pb-24">
       {quick.menu}
       {/* the room's own material behind the whole page (index.css: .room-backdrop) */}
       <div aria-hidden="true" className="room-backdrop" />

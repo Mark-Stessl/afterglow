@@ -124,7 +124,7 @@ export function TrophyRoom({ room, tab = 'trophies' }: { room: Room; tab?: strin
   useStoreVersion();
   const active: Tab = (TABS.find(([k]) => k === tab)?.[0]) || 'trophies';
   return (
-    <section data-room="trophies" className="room-page relative mx-auto w-full max-w-5xl px-5 pt-6 pb-28 md:pb-12">
+    <section data-room="trophies" className="room-page relative mx-auto w-full max-w-5xl px-5 pt-6 pb-28 md:pb-24">
       <div aria-hidden="true" className="room-backdrop" />
       <BackLink to={href()}>Home</BackLink>
       <header className="mt-3 flex items-end gap-4">

@@ -309,7 +309,7 @@ export function Detail({ id }: { id: string }) {
   };
 
   return (
-    <article data-room={room.id} className="room-page relative mx-auto w-full max-w-4xl px-5 pt-6 pb-28 md:pb-12">
+    <article data-room={room.id} className="room-page relative mx-auto w-full max-w-4xl px-5 pt-6 pb-28 md:pb-24">
       {/* the room's own material behind the page, as in its library (index.css: .room-backdrop) */}
       <div aria-hidden="true" className="room-backdrop" />
       {/* top row: back to the room, and the cover (it belongs to the picture, not to the rating and +1 below) */}

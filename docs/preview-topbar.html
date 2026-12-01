@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Preview · top bar</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; background:#050507; color:#ECEAF2; font:14px/1.4 Inter, system-ui, sans-serif; padding:24px 16px 40px; }
+  .wrap { max-width:1180px; margin:0 auto; }
+  h1 { font:700 22px "Space Grotesk", system-ui; margin:0 0 4px; }
+  .lead { color:#9A97AD; margin:0 0 22px; }
+  h2 { font:700 15px "Space Grotesk"; margin:26px 0 8px; }
+  .screen { border-radius:18px; overflow:hidden; box-shadow:0 0 0 1px #ffffff14, 0 18px 40px #000a; position:relative; }
+  .page { height:150px; padding:18px 24px; }
+  .bar { display:flex; align-items:center; gap:12px; height:56px; padding:0 20px; border-bottom:1px solid #ffffff10; }
+  .search { flex:0 0 75%; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:flex; align-items:center; gap:10px; height:40px; padding:0 14px; border-radius:12px; background:#ffffff0d; box-shadow:inset 0 0 0 1px #ffffff14; color:#9A97AD; font-size:13.5px; }
+  .search kbd { margin-left:auto; font:600 11px ui-monospace, monospace; color:#9A97AD; padding:2px 6px; border-radius:6px; box-shadow:inset 0 0 0 1px #ffffff1f; }
+  .settings { margin-left:auto; display:flex; align-items:center; gap:8px; color:#ECEAF2; font-size:13.5px; }
+  .settings i { width:8px; height:8px; border-radius:50%; background:#4ade80; box-shadow:0 0 8px #4ade80; }
+  .t { font:700 26px "Space Grotesk"; }
+  .rooms { position:absolute; left:0; right:0; bottom:0; display:flex; justify-content:center; gap:28px; padding:8px 0 10px; background:#14141cf2; border-top:1px solid #262633; font-size:11px; color:#9A97AD; }
+  .rooms span { display:flex; flex-direction:column; align-items:center; gap:4px; }
+  .rooms b { width:20px; height:5px; border-radius:4px; opacity:.45; }
+  .rooms .on { color:#ECEAF2; } .rooms .on b { opacity:1; }
+  .phones { display:flex; gap:18px; flex-wrap:wrap; }
+  .phone { width:300px; border-radius:30px; overflow:hidden; box-shadow:0 0 0 8px #16151c, 0 18px 40px #000a; position:relative; height:250px; }
+  .phone .bar { padding:0 12px; gap:10px; }
+  .phone .search { flex:0 0 72%; }
+  .phone .search kbd { display:none; }
+  .phone .rooms { gap:16px; }
+  .note { color:#9A97AD; font-size:13px; margin-top:16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>New top bar</h1>
+  <p class="lead">No app name or icon. The search takes ¾ of the bar, Settings stays on the right. The bar takes the colour of the room you're in, a little darker. Because the room links no longer fit up top, the room bar from the phone moves to the bottom on the computer too.</p>
+  <div id="out"></div>
+  <p class="note">Home is still one tap away: the round back button on every room says "Home", and the search finds every room.</p>
+</div>
+<script>
+  // page background (top of the room's backdrop) and the bar: the same colour, darker
+  const rooms = [
+    ['Cinema', '#2c070c', '#160406', '#F5B544'],
+    ['Living room', '#24150f', '#120a06', '#E2876A'],
+    ['Game room', '#031420', '#010910', '#57E1FF'],
+  ];
+  const all = [['Cinema', '#F5B544'], ['Game', '#57E1FF'], ['Living', '#E2876A'], ['Manga', '#FFD66B'], ['Trophy', '#5EEAD4']];
+  const bar = (dark, kbd = true) => '<div class="bar" style="background:' + dark + '"><div class="search">⌕ Search your library, rooms, actions…' + (kbd ? '<kbd>Ctrl K</kbd>' : '') + '</div><span class="settings"><i></i>Settings</span></div>';
+  const nav = name => '<div class="rooms">' + all.map(([n, c]) => '<span class="' + (name.startsWith(n) ? 'on' : '') + '"><b style="background:' + c + '"></b>' + n + '</span>').join('') + '</div>';
+  let html = '<h2>Computer</h2>';
+  html += rooms.map(([n, bg, dark]) => '<div class="screen" style="margin-bottom:14px;background:' + bg + '">' + bar(dark) + '<div class="page"><div class="t">' + n + '</div></div>' + nav(n) + '</div>').join('');
+  html += '<h2>Phone</h2><div class="phones">' + rooms.map(([n, bg, dark]) => '<div class="phone" style="background:' + bg + '">' + bar(dark, false) + '<div class="page"><div class="t">' + n + '</div></div>' + nav(n) + '</div>').join('') + '</div>';
+  document.getElementById('out').innerHTML = html;
+</script>
+</body>
+</html>
