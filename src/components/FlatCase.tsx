@@ -36,7 +36,8 @@ function Cup({ id }: { id: number }) {
 
 export interface FlatCup { item: Item; at?: string | null }
 
-export function FlatCase({ cups, footer }: { cups: FlatCup[]; footer?: React.ReactNode }) {
+/** `idle`: what the plaque shows while no cup is lit (the "View in 3D" switch); without it, a hint to point at a cup. */
+export function FlatCase({ cups, footer, idle }: { cups: FlatCup[]; footer?: React.ReactNode; idle?: React.ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false), [many, setMany] = useState(false), [clamp, setClamp] = useState(0);
   const [lit, setLit] = useState<number | null>(null), [hover, setHover] = useState<number | null>(null);
@@ -72,7 +73,7 @@ export function FlatCase({ cups, footer }: { cups: FlatCup[]; footer?: React.Rea
             <b className="truncate font-display text-[13.5px] font-semibold text-text">{say.item.title}</b>
             {say.at && <span className="shrink-0 text-[11.5px] text-room-trophies">Platinum {day(say.at)}</span>}
           </span>
-        ) : cups.length ? (touch() ? 'Tap a cup' : 'Point at a cup') : 'No platinum here yet. The case is waiting.'}
+        ) : cups.length ? (idle ?? (touch() ? 'Tap a cup' : 'Point at a cup')) : 'No platinum here yet. The case is waiting.'}
       </div>
 
       <div ref={box} onMouseLeave={() => setHover(null)}

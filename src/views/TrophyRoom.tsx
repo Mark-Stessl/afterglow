@@ -60,7 +60,19 @@ function CaseStage({ cups }: { cups: FlatCup[] }) {
       {mode === 'flat' ? 'View in 3D' : 'Flat case'}
     </button>
   );
-  if (mode === 'flat') return <FlatCase cups={cups} footer={switcher} />;
+  if (mode === 'flat') {
+    // the plaque on top of the case is the way into 3D (it names a cup while you point at one)
+    const into3d = deviceCan3D() && (
+      <button type="button" onClick={() => pick('3d')}
+        className="-mx-4 -my-1.5 flex min-h-9 cursor-pointer items-center gap-2 px-4 py-1.5 font-semibold text-room-trophies hover:text-text">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+          <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9" />
+        </svg>
+        View in 3D
+      </button>
+    );
+    return <FlatCase cups={cups} idle={into3d || undefined} footer={cups.length ? undefined : switcher} />;
+  }
   return (
     <div>
     <section aria-label="Display case" className="relative overflow-hidden rounded-xl border border-line bg-[radial-gradient(70%_80%_at_50%_35%,#2a2018,#120d09_70%,#0a0806)]">
