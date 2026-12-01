@@ -12,7 +12,9 @@ import type { Item, Tier, Trophy } from '../data/types';
 import { href } from '../router';
 import { cn } from '../ui/kit';
 
-const BRASS = 'linear-gradient(135deg,#f3d99a,#b98a3a 45%,#6e4c19)';
+/** Platinum portraits shown before "Show all". */
+const HALL_FIRST = 10;
+const BRASS ='linear-gradient(135deg,#f3d99a,#b98a3a 45%,#6e4c19)';
 
 /** A metal coin for a tier (radial highlight, rim, embossed number). */
 const COIN: Record<Tier, string> = {
@@ -144,15 +146,34 @@ export function TrophyHall({ plats, year, hasAny }: { plats: { g: Item; p?: Trop
     .sort((a, b) => b.p.pct - a.p.pct)
     .slice(0, 6);
   const recent = recentTrophies(8);
+  // the ten newest platinums; the rest behind a button so the page stays short (folds again for another year)
+  const [open, setOpen] = useState(false);
+  const [seenYear, setSeenYear] = useState(year);
+  if (seenYear !== year) { setSeenYear(year); setOpen(false); }
+  const shown = open ? plats : plats.slice(0, HALL_FIRST);
   return (
     <section aria-label="Trophy hall" className="relative overflow-hidden rounded-[22px] border border-[#2a241b] bg-[radial-gradient(80%_50%_at_50%_0%,#5eead41a,transparent_70%),repeating-linear-gradient(90deg,#ffffff03_0_2px,transparent_2px_9px),linear-gradient(180deg,#16130f,#0c0a08)] p-3.5 sm:p-[22px]">
       <RankPlaque />
 
       <Eyebrow className="mt-6">Hall of fame · {plats.length} platinum{year === 'all' ? '' : ` in ${year}`}</Eyebrow>
       {plats.length ? (
-        <div className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-[repeat(auto-fill,minmax(130px,150px))] sm:justify-between sm:gap-x-[18px] sm:gap-y-[22px]">
-          {plats.map(({ g, p }) => <Portrait key={g.id} item={g} at={p?.doneAt} />)}
-        </div>
+        <>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-[repeat(auto-fill,minmax(130px,150px))] sm:justify-between sm:gap-x-[18px] sm:gap-y-[22px]">
+            {shown.map(({ g, p }) => <Portrait key={g.id} item={g} at={p?.doneAt} />)}
+          </div>
+          {plats.length > HALL_FIRST && (
+            <button type="button" aria-expanded={open}
+              onClick={e => {
+                const b = e.currentTarget;
+                // folding up from far below: keep the button where your eye is
+                if (open) requestAnimationFrame(() => b.scrollIntoView({ block: 'center' }));
+                setOpen(!open);
+              }}
+              className="mx-auto mt-5 block min-h-10 cursor-pointer rounded-full border border-[#c9a45a55] bg-[linear-gradient(180deg,#2a2216,#17120c)] px-5 font-mono text-[11.5px] font-semibold uppercase tracking-[0.16em] text-[#e8cf8f] shadow-[inset_0_1px_0_#fff1,0_6px_14px_#0008] hover:border-[#c9a45a] hover:text-[#f3e6c8]">
+              {open ? 'Show less' : `Show all ${plats.length}`}
+            </button>
+          )}
+        </>
       ) : (
         <p className="m-0 font-serif text-[15px] italic text-[#a39e93]">{year === 'all' || !hasAny ? 'The hall is waiting for its first platinum.' : `No platinum in ${year}. Pick another year above.`}</p>
       )}
