@@ -24,8 +24,15 @@ const PREF = 'afterglow.view';
 
 /** WebGL, no data saver, not a very weak device, and the user has not chosen the flat view. */
 export function canDo3D() {
+  try { return localStorage.getItem(PREF) !== 'flat' && deviceCan3D(); } catch { return false; }
+}
+
+/** The flat view was chosen for Home ("Show flat"). */
+export const prefersFlat = () => { try { return localStorage.getItem(PREF) === 'flat'; } catch { return false; } };
+
+/** The device itself: WebGL, no data saver, not a very weak device (whatever was chosen for Home). */
+export function deviceCan3D() {
   try {
-    if (localStorage.getItem(PREF) === 'flat') return false;
     const nav = navigator as Navigator & { connection?: { saveData?: boolean }; deviceMemory?: number };
     if (nav.connection?.saveData) return false;
     if ((nav.hardwareConcurrency || 4) <= 2 || (nav.deviceMemory ?? 4) < 2) return false;

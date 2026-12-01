@@ -4,7 +4,7 @@
  */
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { store, useStoreVersion } from '../data/store';
-import { canDo3D } from '../components/Overview';
+import { deviceCan3D, prefersFlat } from '../components/Overview';
 import { RoomArt } from '../components/RoomArt';
 import type { Room } from '../rooms';
 import { href } from '../router';
@@ -22,12 +22,12 @@ const zoomCase = async (k: number) => { const m = await import('../three/Vitrine
 
 /** The glass case in 3D. Nothing shows when the device cannot do 3D: the panels below carry everything. */
 const CASE_KEY = 'afterglow.case';
-/** Phones get the flat case (no WebGL, easy on the battery) unless 3D was asked for; no WebGL: always flat. */
+/** Phones get the flat case (easy on the battery) unless 3D was asked for; no WebGL: always flat. "Show flat" on Home only sets the default here: the case keeps its own choice and its "View in 3D" button. */
 const caseMode = (): 'flat' | '3d' => {
-  if (!canDo3D()) return 'flat';
+  if (!deviceCan3D()) return 'flat';
   const saved = localStorage.getItem(CASE_KEY);
   if (saved === 'flat' || saved === '3d') return saved;
-  return matchMedia('(max-width: 767px)').matches ? 'flat' : '3d';
+  return prefersFlat() || matchMedia('(max-width: 767px)').matches ? 'flat' : '3d';
 };
 
 function CaseStage({ cups }: { cups: FlatCup[] }) {
@@ -54,7 +54,7 @@ function CaseStage({ cups }: { cups: FlatCup[] }) {
     return () => el.removeEventListener('wheel', onWheel, { capture: true });
   }, [mode]);
   const pick = (m: 'flat' | '3d') => { localStorage.setItem(CASE_KEY, m); setMode(m); };
-  const switcher = canDo3D() && (
+  const switcher = deviceCan3D() && (
     <button type="button" onClick={() => pick(mode === 'flat' ? '3d' : 'flat')}
       className="relative z-[5] mx-auto mt-3 block min-h-10 cursor-pointer rounded-full px-4 text-[13px] text-muted underline-offset-2 hover:text-text hover:underline">
       {mode === 'flat' ? 'View in 3D' : 'Flat case'}
