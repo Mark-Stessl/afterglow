@@ -4,3 +4,4 @@ dist/
 .impeccable/hook.cache.json
 .playwright-mcp/
 .claude/agent-status.log
+*.blend1

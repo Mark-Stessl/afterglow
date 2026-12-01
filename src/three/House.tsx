@@ -7,7 +7,7 @@
  */
 import { houseMood, seasonDate, winter, type Mood, type MoodName } from './mood';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Environment, Lightformer, useGLTF, useTexture } from '@react-three/drei';
+import { Environment, Lightformer, useGLTF } from '@react-three/drei';
 import { Bloom, EffectComposer, N8AO, ToneMapping, Vignette } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
 import { createContext, Suspense, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react';
@@ -15,7 +15,6 @@ import * as THREE from 'three';
 import { ROOMS, type RoomId } from '../rooms';
 import { Halo, HaloScale } from './glow';
 import { modelUrl } from './models';
-import { B, Cy, type V3 } from './parts';
 import { Cinema } from './rooms/Cinema';
 import { Games } from './rooms/Games';
 import { Living } from './rooms/Living';
@@ -71,18 +70,6 @@ function distFor(aspect: number) {
   return Math.max(SPAN_H / 2 / t, (2 * HW + 5) / 2 / (t * aspect));
 }
 
-/* ---------- textures ---------- */
-
-function useTiled(name: string, rx: number, ry: number) {
-  const [map, nor] = useTexture([modelUrl(`house/${name}_diff.webp`), modelUrl(`house/${name}_nor.webp`)]);
-  return useMemo(() => {
-    const a = map.clone(), b = nor.clone();
-    [a, b].forEach(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.needsUpdate = true; });
-    a.colorSpace = THREE.SRGBColorSpace;
-    return { map: a, normalMap: b };
-  }, [map, nor, rx, ry]);
-}
-
 /** Dusk sky: deep blue above, a last glow at the horizon, a few soft clouds. */
 function skyTexture(m: Mood) {
   const c = document.createElement('canvas');
@@ -113,68 +100,8 @@ const COSY = 1.35;
 /** Pulls a light colour towards warm lamplight in winter. */
 const cosy = (c: string, on: boolean) => on ? `#${new THREE.Color(c).lerp(new THREE.Color('#ffa75a'), 0.3).getHexString()}` : c;
 /** Snow keeps a little of its own pale light (moonlight off the snow), most at night, hardly any by day. */
-const SNOW_GLOW: Record<MoodName, number> = { evening: 0.3, night: 0.26, dawn: 0.16, day: 0.04 };
+/* (snow on the ground and hedges belonged to the old hand-built garden; the Blender garden has none yet) */
 
-let snowParts: { box: THREE.BoxGeometry; tip: THREE.CylinderGeometry; mat: THREE.MeshStandardMaterial; patch: THREE.MeshStandardMaterial } | null = null;
-/** One box geometry and one material, shared by every bit of snow (sized by scale). */
-function snow(mood?: Mood) {
-  if (!snowParts) {
-    const mat = new THREE.MeshStandardMaterial({ color: '#e9eef7', roughness: 0.93, emissive: '#4a5a82', emissiveIntensity: 0.2 });
-    // soft, uneven patches for the ground: a few overlapping blobs fading out
-    const c = document.createElement('canvas');
-    c.width = c.height = 128;
-    const g = c.getContext('2d')!;
-    g.fillStyle = '#000'; g.fillRect(0, 0, 128, 128);
-    for (let i = 0; i < 7; i++) {
-      const x = 64 + Math.cos(i * 2.4) * 11 * (i % 3), y = 64 + Math.sin(i * 2.4) * 8 * (i % 3), r = 30 + (i * 11) % 22;
-      const rg = g.createRadialGradient(x, y, 2, x, y, r);
-      rg.addColorStop(0, 'rgba(255,255,255,.3)'); rg.addColorStop(0.6, 'rgba(255,255,255,.12)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
-      g.fillStyle = rg; g.fillRect(0, 0, 128, 128);
-    }
-    const patch = mat.clone();
-    Object.assign(patch, { alphaMap: new THREE.CanvasTexture(c), color: new THREE.Color('#bfc8d8'), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
-    snowParts = { box: new THREE.BoxGeometry(1, 1, 1), tip: new THREE.CylinderGeometry(0.02, 0.18, 0.75, 9), mat, patch };
-  }
-  if (mood) { snowParts.mat.emissiveIntensity = SNOW_GLOW[mood.name]; snowParts.patch.emissiveIntensity = 0; }
-  return snowParts;
-}
-
-/** A slab of snow (only drawn in winter). */
-function Snow({ p, s, rot }: { p: V3; s: V3; rot?: V3 }) {
-  const on = useContext(Snowy);
-  if (!on) return null;
-  const { box, mat } = snow();
-  return <mesh geometry={box} material={mat} position={p} scale={s} rotation={rot} />;
-}
-
-/** Snow on the ground: drifts against the flower beds, a layer on the beds, the fountain's lawn ring. */
-function GroundSnow() {
-  const { patch, mat } = snow();
-  const spots: [number, number, number, number][] = [ // x, z, width, depth
-    // drifted against the flower beds in front of the house
-    [-6.4, ZW + 1.75, 6.2, 1.5], [6.4, ZW + 1.75, 6.2, 1.5],
-    // (loose patches out on the lawn read as floating ovals from the camera: left out on purpose)
-  ];
-  return (
-    <group>
-      {spots.map(([x, z, w, d], i) => (
-        <mesh key={i} material={patch} position={[x, 0.012, z]} rotation={[-Math.PI / 2, 0, (i % 3) * 0.4]}>
-          <planeGeometry args={[w, d]} />
-        </mesh>
-      ))}
-      {/* a thin layer on the flower beds */}
-      {[-1, 1].map(sx => <Snow key={sx} p={[sx * (HW / 2 + 1.3), 0.175, ZW + 0.65]} s={[HW - 3.3, 0.03, 1.04]} />)}
-      {/* the lawn ring around the fountain */}
-      <mesh material={mat} position={[0, 0.245, ZW + 9]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[2.42, 3.5, 48]} />
-      </mesh>
-    </group>
-  );
-}
-
-/* ---------- the house ---------- */
-
-/** The front wall with the window and door openings cut out, in stone. */
 /**
  * The house itself, modelled in Blender (art/house.blend, exported to public/models/house/house.glb): white render on
  * a dark plinth, a low dark hipped roof with a gable and an arched window over the cinema, a porch roof on white
@@ -231,133 +158,104 @@ function PorchLights() {
   );
 }
 
-/** Driveway, lawn, plinth, hedges, little conifers, path lights, uplights on the stone. */
-function Grounds() {
-  const paving = useTiled('slate_driveway', 14, 9);
-  const bushes = useMemo(() => {
-    const out: { p: V3; s: number }[] = [];
-    for (let x = -HW + 0.5; x <= HW - 0.4; x += 0.62) {
-      if (Math.abs(x) < 2.8) continue; // the porch steps
-      out.push({ p: [x, 0.38, ZW + 0.55 + ((x * 7.3) % 0.2)], s: 0.42 + ((x * 13.1) % 0.12) });
-    }
-    return out;
-  }, []);
-  const lamps = [-11, -7.5, -4, 4, 7.5, 11];
-  const geo = useMemo(() => new THREE.IcosahedronGeometry(1, 1), []);
-  const mat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#1d3322', roughness: 0.95, flatShading: true }), []);
-  const ref = useRef<THREE.InstancedMesh>(null);
-  const caps = useRef<THREE.InstancedMesh>(null);
+/* ---------- garden ---------- */
+
+/** The fountain sits in a turning circle in front of the house (see art/house.blend, collection AfterglowGarden). */
+const FZ = ZW + 10.5;
+/** Bollard lights in the garden model: along the drive, round the turning circle, by the house corners. */
+const BOLLARDS: [number, number][] = [
+  ...[19, 23, 27, 31].flatMap(d => [[-3.7, ZW + d], [3.7, ZW + d]] as [number, number][]),
+  ...Array.from({ length: 8 }, (_, k) => { const a = Math.PI * (k + 0.5) / 4; return [Math.cos(a) * 7.9, FZ + Math.sin(a) * 7.9] as [number, number]; }),
+  [-(HW + 1.8), ZW + 1.6], [HW + 1.8, ZW + 1.6],
+];
+const GARDEN_GLOW: Record<string, number> = { BollardLight: 0.7 };
+
+/**
+ * The garden, modelled in Blender: lawn and paving with real textures (Poly Haven CC0), a turning circle with a
+ * stone fountain and falling water, a clipped hedge, firs in planters, bollards, and the scanned trees as cut-out
+ * cards (two crossed panels each, so they stay light enough for phones).
+ */
+function GardenModel() {
+  const { scene } = useGLTF(modelUrl('garden/garden.glb'));
+  const obj = useMemo(() => {
+    const root = scene.clone(true);
+    root.traverse(n => {
+      const mesh = n as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const mat = (mesh.material as THREE.MeshStandardMaterial).clone();
+      mesh.material = mat;
+      if (mat.name.startsWith('Card')) Object.assign(mat, { transparent: false, alphaTest: 0.5, side: THREE.DoubleSide, depthWrite: true });
+      else if (mat.name === 'Water') Object.assign(mat, { transparent: true, depthWrite: false, roughness: 0.05, metalness: 0.2 });
+      else if (mat.name === 'WaterFall') Object.assign(mat, { transparent: true, depthWrite: false, side: THREE.DoubleSide });
+      if (mat.name === 'Lawn' || mat.name === 'Paving') mat.envMapIntensity = 0.4;
+      if (mat.emissiveIntensity > 0 && mat.emissive.getHex() !== 0) mat.emissiveIntensity *= GARDEN_GLOW[mat.name] ?? 1;
+      if (mat.transparent) mesh.renderOrder = 2;
+    });
+    return root;
+  }, [scene]);
+  return <primitive object={obj} />;
+}
+
+/** Pools of light in the garden: under the bollards, on the fountain, the uplights on the facade, window light on the paving. */
+function GardenLights() {
   const on = useContext(Snowy), k = on ? COSY : 1;
-  useEffect(() => {
-    const m = ref.current; if (!m) return;
-    const o = new THREE.Object3D();
-    bushes.forEach((b, i) => { o.position.set(...b.p); o.scale.set(b.s, b.s * 0.85, b.s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); });
-    m.instanceMatrix.needsUpdate = true;
-    // winter: a flattened white cap on each bush, poking just out of its top
-    const c = caps.current; if (!c) return;
-    bushes.forEach((b, i) => { o.position.set(b.p[0], b.p[1] + b.s * 0.51, b.p[2]); o.scale.set(b.s * 0.82, b.s * 0.38, b.s * 0.82); o.rotation.y = i; o.updateMatrix(); c.setMatrixAt(i, o.matrix); });
-    c.instanceMatrix.needsUpdate = true;
-  }, [bushes, on]);
   return (
     <group>
-      {/* wet slate driveway: low roughness so the lights catch in it */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 8]}>
-        <planeGeometry args={[70, 36]} />
-        <meshStandardMaterial {...paving} color="#a9abb4" roughness={0.28} metalness={0.1} envMapIntensity={1.2} />
-      </mesh>
-      {/* flower bed and hedge along the front */}
-      <B p={[-HW / 2 - 1.3, 0.08, ZW + 0.65]} s={[HW - 3.2, 0.16, 1.1]} c="#16231a" r={1} />
-      <B p={[HW / 2 + 1.3, 0.08, ZW + 0.65]} s={[HW - 3.2, 0.16, 1.1]} c="#16231a" r={1} />
-      <instancedMesh ref={ref} args={[geo, mat, bushes.length]} />
-      {on && <instancedMesh ref={caps} args={[geo, snow().mat, bushes.length]} />}
-      {on && <GroundSnow />}
-      {/* little conifers between the bays and at the corners */}
-      {[-HW + 0.2, -BAY / 2, BAY / 2, HW - 0.2].map(x => (
-        <group key={x} position={[x, 0, ZW + 0.75]}>
-          <Cy p={[0, 1.45, 0]} rt={0.02} rb={0.55} h={2.7} seg={9} c="#18301e" r={0.95} />
-          {on && <mesh geometry={snow().tip} material={snow().mat} position={[0, 2.43, 0]} />}
-          <Halo p={[0, 1.2, -0.3]} size={[1.2, 3.2]} color="#ffcf8a" strength={0.18} />
-        </group>
-      ))}
-      {/* uplights washing the stone between the windows */}
-      {[-BAY / 2, BAY / 2].map(x => (
-        <Halo key={x} p={[x, 4.4, ZW + 0.05]} size={[1.8, 9.5]} color="#ffbf73" strength={0.42} />
-      ))}
-      {[-HW + 0.5, HW - 0.5].map(x => (
-        <Halo key={x} p={[x, 3.6, ZW + 0.05]} size={[1.3, 7.5]} color="#ffbf73" strength={0.3} />
-      ))}
-      <Halo p={[0, YT + 1.4, ZW + 0.05]} size={[3.4, 3.2]} color="#ffbf73" strength={0.3} />
-      {/* window light falling on the driveway */}
+      {BOLLARDS.map(([x, z]) => <Halo key={`${x.toFixed(2)},${z.toFixed(2)}`} p={[x, 0.03, z]} rot={[-Math.PI / 2, 0, 0]} size={[2.6, 2.6]} color="#ffc06a" strength={0.5} />)}
+      <Halo p={[0, 1.8, FZ + 0.5]} size={[4.6, 4.2]} color="#d8ecff" strength={0.22} />
+      <Halo p={[0, 0.04, FZ]} rot={[-Math.PI / 2, 0, 0]} size={[10, 10]} color="#a9d6ff" strength={0.16} />
+      {[-BAY / 2, BAY / 2].map(x => <Halo key={x} p={[x, 4.4, ZW + 0.05]} size={[1.8, 9.5]} color="#ffbf73" strength={0.38} />)}
+      {[-HW + 0.5, HW - 0.5].map(x => <Halo key={x} p={[x, 3.6, ZW + 0.05]} size={[1.3, 7.5]} color="#ffbf73" strength={0.28} />)}
       {(['reading', 'trophies'] as RoomId[]).map(id => (
-        <Halo key={id} p={[SLOT[id].x, 0.02, ZW + 3.2]} rot={[-Math.PI / 2, 0, 0]} size={[4.6, 5]} color={cosy('#ffc681', on)} strength={0.28 * k} />
+        <Halo key={id} p={[SLOT[id].x, 0.03, ZW + 2.6]} rot={[-Math.PI / 2, 0, 0]} size={[4.6, 4]} color={cosy('#ffc681', on)} strength={0.26 * k} />
       ))}
-      <Halo p={[0, 0.02, ZW + 4]} rot={[-Math.PI / 2, 0, 0]} size={[3.6, 6]} color={cosy('#ffb060', on)} strength={0.32 * k} />
-      {/* path lights */}
-      {lamps.map(x => (
-        <group key={x} position={[x, 0, ZW + 4.6]}>
-          <B p={[0, 0.4, 0]} s={[0.08, 0.8, 0.08]} c="#151515" />
-          <B p={[0, 0.84, 0]} s={[0.16, 0.1, 0.16]} c="#ffe0a8" e="#ffc06a" ei={4} />
-          <Halo p={[0, 0.02, 0]} rot={[-Math.PI / 2, 0, 0]} size={[2.4, 2.4]} color="#ffc06a" strength={0.55} />
-        </group>
-      ))}
+      <Halo p={[0, 0.03, ZW + 3.4]} rot={[-Math.PI / 2, 0, 0]} size={[3.6, 5]} color={cosy('#ffb060', on)} strength={0.3 * k} />
     </group>
   );
 }
 
-/** Trees against the sky behind and beside the house. */
-function Trees() {
-  const spots = useMemo(() => {
-    const out: { p: V3; s: number }[] = [];
-    const add = (x: number, z: number, s: number) => out.push({ p: [x, s * 0.9 + 2, z], s });
-    for (let i = 0; i < 9; i++) add(-HW - 2.5 - i * 2.1, -2 - (i % 3) * 2.4, 3 + (i % 4) * 0.7);
-    for (let i = 0; i < 9; i++) add(HW + 2.5 + i * 2.1, -2 - (i % 3) * 2.4, 3 + ((i + 2) % 4) * 0.7);
-    for (let i = 0; i < 8; i++) add(-12 + i * 3.4, -9 - (i % 2) * 2, 3.6 + (i % 3) * 0.8);
-    return out;
-  }, []);
-  const geo = useMemo(() => new THREE.IcosahedronGeometry(1, 3), []);
-  const mat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#0f1c14', roughness: 1 }), []);
-  const ref = useRef<THREE.InstancedMesh>(null);
-  useEffect(() => {
-    const m = ref.current; if (!m) return;
-    const o = new THREE.Object3D();
-    spots.forEach((t, i) => { o.position.set(...t.p); o.scale.set(t.s, t.s * 1.25, t.s); o.rotation.y = i; o.updateMatrix(); m.setMatrixAt(i, o.matrix); });
-    m.instanceMatrix.needsUpdate = true;
-  }, [spots]);
-  return <instancedMesh ref={ref} args={[geo, mat, spots.length]} />;
+/** A moon: a pale disc with soft darker seas, painted once. */
+function moonTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d')!;
+  const base = g.createRadialGradient(110, 100, 10, 128, 128, 128);
+  base.addColorStop(0, '#fbf6e6'); base.addColorStop(0.75, '#eee4c8'); base.addColorStop(1, '#d9cba6');
+  g.fillStyle = base; g.beginPath(); g.arc(128, 128, 126, 0, Math.PI * 2); g.fill();
+  g.globalAlpha = 0.13; g.fillStyle = '#8f876f';
+  for (const [x, y, r] of [[96, 92, 30], [150, 80, 22], [140, 140, 36], [86, 160, 20], [176, 170, 16], [120, 196, 14]]) { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-
-/** A round fountain on the driveway in front of the door: stone basin, lit water, a few jets. */
-function Fountain() {
-  const z = ZW + 9;
-  return (
-    <group position={[0, 0, z]}>
-      <Cy p={[0, 0.12, 0]} rt={3.6} rb={3.7} h={0.24} seg={48} c="#1d3322" r={0.95} />
-      <Cy p={[0, 0.3, 0]} rt={2.3} rb={2.35} h={0.5} seg={48} c="#bdb4a6" r={0.8} />
-      <Cy p={[0, 0.5, 0]} rt={2.1} rb={2.1} h={0.1} seg={48} c="#7fb7d6" e="#6fb6e8" ei={0.6} r={0.1} m={0.3} />
-      <Cy p={[0, 0.9, 0]} rt={0.35} rb={0.5} h={0.8} seg={20} c="#bdb4a6" r={0.8} />
-      <Cy p={[0, 1.32, 0]} rt={0.9} rb={0.7} h={0.14} seg={32} c="#bdb4a6" r={0.8} />
-      {/* jets: thin glowing cones */}
-      <Cy p={[0, 2.1, 0]} rt={0.02} rb={0.12} h={1.5} seg={10} c="#e9f6ff" e="#d8efff" ei={1.6} />
-      {Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * Math.PI * 2; return (
-        <Cy key={i} p={[Math.cos(a) * 1.5, 0.95, Math.sin(a) * 1.5]} rot={[Math.sin(a) * -0.35, 0, Math.cos(a) * 0.35]} rt={0.01} rb={0.05} h={0.9} seg={6} c="#e9f6ff" e="#d8efff" ei={1.3} />
-      ); })}
-      <Halo p={[0, 1.4, 0.4]} size={[3.4, 3.2]} color="#ffe2b0" strength={0.35} />
-      <Halo p={[0, 0.03, 0]} rot={[-Math.PI / 2, 0, 0]} size={[9, 9]} color="#ffc27a" strength={0.3} />
-      {/* little lights around the bed */}
-      {Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * Math.PI * 2; return (
-        <B key={i} p={[Math.cos(a) * 3.3, 0.32, Math.sin(a) * 3.3]} s={[0.12, 0.12, 0.12]} c="#ffe0a8" e="#ffc06a" ei={4} />
-      ); })}
-    </group>
-  );
+/** Star field: two sizes of points scattered over the upper sky (none by day, a few at dawn). */
+function starGeometry(n: number, seed: number) {
+  const pos = new Float32Array(n * 3);
+  let x = seed;
+  const rnd = () => { x = (x * 16807) % 2147483647; return x / 2147483647; };
+  for (let i = 0; i < n; i++) { pos[i * 3] = -72 + rnd() * 144; pos[i * 3 + 1] = 9 + Math.pow(rnd(), 0.7) * 33; pos[i * 3 + 2] = -29.6; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); return g;
 }
+const STARS: Record<MoodName, number> = { night: 1, evening: 0.7, dawn: 0.25, day: 0 };
 
 function Sky({ mood }: { mood: Mood }) {
   const tex = useMemo(() => skyTexture(mood), [mood]);
+  const moon = useMemo(moonTexture, []);
+  const small = useMemo(() => starGeometry(Math.round(380 * STARS[mood.name]), 7), [mood]);
+  const big = useMemo(() => starGeometry(Math.round(60 * STARS[mood.name]), 91), [mood]);
+  const day = mood.name === 'day';
   return (
-    <mesh position={[0, 12, -30]}>
-      <planeGeometry args={[150, 60]} />
-      <meshBasicMaterial map={tex} toneMapped={false} />
-    </mesh>
+    <group>
+      <mesh position={[0, 12, -30]}>
+        <planeGeometry args={[150, 60]} />
+        <meshBasicMaterial map={tex} toneMapped={false} />
+      </mesh>
+      {STARS[mood.name] > 0 && <>
+        <points geometry={small}><pointsMaterial color="#e8eeff" size={0.16} sizeAttenuation transparent opacity={0.75 * STARS[mood.name]} toneMapped={false} depthWrite={false} /></points>
+        <points geometry={big}><pointsMaterial color="#ffffff" size={0.3} sizeAttenuation transparent opacity={0.9 * STARS[mood.name]} toneMapped={false} depthWrite={false} /></points>
+      </>}
+      <group position={[-23, 25, -29.4]}>
+        <Halo p={[0, 0, -0.1]} size={[14, 14]} color="#cfdcff" strength={day ? 0.05 : 0.32} />
+        <mesh><circleGeometry args={[1.5, 48]} /><meshBasicMaterial map={moon} transparent opacity={day ? 0.35 : 1} toneMapped={false} /></mesh>
+      </group>
+    </group>
   );
 }
 
@@ -441,7 +339,6 @@ export default function House({ nav, onReady, onPick }: { nav: HouseNav; onReady
   const { mood, cold } = useMemo(() => {
     const q = new URLSearchParams(location.search), h = q.get('hour');
     const mood = houseMood(h ? Number(h) : undefined), cold = winter(seasonDate(q.get('month')));
-    if (cold) snow(mood);
     return { mood, cold };
   }, []);
   return (
@@ -470,11 +367,10 @@ export default function House({ nav, onReady, onPick }: { nav: HouseNav; onReady
        <Snowy.Provider value={cold}>
         <Ready onReady={onReady} />
         <Sky mood={mood} />
-        <Trees />
         <HaloScale.Provider value={mood.outdoor}>
           <HouseModel />
-          <Grounds />
-          <Fountain />
+          <GardenModel />
+          <GardenLights />
         </HaloScale.Provider>
         <PorchLights />
         {ROOMS.map(r => <Window key={r.id} id={r.id} />)}

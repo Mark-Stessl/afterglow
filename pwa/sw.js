@@ -9,7 +9,7 @@ const VERSION = '__BUILD__';
 const CORE = __CORE__;
 const SHELL = `afterglow-${VERSION}`;
 const FONTS = 'afterglow-fonts';
-const MODELS = 'afterglow-models-1';
+const MODELS = 'afterglow-models-2';
 const BASE = new URL('./', self.location).pathname; // "/afterglow/"
 
 self.addEventListener('install', event => {
