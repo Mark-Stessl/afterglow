@@ -212,7 +212,7 @@ function GenerateSheet({ item, open, onClose }: { item: Item; open: boolean; onC
       if (c === 'ai_limit') toast('Your AI share for today is used up', 'It renews tomorrow. The template list still works.');
       else if (c === 'ai_quota') toast('The AI is full for today', 'Try again tomorrow, or use the template list.');
       else if (c === 'ai_missing' || c === 'key_required') toast('AI is not available on this server', 'Redeploy the server, or use the template list.');
-      else toast('The AI could not make a list', 'Try again, or use the template list.');
+      else toast('The AI could not make a list', c === 'network' ? 'The server is not reachable.' : `${(e as Error).message || c}`.slice(0, 140));
     }
   };
   return (
