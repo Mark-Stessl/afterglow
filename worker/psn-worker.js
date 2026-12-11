@@ -487,7 +487,7 @@ Format: {"platinum":{"name":"...","desc":"..."},"trophies":[{"name":"...","desc"
   const user = `Game: ${title}${platform ? `\nPlatform: ${platform}` : ''}${genre ? `\nGenre: ${genre}` : ''}\n\nGame info (Wikipedia):\n${info ? info.text : 'No info found.'}`;
   const res = await env.AI.run(AI_MODEL, {
     messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
-    max_tokens: 1800, temperature: 0.7,
+    max_tokens: 2600, temperature: 0.7,
     response_format: { type: 'json_object' },
   });
   const usage = res?.usage || {};
@@ -501,11 +501,15 @@ Format: {"platinum":{"name":"...","desc":"..."},"trophies":[{"name":"...","desc"
   }
   const tiers = ['bronze', 'silver', 'gold'];
   const clean = v => String(v || '').replace(/\s+/g, ' ').trim().slice(0, 140);
-  const list = (out.trophies || [])
+  // the model does not always use the exact key: take "trophies", else the first array of named objects
+  const named = a => Array.isArray(a) && a.filter(t => t && typeof t === 'object' && (t.name || t.title)).length >= 4;
+  const arr = named(out.trophies) ? out.trophies : Array.isArray(out) && named(out) ? out : Object.values(out || {}).find(named) || [];
+  const list = arr
+    .map(t => (t && !t.name && t.title ? { ...t, name: t.title } : t))
     .filter(t => t && t.name)
     .slice(0, size + 3)
     .map(t => ({ name: clean(t.name).slice(0, 60), desc: clean(t.desc || t.description), tier: tiers.includes(String(t.tier).toLowerCase()) ? String(t.tier).toLowerCase() : 'bronze' }));
-  if (list.length < 4) throw new Error('ai_output_too_short');
+  if (list.length < 4) throw new Error('ai_output_too_short: ' + JSON.stringify(out).slice(0, 120));
   const plat = out.platinum && out.platinum.name ? { name: clean(out.platinum.name).slice(0, 60), desc: clean(out.platinum.desc || 'Earn every other trophy'), tier: 'platinum' } : { name: `Master of ${title}`, desc: 'Earn every other trophy', tier: 'platinum' };
   return { trophies: [plat, ...list], neurons };
 }
