@@ -473,18 +473,18 @@ async function gameInfo(title) {
 
 async function aiTrophies(env, { title, platform, genre, size, info }) {
   const gold = Math.max(2, Math.round(size * 0.18)), silver = Math.max(2, Math.round(size * 0.3));
-  const system = `Du entwirfst Trophäenlisten im Stil von PlayStation-Trophäen für Videospiele. Antworte ausschließlich mit JSON.
-Regeln:
-- Genau ${size} Trophäen plus eine Platin-Trophäe.
-- Stufen: etwa ${gold} gold, ${silver} silver, der Rest bronze. Platin heißt "platinum".
-- Sprache: Deutsch. Eigennamen aus dem Spiel (Orte, Figuren, Gegenstände, Fähigkeiten) bleiben wie im Spiel.
-- Namen: kurz und einfallsreich (1 bis 4 Wörter), gern mit Wortspiel. Keine Wiederholungen.
-- Beschreibungen: eine konkrete, überprüfbare Aufgabe (z. B. "Besiege X", "Sammle 50 Y", "Schließe Welt Z ab"), höchstens 12 Wörter.
-- Nutze die Spielinfos: echte Mechaniken, Orte, Bosse, Sammelobjekte, Modi. Erfinde keine Inhalte, die dort nicht vorkommen. Fehlen Infos, bleib allgemein, aber passend zum Genre.
-- Mische: Story-Fortschritt, Erkundung, Sammeln, Können/Herausforderung, Nebeninhalte, ein bis zwei witzige Trophäen.
-- Keine großen Story-Spoiler über das Ende.
+  const system = `You design PlayStation-style trophy lists for video games. Answer with JSON only.
+Rules:
+- Exactly ${size} trophies plus one platinum trophy.
+- Tiers: about ${gold} gold, ${silver} silver, the rest bronze. The platinum is "platinum".
+- Language: English. Names from the game (places, characters, items, abilities) stay as in the game.
+- Names: short and inventive (1 to 4 words), wordplay welcome. No repeats.
+- Descriptions: one concrete, checkable task (e.g. "Defeat X", "Collect 50 Y", "Finish world Z"), at most 12 words.
+- Use the game info: real mechanics, places, bosses, collectibles, modes. Do not invent content that is not there. If info is missing, stay general but fitting for the genre.
+- Mix story progress, exploration, collecting, skill/challenge, side content, and one or two funny trophies.
+- No big spoilers about the ending.
 Format: {"platinum":{"name":"...","desc":"..."},"trophies":[{"name":"...","desc":"...","tier":"bronze|silver|gold"}]}`;
-  const user = `Spiel: ${title}${platform ? `\nPlattform: ${platform}` : ''}${genre ? `\nGenre: ${genre}` : ''}\n\nSpielinfos (Wikipedia, Englisch):\n${info ? info.text : 'Keine Infos gefunden.'}`;
+  const user = `Game: ${title}${platform ? `\nPlatform: ${platform}` : ''}${genre ? `\nGenre: ${genre}` : ''}\n\nGame info (Wikipedia):\n${info ? info.text : 'No info found.'}`;
   const res = await env.AI.run(AI_MODEL, {
     messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
     max_tokens: 1800, temperature: 0.7,
@@ -506,7 +506,7 @@ Format: {"platinum":{"name":"...","desc":"..."},"trophies":[{"name":"...","desc"
     .slice(0, size + 3)
     .map(t => ({ name: clean(t.name).slice(0, 60), desc: clean(t.desc || t.description), tier: tiers.includes(String(t.tier).toLowerCase()) ? String(t.tier).toLowerCase() : 'bronze' }));
   if (list.length < 4) throw new Error('ai_output_too_short');
-  const plat = out.platinum && out.platinum.name ? { name: clean(out.platinum.name).slice(0, 60), desc: clean(out.platinum.desc || 'Erhalte alle anderen Trophäen'), tier: 'platinum' } : { name: `Meister von ${title}`, desc: 'Erhalte alle anderen Trophäen', tier: 'platinum' };
+  const plat = out.platinum && out.platinum.name ? { name: clean(out.platinum.name).slice(0, 60), desc: clean(out.platinum.desc || 'Earn every other trophy'), tier: 'platinum' } : { name: `Master of ${title}`, desc: 'Earn every other trophy', tier: 'platinum' };
   return { trophies: [plat, ...list], neurons };
 }
 

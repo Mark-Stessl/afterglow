@@ -6,9 +6,10 @@ import { guessGenre } from '../data/lookup';
 import * as PSN from '../data/psn';
 import * as Steam from '../data/steam';
 import { store } from '../data/store';
+import { enabled as syncEnabled } from '../data/sync';
 import { GENRES, TIERS, TIER_ORDER, generate, parse, progress, syncPlatinum } from '../data/trophies';
 import type { GenreKey, Item, Tier, Trophy } from '../data/types';
-import type { CodedError } from '../data/worker';
+import { workerFetch, type CodedError } from '../data/worker';
 import { BusyButton, Check, Chip, Num, Sheet, ask, btn, cn, input, toast } from '../ui/kit';
 
 export function TrophyCup({ tier, size = 22 }: { tier: Tier; size?: number }) {
@@ -194,6 +195,26 @@ function PasteSheet({ item, open, onClose }: { item: Item; open: boolean; onClos
 function GenerateSheet({ item, open, onClose }: { item: Item; open: boolean; onClose: () => void }) {
   const [genre, setGenre] = useState<GenreKey>(() => (item.genre && item.genre !== 'other' ? item.genre : guessGenre(item.genres)));
   const [size, setSize] = useState<'short' | 'normal' | 'long'>('normal');
+  const confirmReplace = async () => !(item.trophies || []).length || ask(`Replace the ${item.trophies!.length === 1 ? 'trophy' : `${item.trophies!.length} trophies`} of ${item.title}?`, { ok: 'Replace', danger: true });
+  const withAi = async () => {
+    if (!(await confirmReplace())) return;
+    try {
+      const r = await workerFetch<{ trophies: { name: string; desc: string; tier: Tier }[]; ai?: { used: number; limit: number } | null }>('/achievements', {
+        method: 'POST', body: { title: item.title, platform: item.platform || '', genre: GENRES[genre], size },
+      });
+      const list: Trophy[] = r.trophies.map(t => ({ id: crypto.randomUUID(), name: t.name, desc: t.desc, tier: t.tier, done: false }));
+      setList(item, list, 'ai');
+      store.update(item.id, { genre });
+      toast(`${list.length} trophies made by AI`, r.ai ? `${r.ai.limit - r.ai.used} of your ${r.ai.limit} AI points left today` : item.title);
+      onClose();
+    } catch (e) {
+      const c = (e as CodedError).code;
+      if (c === 'ai_limit') toast('Your AI share for today is used up', 'It renews tomorrow. The template list still works.');
+      else if (c === 'ai_quota') toast('The AI is full for today', 'Try again tomorrow, or use the template list.');
+      else if (c === 'ai_missing' || c === 'key_required') toast('AI is not available on this server', 'Redeploy the server, or use the template list.');
+      else toast('The AI could not make a list', 'Try again, or use the template list.');
+    }
+  };
   return (
     <Sheet open={open} onClose={onClose} title="Make a trophy list">
       <p className="m-0 text-sm text-muted">For games without official trophies: a list from a template that fits the genre. Same game and genre always give the same list.</p>
@@ -209,15 +230,19 @@ function GenerateSheet({ item, open, onClose }: { item: Item; open: boolean; onC
           {([['short', 'Short · 8'], ['normal', 'Normal · 13'], ['long', 'Long · 19']] as const).map(([k, l]) => <Chip key={k} on={size === k} onClick={() => setSize(k)}>{l}</Chip>)}
         </div>
       </div>
-      <button type="button" className={cn(btn.primary, 'mt-5 w-full')}
+      {syncEnabled() && (
+        <BusyButton className={cn(btn.primary, 'mt-5 w-full')} busy="Asking the AI…" onClick={withAi}>Make it with AI</BusyButton>
+      )}
+      {syncEnabled() && <p className="m-0 mt-1.5 text-center text-xs text-muted">Reads about the game and writes real tasks. Uses your share of the daily AI allowance.</p>}
+      <button type="button" className={cn(syncEnabled() ? btn.secondary : btn.primary, 'mt-3 w-full')}
         onClick={async () => {
-          if ((item.trophies || []).length && !(await ask(`Replace the ${item.trophies!.length === 1 ? 'trophy' : `${item.trophies!.length} trophies`} of ${item.title}?`, { ok: 'Replace', danger: true }))) return;
+          if (!(await confirmReplace())) return;
           const list = generate(item.title, genre, size);
           setList(item, list, 'generated');
           store.update(item.id, { genre });
           toast(`${list.length} trophies made`, item.title); onClose();
         }}>
-        Make the list
+        {syncEnabled() ? 'Use the template instead' : 'Make the list'}
       </button>
     </Sheet>
   );
