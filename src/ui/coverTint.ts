@@ -1,9 +1,9 @@
 /**
  * The main colour of a cover, for the soft glow behind an item page's title. The cover is read through a
- * CORS copy (see three/corsImage); covers that cannot be read simply give no glow.
+ * CORS copy (see ui/corsImage); covers that cannot be read simply give no glow.
  */
 import { useEffect, useState } from 'react';
-import { loadCanvasImage } from '../three/corsImage';
+import { loadCanvasImage } from './corsImage';
 
 const cache = new Map<string, string | null>();
 

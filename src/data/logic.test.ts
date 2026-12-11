@@ -126,13 +126,6 @@ describe('+1 on games', () => {
   });
 });
 
-import { moodName } from '../three/mood';
-describe('house mood', () => {
-  it('follows the clock', () => {
-    expect([17, 21, 22, 3, 5, 8, 9, 16].map(moodName)).toEqual(['evening', 'evening', 'night', 'night', 'dawn', 'dawn', 'day', 'day']);
-  });
-});
-
 import { finishCurrent } from './items';
 import { store } from './store';
 describe('hold +1', () => {

@@ -1,7 +1,6 @@
 /**
- * The display case without 3D (after Nightshelf's vitrine): platinum cups on lit glass shelves, the game's
- * cover as the medal on each base, a plaque that names the cup you touch. Phones get this by default (no
- * WebGL running, so no battery drain); devices without WebGL get it too. Tap a cup once to light it, twice
+ * The display case (after Nightshelf's vitrine): platinum cups on lit glass shelves, the game's
+ * cover as the medal on each base, a plaque that names the cup you touch. Tap a cup once to light it, twice
  * to open the game. More than two shelves fold away behind "Show the whole case".
  */
 import { useLayoutEffect, useRef, useState } from 'react';
@@ -36,8 +35,7 @@ function Cup({ id }: { id: number }) {
 
 export interface FlatCup { item: Item; at?: string | null }
 
-/** `idle`: what the plaque shows while no cup is lit (the "View in 3D" switch); without it, a hint to point at a cup. */
-export function FlatCase({ cups, footer, idle }: { cups: FlatCup[]; footer?: React.ReactNode; idle?: React.ReactNode }) {
+export function FlatCase({ cups }: { cups: FlatCup[] }) {
   const box = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false), [many, setMany] = useState(false), [clamp, setClamp] = useState(0);
   const [lit, setLit] = useState<number | null>(null), [hover, setHover] = useState<number | null>(null);
@@ -73,7 +71,7 @@ export function FlatCase({ cups, footer, idle }: { cups: FlatCup[]; footer?: Rea
             <b className="truncate font-display text-[13.5px] font-semibold text-text">{say.item.title}</b>
             {say.at && <span className="shrink-0 text-[11.5px] text-room-trophies">Platinum {day(say.at)}</span>}
           </span>
-        ) : cups.length ? (idle ?? (touch() ? 'Tap a cup' : 'Point at a cup')) : 'No platinum here yet. The case is waiting.'}
+        ) : cups.length ? (touch() ? 'Tap a cup' : 'Point at a cup') : 'No platinum here yet. The case is waiting.'}
       </div>
 
       <div ref={box} onMouseLeave={() => setHover(null)}
@@ -99,7 +97,6 @@ export function FlatCase({ cups, footer, idle }: { cups: FlatCup[]; footer?: Rea
           {open ? 'Show less' : `Show the whole case (${cups.length})`}
         </button>
       )}
-      {footer}
     </section>
   );
 }

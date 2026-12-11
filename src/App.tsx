@@ -2,7 +2,7 @@ import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 're
 import { startEdgeBack } from './ui/gestures';
 import { ROOMS, roomById } from './rooms';
 import { href, useRoute } from './router';
-import { Overview } from './components/Overview';
+import { Building } from './components/Building';
 import { Library } from './views/Library';
 import { SearchIcon, Toaster, cn } from './ui/kit';
 import { OPEN_EVENT, openCommandMenu } from './components/commandBus';
@@ -188,7 +188,7 @@ export function App() {
         ) : (
           <section>
             <h1 className="sr-only">Afterglow</h1>
-            <Overview />
+            <div className="flex min-h-[calc(100dvh-3.5rem)] flex-col justify-center px-5 pt-4 pb-24 md:pb-6"><Building /></div>
           </section>
         )}
       </main>
