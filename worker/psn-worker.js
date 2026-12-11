@@ -1,8 +1,15 @@
 /*
- * Nightshelf – PlayStation-Zwischenserver (Cloudflare Worker)
+ * Afterglow server (Cloudflare Worker): PlayStation, Steam, MangaDex, sync and push notifications.
  *
- * Leitet Anfragen der Nightshelf-App an die PlayStation-Trophäen-Schnittstelle weiter.
- * Der Worker speichert nichts: Anmelde-Token liegen nur im Browser des Nutzers.
+ * One owner plus up to 5 guests. Every person has their own library, push devices and Steam link
+ * (stored under their own prefix); PlayStation sign-in tokens stay in the browser and are only passed through.
+ * The daily AI allowance (Cloudflare's free 10,000 neurons) is split equally between everybody.
+ *
+ * New endpoints:
+ *   GET  /me                          -> who you are (owner / guest), your AI share
+ *   GET  /guests                      -> owner: the guests and their AI use today
+ *   POST /guests { keyHash, name }    -> owner: add a guest (the key is made in the app, only its hash is stored)
+ *   POST /guests/remove { id }        -> owner: remove a guest and delete their data
  *
  * Endpunkte:
  *   POST /auth      { npsso }         -> Token-Paar
@@ -10,11 +17,11 @@
  *   GET  /titles                      -> alle Spiele mit Trophäen-Fortschritt (Bearer-Token)
  *   GET  /trophies?id=&service=       -> Trophäen eines Spiels inkl. Verdient-Status (Bearer-Token)
  *   POST /claim     { keyHash }       -> Server einmalig mit einem persönlichen Schlüssel sichern
- *   GET  /data                        -> gespeicherte Nightshelf-Daten (Schlüssel nötig)
+ *   GET  /data                        -> gespeicherte Bibliothek (Schlüssel nötig)
  *   PUT  /data      { items, deleted, baseVersion } -> Daten speichern (Schlüssel nötig)
  *
  * Sobald ein Schlüssel eingerichtet ist, brauchen alle Endpunkte außer / und /claim
- * den Header X-Nightshelf-Key. Gespeichert wird nur der SHA-256-Hash des Schlüssels.
+ * den Header X-Nightshelf-Key (or X-Afterglow-Key). Gespeichert wird nur der SHA-256-Hash des Schlüssels.
  *   POST /achievements { title, platform, genre, size } -> KI-Trophäenliste (Wikipedia + Workers AI)
  *   GET  /ai-usage                    -> heute verbrauchte Neurons (Schätzung aus Token-Zahlen)
  *   GET  /manga/search?q=             -> Manga-Suche über MangaDex
@@ -22,7 +29,7 @@
  *   POST /manga/latest { ids }        -> höchstes Kapitel für bis zu 40 Manga
  *   GET  /push/key                    -> öffentlicher VAPID-Schlüssel für Push
  *   POST /push/subscribe { subscription, device, lang?, app? } / POST /push/unsubscribe { endpoint }
- *     lang "en" (Afterglow) or "de" (Nightshelf, default): each device gets its messages in its language
+ *     all devices get English messages
  *   POST /push/test                   -> Testnachricht an ein oder alle Geräte
  *   POST /push/run                    -> Prüfung sofort ausführen (läuft sonst per Cron alle 30 Minuten)
  *   POST /steam/connect { apiKey, profile? } / POST /steam/disconnect / GET /steam/status
@@ -47,7 +54,7 @@ const SCOPE = 'psn:mobile.v2.core psn:clientapp';
 const TROPHY_API = 'https://m.np.playstation.com/api/trophy/v1';
 const MD_API = 'https://api.mangadex.org';
 let SELF_ORIGIN = '';
-const MD_HEADERS = { Accept: 'application/json', 'User-Agent': 'Nightshelf/1.0 (https://mark-stessl.github.io/nightshelf/)' };
+const MD_HEADERS = { Accept: 'application/json', 'User-Agent': 'Afterglow/1.0 (https://mark-stessl.github.io/afterglow/)' };
 const MD_RATINGS = 'contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica';
 const mdGet = async path => {
   const r = await fetch(MD_API + path, { headers: MD_HEADERS });
@@ -80,29 +87,55 @@ async function mdLatest(id) {
   return nums.length ? Math.max(...nums) : null;
 }
 const AI_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
-const AI_DAILY_LIMIT = 10000;
+const AI_DAILY_LIMIT = 10000; // Cloudflare's free allowance for the whole server, per day
 // Cloudflare-Preisliste: Neurons pro Million Tokens für Llama 3.3 70B fp8-fast
 const NEURONS_PER_M_IN = 26668, NEURONS_PER_M_OUT = 204805;
-const usageKey = () => `ai:${new Date().toISOString().slice(0, 10)}`;
-async function readUsage(env) {
+const MAX_GUESTS = 5;
+const today = () => new Date().toISOString().slice(0, 10);
+const resetAt = () => { const d = new Date(); d.setUTCHours(24, 0, 0, 0); return d.toISOString(); };
+const personId = who => (who.ns ? who.id : 'owner');
+const usageKey = who => `ai:${today()}:${personId(who)}`;
+/** Everybody gets the same share of the day's allowance: 10,000 for one person, 5,000 each for two, … */
+async function aiShare(env) { return Math.floor(AI_DAILY_LIMIT / (1 + (await getGuests(env)).length)); }
+async function readUsage(env, who) {
   if (!env?.USAGE) return null;
-  return (await env.USAGE.get(usageKey(), 'json')) || { neurons: 0, runs: 0 };
+  return (await env.USAGE.get(usageKey(who), 'json')) || { neurons: 0, runs: 0 };
 }
-async function addUsage(env, neurons, { full = false } = {}) {
-  if (!env?.USAGE) return;
-  const u = await readUsage(env);
-  const next = full ? { ...u, neurons: Math.max(u.neurons, AI_DAILY_LIMIT), full: true } : { ...u, neurons: u.neurons + neurons, runs: u.runs + 1 };
-  await env.USAGE.put(usageKey(), JSON.stringify(next), { expirationTtl: 3 * 86400 });
+async function writeUsage(env, who, u) {
+  if (env?.USAGE) await env.USAGE.put(usageKey(who), JSON.stringify(u), { expirationTtl: 3 * 86400 });
+}
+// Cloudflare itself said "quota exceeded": nobody can run the AI until midnight UTC
+const cfFullKey = () => `ai:${today()}:cf_full`;
+const cfFull = async env => !!(env?.USAGE && await env.USAGE.get(cfFullKey()));
+async function markCfFull(env) { if (env?.USAGE) await env.USAGE.put(cfFullKey(), '1', { expirationTtl: 2 * 86400 }); }
+async function usageSummary(env, who) {
+  const u = await readUsage(env, who);
+  if (!u) return null;
+  const limit = await aiShare(env);
+  const used = Math.min(limit, Math.round(u.neurons));
+  return { used, limit, remaining: limit - used, runs: u.runs, avg: u.runs ? Math.round(u.neurons / u.runs) : null, full: used >= limit || (await cfFull(env)), resetAt: resetAt() };
+}
+/** Push to this person's devices, once per day, when their share of the AI allowance is used up. */
+async function notifyAiLimit(env, who, u) {
+  if (u.notified || !env?.DATA) return u;
+  const next = { ...u, notified: true };
+  await writeUsage(env, who, next);
+  const subs = (await env.DATA.get(who.ns + 'push-subs', 'json')) || [];
+  if (subs.length) await broadcast(env, subs, [{ title: 'Afterglow', body: 'Your share of today\'s AI allowance is used up. It renews tomorrow.', url: './#/data', tag: 'ai-limit' }], who).catch(() => {});
+  return next;
 }
 export default {
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(runChecks(env).catch(() => {}));
+    // one person per run (the free plan allows 50 outgoing requests per run): everybody is checked every 30 min × people
+    const people = [{ role: 'owner', ns: '' }, ...(await getGuests(env)).map(g => ({ role: 'guest', ns: guestNs(g), id: g.id }))];
+    const who = people[Math.floor(Date.now() / (30 * 60e3)) % people.length];
+    ctx.waitUntil(runChecks(env, who).catch(() => {}));
   },
   async fetch(request, env) {
     const origin = request.headers.get('Origin') || '';
     const cors = {
       'Access-Control-Allow-Origin': ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0],
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Nightshelf-Key',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Nightshelf-Key, X-Afterglow-Key',
       'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
       'Access-Control-Max-Age': '86400',
       'Vary': 'Origin',
@@ -129,7 +162,7 @@ export default {
       return res;
     }
     try {
-      if (url.pathname === '/') return json({ ok: true, service: 'nightshelf-psn', claimed: !!(await ownerHash(env)) });
+      if (url.pathname === '/') return json({ ok: true, service: 'afterglow-server', claimed: !!(await ownerHash(env)) });
 
       if (url.pathname === '/claim' && request.method === 'POST') {
         if (!env?.DATA) return json({ error: 'storage_missing' }, 501);
@@ -140,20 +173,33 @@ export default {
         return json({ ok: true });
       }
 
-      // Ab hier: Schlüssel prüfen, sobald der Server gesichert ist
+      // From here on: check the key once the server is claimed. The key says who is asking (owner, or a guest
+      // with their own data prefix); an unclaimed server has no keys yet and acts as its own owner.
       const owner = await ownerHash(env);
+      let who = { role: 'open', ns: '' };
       if (owner) {
-        const given = request.headers.get('X-Nightshelf-Key') || '';
-        if (!given || (await sha256(given)) !== owner) return json({ error: 'key_required' }, 403);
+        const given = request.headers.get('X-Nightshelf-Key') || request.headers.get('X-Afterglow-Key') || '';
+        const h = given ? await sha256(given) : '';
+        if (h && h === owner) who = { role: 'owner', ns: '' };
+        else {
+          const g = h ? (await getGuests(env)).find(x => x.hash === h) : null;
+          if (!g) return json({ error: 'key_required' }, 403);
+          who = { role: 'guest', ns: guestNs(g), id: g.id, name: g.name };
+        }
       }
 
-      if (url.pathname.startsWith('/push/')) return handlePush(url, request, env, json);
-      if (url.pathname.startsWith('/steam/')) return handleSteam(url, request, env, json);
+      if (url.pathname === '/me') {
+        return json({ role: who.role, name: who.name || null, guests: (await getGuests(env)).length, ai: await usageSummary(env, who) });
+      }
+      if (url.pathname === '/guests' || url.pathname === '/guests/remove') return handleGuests(url, request, env, json, who, owner);
+
+      if (url.pathname.startsWith('/push/')) return handlePush(url, request, env, json, who);
+      if (url.pathname.startsWith('/steam/')) return handleSteam(url, request, env, json, who);
       // Bild-Weiterleitung für den Jahresrückblick (Canvas braucht Bilder mit CORS-Freigabe)
       if (url.pathname === '/img') {
         const u = url.searchParams.get('u') || '';
         if (!/^https:\/\/[^\s]+$/.test(u) || u.length > 1500) return json({ error: 'url_invalid' }, 400);
-        const r = await fetch(u, { headers: { Accept: 'image/*', 'User-Agent': 'Nightshelf/1.0' }, cf: { cacheTtl: 86400 } });
+        const r = await fetch(u, { headers: { Accept: 'image/*', 'User-Agent': 'Afterglow/1.0' }, cf: { cacheTtl: 86400 } });
         const type = r.headers.get('Content-Type') || '';
         const len = +(r.headers.get('Content-Length') || 0);
         if (!r.ok || !/^image\//.test(type) || len > 6e6) return json({ error: 'not_image' }, 404);
@@ -201,18 +247,18 @@ export default {
         if (!env?.DATA) return json({ error: 'storage_missing' }, 501);
         if (!owner) return json({ error: 'not_claimed' }, 403);
         if (request.method === 'GET') {
-          const stored = await env.DATA.get('library', 'json');
+          const stored = await env.DATA.get(who.ns + 'library', 'json');
           return json(stored || { version: 0, items: [], deleted: [], updatedAt: null });
         }
         if (request.method === 'PUT') {
           const body = await request.json().catch(() => null);
           if (!body || !Array.isArray(body.items)) return json({ error: 'body_invalid' }, 400);
-          const stored = (await env.DATA.get('library', 'json')) || { version: 0 };
+          const stored = (await env.DATA.get(who.ns + 'library', 'json')) || { version: 0 };
           if ((body.baseVersion ?? -1) !== stored.version) return json({ error: 'conflict', version: stored.version }, 409);
           const next = { version: stored.version + 1, items: body.items, deleted: (body.deleted || []).slice(-5000), updatedAt: new Date().toISOString() };
           const text = JSON.stringify(next);
           if (text.length > 20 * 1024 * 1024) return json({ error: 'too_large' }, 413);
-          await env.DATA.put('library', text);
+          await env.DATA.put(who.ns + 'library', text);
           return json({ ok: true, version: next.version, updatedAt: next.updatedAt });
         }
       }
@@ -237,25 +283,35 @@ export default {
         const title = String(body.title || '').trim().slice(0, 120);
         if (!title) return json({ error: 'title_missing' }, 400);
         const size = { short: 7, normal: 13, long: 19 }[body.size] || 13;
+        const share = await aiShare(env);
+        let u = await readUsage(env, who);
+        // your share of the day is used up: say so (and push once), do not run
+        if (u && u.neurons >= share) {
+          await notifyAiLimit(env, who, u).catch(() => {});
+          return json({ error: 'ai_limit', used: Math.min(share, Math.round(u.neurons)), limit: share, resetAt: resetAt() }, 429);
+        }
+        if (await cfFull(env)) return json({ error: 'ai_quota' }, 503);
         const info = await gameInfo(title);
         try {
           const { trophies, neurons } = await aiTrophies(env, { title, platform: String(body.platform || '').slice(0, 30), genre: String(body.genre || '').slice(0, 40), size, info });
-          await addUsage(env, neurons).catch(() => {});
-          return json({ trophies, source: info ? info.page : null, neurons });
+          if (u) {
+            u = { ...u, neurons: u.neurons + neurons, runs: u.runs + 1 };
+            await writeUsage(env, who, u).catch(() => {});
+            if (u.neurons >= share) await notifyAiLimit(env, who, u).catch(() => {}); // this run used the last of it
+          }
+          return json({ trophies, source: info ? info.page : null, neurons, ai: u ? { used: Math.min(share, Math.round(u.neurons)), limit: share } : null });
         } catch (e) {
           const msg = String(e.message || e);
           const quota = /neuron|quota|limit|4006|exceeded/i.test(msg);
-          if (quota) await addUsage(env, 0, { full: true }).catch(() => {});
+          if (quota) await markCfFull(env).catch(() => {});
           return json({ error: quota ? 'ai_quota' : 'ai_failed', detail: msg.slice(0, 200) }, 503);
         }
       }
 
       if (url.pathname === '/ai-usage') {
-        const u = await readUsage(env);
-        if (!u) return json({ error: 'usage_missing' }, 501);
-        const reset = new Date(); reset.setUTCHours(24, 0, 0, 0);
-        const used = Math.min(AI_DAILY_LIMIT, Math.round(u.neurons));
-        return json({ used, limit: AI_DAILY_LIMIT, remaining: AI_DAILY_LIMIT - used, runs: u.runs, avg: u.runs ? Math.round(u.neurons / u.runs) : null, full: !!u.full, resetAt: reset.toISOString() });
+        const sum = await usageSummary(env, who);
+        if (!sum) return json({ error: 'usage_missing' }, 501);
+        return json(sum);
       }
 
       const auth = request.headers.get('Authorization') || '';
@@ -393,7 +449,7 @@ async function psnGet(path, auth, lang) {
 
 async function gameInfo(title) {
   const api = 'https://en.wikipedia.org/w/api.php?format=json&action=query&redirects=1';
-  const headers = { 'User-Agent': 'Nightshelf/1.0 (https://mark-stessl.github.io/nightshelf/)' };
+  const headers = { 'User-Agent': 'Afterglow/1.0 (https://mark-stessl.github.io/afterglow/)' };
   try {
     const search = await (await fetch(`${api}&list=search&srlimit=5&srsearch=${encodeURIComponent(title + ' video game')}`, { headers })).json();
     const hit = (search.query?.search || []).find(h => /video game|game\b/i.test(h.snippet || '') || h.title.toLowerCase().includes(title.toLowerCase().slice(0, 8)));
@@ -461,6 +517,47 @@ async function ownerHash(env) {
   return env.DATA.get('owner');
 }
 
+/* ---------- Guests: the owner invites people, each gets their own data under a prefix ---------- */
+const guestNs = g => `u:${g.id}:`;
+async function getGuests(env) { return (env?.DATA && (await env.DATA.get('guests', 'json'))) || []; }
+
+async function handleGuests(url, request, env, json, who, owner) {
+  if (!env?.DATA) return json({ error: 'storage_missing' }, 501);
+  if (who.role !== 'owner') return json({ error: 'owner_only' }, 403);
+  const guests = await getGuests(env);
+  if (url.pathname === '/guests' && request.method === 'GET') {
+    const share = await aiShare(env);
+    const list = [];
+    for (const g of guests) {
+      const u = await readUsage(env, { ns: guestNs(g), id: g.id });
+      list.push({ id: g.id, name: g.name, createdAt: g.createdAt, aiUsed: u ? Math.min(share, Math.round(u.neurons)) : 0 });
+    }
+    return json({ share, max: MAX_GUESTS, guests: list });
+  }
+  if (request.method !== 'POST') return json({ error: 'method' }, 405);
+  const body = await request.json().catch(() => ({}));
+  if (url.pathname === '/guests') {
+    const name = String(body.name || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    if (!name) return json({ error: 'name_invalid' }, 400);
+    if (!/^[a-f0-9]{64}$/.test(body.keyHash || '') || body.keyHash === owner || guests.some(g => g.hash === body.keyHash)) return json({ error: 'key_invalid' }, 400);
+    if (guests.length >= MAX_GUESTS) return json({ error: 'guest_limit' }, 409);
+    const g = { id: body.keyHash.slice(0, 16), hash: body.keyHash, name, createdAt: new Date().toISOString() };
+    await env.DATA.put('guests', JSON.stringify([...guests, g]));
+    return json({ ok: true, id: g.id, share: await aiShare(env) });
+  }
+  // /guests/remove: the guest and everything stored under their prefix
+  const g = guests.find(x => x.id === body.id);
+  if (!g) return json({ error: 'guest_unknown' }, 404);
+  await env.DATA.put('guests', JSON.stringify(guests.filter(x => x.id !== g.id)));
+  let cursor;
+  do {
+    const page = await env.DATA.list({ prefix: guestNs(g), cursor });
+    for (const k of page.keys) await env.DATA.delete(k.name);
+    cursor = page.list_complete ? null : page.cursor;
+  } while (cursor);
+  return json({ ok: true });
+}
+
 async function sha256(text) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -483,7 +580,7 @@ async function getVapid(env) {
 }
 async function vapidAuth(endpoint, v) {
   const head = b64u(enc.encode(JSON.stringify({ typ: 'JWT', alg: 'ES256' })));
-  const body = b64u(enc.encode(JSON.stringify({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: 'https://mark-stessl.github.io/nightshelf/' })));
+  const body = b64u(enc.encode(JSON.stringify({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: 'https://mark-stessl.github.io/afterglow/' })));
   const key = await crypto.subtle.importKey('jwk', v.privateJwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
   const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, enc.encode(`${head}.${body}`));
   return `vapid t=${head}.${body}.${b64u(sig)}, k=${v.publicKey}`;
@@ -520,58 +617,57 @@ async function sendPush(env, sub, data, vapid) {
 }
 const validSub = s => s && typeof s.endpoint === 'string' && /^https:\/\//.test(s.endpoint) && s.endpoint.length < 1000 && s.keys && /^[A-Za-z0-9_-]{80,100}$/.test(s.keys.p256dh || '') && /^[A-Za-z0-9_-]{16,30}$/.test(s.keys.auth || '');
 
-async function broadcast(env, subs, messages) {
+async function broadcast(env, subs, messages, who = { ns: '' }) {
   const vapid = await getVapid(env);
   const dead = new Set(); let sent = 0;
   for (const m of messages) for (const s of subs) {
     if (dead.has(s.endpoint)) continue;
-    // messages may carry both languages: { de, en } per text; each device gets its own (Afterglow: en)
-    const lang = s.lang === 'en' ? 'en' : 'de';
-    const pick = v => (v && typeof v === 'object' ? v[lang] ?? v.de : v);
+    // texts are English; a text may still be an { en } object
+    const pick = v => (v && typeof v === 'object' ? v.en ?? v.de : v);
     const msg = { ...m, title: pick(m.title), body: pick(m.body), url: pick(m.url) };
     try { const st = await sendPush(env, s, msg, vapid); if (st === 404 || st === 410) dead.add(s.endpoint); else if (st < 300) sent++; } catch {}
   }
-  if (dead.size) await env.DATA.put('push-subs', JSON.stringify(subs.filter(s => !dead.has(s.endpoint))));
+  if (dead.size) await env.DATA.put(who.ns + 'push-subs', JSON.stringify(subs.filter(s => !dead.has(s.endpoint))));
   return { sent, removed: dead.size };
 }
 
-async function handlePush(url, request, env, json) {
+async function handlePush(url, request, env, json, who) {
   if (!env?.DATA) return json({ error: 'storage_missing' }, 501);
-  const subs = (await env.DATA.get('push-subs', 'json')) || [];
+  const subs = (await env.DATA.get(who.ns + 'push-subs', 'json')) || [];
   if (url.pathname === '/push/key') return json({ publicKey: (await getVapid(env)).publicKey });
   if (url.pathname === '/push/devices') return json({ devices: subs.map(s => ({ device: s.device, createdAt: s.createdAt })) });
   if (request.method !== 'POST') return json({ error: 'method' }, 405);
   const body = await request.json().catch(() => ({}));
   if (url.pathname === '/push/subscribe') {
     if (!validSub(body.subscription)) return json({ error: 'subscription_invalid' }, 400);
-    const entry = { endpoint: body.subscription.endpoint, keys: body.subscription.keys, device: String(body.device || 'Gerät').slice(0, 60), lang: body.lang === 'en' ? 'en' : 'de', app: String(body.app || 'nightshelf').slice(0, 20), createdAt: new Date().toISOString() };
+    const entry = { endpoint: body.subscription.endpoint, keys: body.subscription.keys, device: String(body.device || 'Gerät').slice(0, 60), lang: 'en', app: String(body.app || 'afterglow').slice(0, 20), createdAt: new Date().toISOString() };
     const next = [entry, ...subs.filter(s => s.endpoint !== entry.endpoint)].slice(0, 6);
-    await env.DATA.put('push-subs', JSON.stringify(next));
+    await env.DATA.put(who.ns + 'push-subs', JSON.stringify(next));
     return json({ ok: true, devices: next.length });
   }
   if (url.pathname === '/push/unsubscribe') {
-    await env.DATA.put('push-subs', JSON.stringify(subs.filter(s => s.endpoint !== body.endpoint)));
+    await env.DATA.put(who.ns + 'push-subs', JSON.stringify(subs.filter(s => s.endpoint !== body.endpoint)));
     return json({ ok: true });
   }
   if (url.pathname === '/push/test') {
     const targets = body.endpoint ? subs.filter(s => s.endpoint === body.endpoint) : subs;
     if (!targets.length) return json({ sent: 0 });
-    return json(await broadcast(env, targets, [{ title: { de: 'Nightshelf', en: 'Afterglow' }, body: { de: 'Benachrichtigungen funktionieren. Du hörst von mir, sobald etwas Neues erscheint.', en: 'Notifications work. You will hear from Afterglow as soon as something new is out.' }, url: './#/upcoming', tag: 'test' }]));
+    return json(await broadcast(env, targets, [{ title: 'Afterglow', body: 'Notifications work. You will hear from Afterglow as soon as something new is out.', url: './#/upcoming', tag: 'test' }], who));
   }
-  if (url.pathname === '/push/run') return json(await runChecks(env));
+  if (url.pathname === '/push/run') return json(await runChecks(env, who));
   return json({ error: 'not_found' }, 404);
 }
 
 /* Regelmäßige Prüfung (Cron): neue Anime-Folgen, Serienfolgen und Manga-Kapitel */
 const NOTIFY_STATUS = ['active', 'paused', 'done'];
 const recentlySeen = iso => iso && Date.now() - Date.parse(iso) < 2 * 3600 * 1000; // App hat es schon selbst gemeldet
-async function runChecks(env) {
+async function runChecks(env, who = { ns: '' }) {
   if (!env?.DATA) return { skipped: 'storage_missing' };
-  const subs = (await env.DATA.get('push-subs', 'json')) || [];
+  const subs = (await env.DATA.get(who.ns + 'push-subs', 'json')) || [];
   if (!subs.length) return { skipped: 'no_devices' };
-  const lib = await env.DATA.get('library', 'json');
+  const lib = await env.DATA.get(who.ns + 'library', 'json');
   if (!lib?.items?.length) return { skipped: 'no_data' };
-  const prev = (await env.DATA.get('push-state', 'json')) || {};
+  const prev = (await env.DATA.get(who.ns + 'push-state', 'json')) || {};
   const state = { anime: {}, series: {}, manga: {}, cursor: 0, ...JSON.parse(JSON.stringify(prev)) };
   const items = lib.items.filter(i => NOTIFY_STATUS.includes(i.status));
   const news = [];
@@ -634,12 +730,12 @@ async function runChecks(env) {
 
   let messages = news;
   if (news.length > 4) messages = [...news.slice(0, 3), { title: { de: `${news.length - 3} weitere Neuigkeiten`, en: `${news.length - 3} more new things` }, body: news.slice(3, 8).map(m => m.title).join(', ') + (news.length > 8 ? ' …' : ''), url: './#/upcoming', tag: 'summary' }];
-  const result = messages.length ? await broadcast(env, subs, messages) : { sent: 0 };
-  if (JSON.stringify(state) !== JSON.stringify(prev)) await env.DATA.put('push-state', JSON.stringify(state));
+  const result = messages.length ? await broadcast(env, subs, messages, who) : { sent: 0 };
+  if (JSON.stringify(state) !== JSON.stringify(prev)) await env.DATA.put(who.ns + 'push-state', JSON.stringify(state));
   return { checked: { anime: animeChecked, rotating: done, of: n }, news: news.length, ...result };
 }
 
-/* ---------- Steam (offizielle Steam Web API, eigener Schlüssel des Besitzers) ---------- */
+/* ---------- Steam (offizielle Steam Web API, eigener Schlüssel der jeweiligen Person) ---------- */
 const STEAM_API = 'https://api.steampowered.com';
 async function steamJSON(url) {
   const r = await fetch(url, { headers: { Accept: 'application/json' } });
@@ -672,9 +768,9 @@ async function steamCover(appid) {
   return a?.portrait || a?.header || null;
 }
 
-async function handleSteam(url, request, env, json) {
+async function handleSteam(url, request, env, json, who) {
   if (!env?.DATA) return json({ error: 'storage_missing' }, 501);
-  const cfg = (await env.DATA.get('steam', 'json')) || {};
+  const cfg = (await env.DATA.get(who.ns + 'steam', 'json')) || {};
   const p = url.pathname;
 
   if (p === '/steam/status') return json({ connected: !!cfg.key, steamid: cfg.steamid || null, name: cfg.name || null });
@@ -694,10 +790,10 @@ async function handleSteam(url, request, env, json) {
         // Schlüssel prüfen, falls kein Profil angegeben wurde: Schema eines bekannten Spiels laden
       } else await steamJSON(`${STEAM_API}/ISteamUserStats/GetSchemaForGame/v2/?key=${key}&appid=620`);
     } catch (e) { return json({ error: e.code === 'steam_forbidden' ? 'key_rejected' : 'steam_unavailable' }, 400); }
-    await env.DATA.put('steam', JSON.stringify({ key, steamid, name }));
+    await env.DATA.put(who.ns + 'steam', JSON.stringify({ key, steamid, name }));
     return json({ ok: true, steamid, name });
   }
-  if (p === '/steam/disconnect' && request.method === 'POST') { await env.DATA.delete('steam'); return json({ ok: true }); }
+  if (p === '/steam/disconnect' && request.method === 'POST') { await env.DATA.delete(who.ns + 'steam'); return json({ ok: true }); }
 
   if (p === '/steam/search') {
     const q = (url.searchParams.get('q') || '').slice(0, 120);

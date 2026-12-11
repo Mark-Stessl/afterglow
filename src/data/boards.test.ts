@@ -145,7 +145,7 @@ describe('push key', () => {
 });
 
 describe('server push subscriptions', () => {
-  it('stores each device with its language and sends to it', async () => {
+  it('stores each device (English texts) and sends to it', async () => {
     // @ts-expect-error plain JS module
     const worker = (await import('../../worker/psn-worker.js')).default;
     const kv = new Map<string, string>();
@@ -169,14 +169,97 @@ describe('server push subscriptions', () => {
         const raw = new Uint8Array(await crypto.subtle.exportKey('raw', kp.publicKey));
         return { endpoint: `https://push.example/${name}`, keys: { p256dh: Buffer.from(raw).toString('base64url'), auth: Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString('base64url') } };
       };
-      const phone = await device('afterglow'), old = await device('nightshelf');
+      const phone = await device('phone'), mac = await device('mac');
       expect((await call('/push/subscribe', { subscription: phone, device: 'iPhone', lang: 'en', app: 'afterglow' })).ok).toBe(true);
-      expect((await call('/push/subscribe', { subscription: old, device: 'Mac' })).ok).toBe(true);
+      expect((await call('/push/subscribe', { subscription: mac, device: 'Mac' })).ok).toBe(true);
       const subs = JSON.parse(kv.get('push-subs')!);
-      expect(subs.map((s: { device: string; lang: string; app: string }) => [s.device, s.lang, s.app])).toEqual([['Mac', 'de', 'nightshelf'], ['iPhone', 'en', 'afterglow']]);
+      expect(subs.map((s: { device: string; lang: string; app: string }) => [s.device, s.lang, s.app])).toEqual([['Mac', 'en', 'afterglow'], ['iPhone', 'en', 'afterglow']]);
       const r = await call('/push/test', {});
       expect(r.sent).toBe(2);
-      expect(sent.sort()).toEqual(['https://push.example/afterglow', 'https://push.example/nightshelf']);
+      expect(sent.sort()).toEqual(['https://push.example/mac', 'https://push.example/phone']);
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  });
+});
+
+describe('server guests', () => {
+  const sha = async (t: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
+  const store = () => {
+    const kv = new Map<string, string>();
+    return { kv, api: {
+      get: async (k: string, type?: string) => { const v = kv.get(k); return v == null ? null : type === 'json' ? JSON.parse(v) : v; },
+      put: async (k: string, v: string) => { kv.set(k, v); },
+      delete: async (k: string) => { kv.delete(k); },
+      list: async ({ prefix }: { prefix: string }) => ({ keys: [...kv.keys()].filter(k => k.startsWith(prefix)).map(name => ({ name })), list_complete: true }),
+    } };
+  };
+  it('keeps every person\'s library, push devices and AI share apart', async () => {
+    // @ts-expect-error plain JS module
+    const worker = (await import('../../worker/psn-worker.js')).default;
+    const data = store(), usage = store();
+    const env = { DATA: data.api, USAGE: usage.api, AI: { run: async () => { throw new Error('the AI must not run here'); } } };
+    const pushed: string[] = [];
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async (url: RequestInfo | URL, init?: RequestInit) => {
+      if (String(url).startsWith('https://push.example/')) { pushed.push(String(url)); return new Response('', { status: 201 }); }
+      return realFetch(url, init);
+    }) as typeof fetch;
+    try {
+      const call = async (path: string, key: string | null, body?: unknown, method?: string) => {
+        const r: Response = await worker.fetch(new Request('https://w.example' + path, {
+          method: method || (body !== undefined ? 'POST' : 'GET'),
+          headers: { Origin: 'https://mark-stessl.github.io', 'Content-Type': 'application/json', ...(key ? { 'X-Nightshelf-Key': key } : {}) },
+          body: body !== undefined ? JSON.stringify(body) : undefined,
+        }), env);
+        return { status: r.status, body: await r.json() };
+      };
+      const OWNER = 'OWNER-KEY', GUEST = 'GUEST-KEY';
+      expect((await call('/claim', null, { keyHash: await sha(OWNER) })).body.ok).toBe(true);
+      expect((await call('/', null)).body.service).toBe('afterglow-server');
+
+      // only the owner invites; a stranger's key and a guest's key cannot
+      expect((await call('/guests', 'nope')).status).toBe(403);
+      expect((await call('/guests', OWNER, { keyHash: await sha(GUEST), name: '  Alex  ' })).body.share).toBe(5000);
+      expect((await call('/guests', OWNER, { keyHash: await sha(GUEST), name: 'Again' })).body.error).toBe('key_invalid');
+      expect((await call('/guests', GUEST)).body.error).toBe('owner_only');
+      expect((await call('/me', OWNER)).body).toMatchObject({ role: 'owner', guests: 1 });
+      expect((await call('/me', GUEST)).body).toMatchObject({ role: 'guest', name: 'Alex' });
+
+      // separate libraries
+      expect((await call('/data', OWNER, { items: [{ id: 'mine' }], deleted: [], baseVersion: 0 }, 'PUT')).body.version).toBe(1);
+      expect((await call('/data', GUEST)).body.items).toEqual([]);
+      expect((await call('/data', GUEST, { items: [{ id: 'theirs' }], deleted: [], baseVersion: 0 }, 'PUT')).body.version).toBe(1);
+      expect((await call('/data', OWNER)).body.items).toEqual([{ id: 'mine' }]);
+      expect((await call('/data', GUEST)).body.items).toEqual([{ id: 'theirs' }]);
+
+      // push devices are separate too
+      const kp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+      const raw = new Uint8Array(await crypto.subtle.exportKey('raw', kp.publicKey));
+      const sub = { endpoint: 'https://push.example/guest-phone', keys: { p256dh: Buffer.from(raw).toString('base64url'), auth: Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString('base64url') } };
+      expect((await call('/push/subscribe', GUEST, { subscription: sub, device: 'Alex phone' })).body.ok).toBe(true);
+      expect((await call('/push/devices', OWNER)).body.devices).toEqual([]);
+      expect((await call('/push/devices', GUEST)).body.devices).toHaveLength(1);
+
+      // the AI allowance: 10,000 neurons split 50/50; a used-up share says so and pushes once
+      const day = new Date().toISOString().slice(0, 10), gid = (await sha(GUEST)).slice(0, 16);
+      await usage.api.put('ai:' + day + ':' + gid, JSON.stringify({ neurons: 5000, runs: 4 }));
+      expect((await call('/me', GUEST)).body.ai).toMatchObject({ used: 5000, limit: 5000, remaining: 0, full: true });
+      expect((await call('/me', OWNER)).body.ai).toMatchObject({ used: 0, limit: 5000, full: false });
+      const blocked = await call('/achievements', GUEST, { title: 'Hollow Knight' });
+      expect(blocked.status).toBe(429);
+      expect(blocked.body).toMatchObject({ error: 'ai_limit', used: 5000, limit: 5000 });
+      expect(pushed).toEqual(['https://push.example/guest-phone']);
+      await call('/achievements', GUEST, { title: 'Hollow Knight' });
+      expect(pushed).toHaveLength(1); // told once per day
+      expect((await call('/guests', OWNER)).body.guests[0]).toMatchObject({ name: 'Alex', aiUsed: 5000 });
+
+      // removing a guest deletes what they stored
+      expect([...data.kv.keys()].some(k => k.startsWith('u:' + gid + ':'))).toBe(true);
+      expect((await call('/guests/remove', OWNER, { id: gid })).body.ok).toBe(true);
+      expect([...data.kv.keys()].some(k => k.startsWith('u:' + gid + ':'))).toBe(false);
+      expect((await call('/data', GUEST)).status).toBe(403);
+      expect((await call('/me', OWNER)).body.ai.limit).toBe(10000);
     } finally {
       globalThis.fetch = realFetch;
     }

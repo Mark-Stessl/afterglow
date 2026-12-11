@@ -1,4 +1,4 @@
-// Afterglow's server (the same worker Nightshelf uses), ready for Cloudflare's "Deploy to Cloudflare" button.
+// Afterglow's server, ready for Cloudflare's "Deploy to Cloudflare" button.
 // Storage is created automatically on deploy (no ids needed); nothing secret lives here: every owner
 // claims their own server from the app and gets their own sync key.
 {

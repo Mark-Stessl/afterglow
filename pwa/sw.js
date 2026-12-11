@@ -3,7 +3,7 @@
  * - Hashed build files (/assets/…) are cached the first time they load.
  * - Fonts are cached across versions.
  * - Everything else (covers, PSN/Steam/TVmaze/AniList, the sync worker) always goes to the network.
- * Nightshelf lives on the same origin (mark-stessl.github.io): only caches named "afterglow-…" are touched. */
+ * Other apps can live on the same origin (mark-stessl.github.io): only caches named "afterglow-…" are touched. */
 const VERSION = '__BUILD__';
 const CORE = __CORE__;
 const SHELL = `afterglow-${VERSION}`;
@@ -70,7 +70,7 @@ self.addEventListener('fetch', event => {
 });
 
 /* ---------- Push notifications (new episodes and chapters, sent by your server every 30 minutes) ---------- */
-// The server shares its messages with Nightshelf: map its routes onto Afterglow's.
+// The server sends short routes ("item/…", "upcoming"): map them onto Afterglow's hash routes.
 const route = url => {
   const hash = String(url || '').replace(/^\.?\/?/, '').replace(/^#?\/?/, '');
   if (!hash || hash === 'upcoming') return `${BASE}#/trophies/calendar`;
@@ -80,7 +80,7 @@ const route = url => {
 self.addEventListener('push', event => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch { data = { title: 'Afterglow', body: event.data ? event.data.text() : '' }; }
-  const title = data.title === 'Nightshelf' ? 'Afterglow' : (data.title || 'Afterglow');
+  const title = data.title || 'Afterglow';
   event.waitUntil(self.registration.showNotification(title, {
     body: data.body || '',
     icon: data.icon || `${BASE}icons/icon-192.png`,

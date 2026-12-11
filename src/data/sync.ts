@@ -89,12 +89,12 @@ function schedulePush() {
   }, 2500);
 }
 
-function genKey() {
+export function genKey() {
   const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const chars = [...crypto.getRandomValues(new Uint8Array(20))].map(b => abc[b % abc.length]).join('');
   return chars.match(/.{4}/g)!.join('-');
 }
-async function sha256(text: string) {
+export async function sha256(text: string) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
@@ -111,7 +111,7 @@ export async function setup() {
   return key;
 }
 
-/** Another device: connect with the existing key (the same key Nightshelf uses). */
+/** Another device (or a guest on someone's server): connect with an existing key. */
 export async function connect(rawKey: string) {
   const key = rawKey.trim().toUpperCase().replace(/\s+/g, '');
   save({ key, version: 0 });

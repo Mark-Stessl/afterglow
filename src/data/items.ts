@@ -38,7 +38,7 @@ export function parseHours(v: unknown): number | null | undefined {
 /* ---------- Seasons (series and anime) ---------- */
 
 export const isImplicit = (x: Season) => String(x.id).startsWith('implicit');
-/** Automatic names, English or from Nightshelf (German). */
+/** Automatic names, English or German (older data from the previous app still carries German ones). */
 const AUTO_LABEL = /^((Staffel|Season) \d+|(Film|Movie)( \d+)?)$/;
 
 /** Renumber automatic names ("Season 3", "Movie 2") without gaps. Mutates and returns the list. */

@@ -8,8 +8,6 @@ export interface KV {
 }
 
 export const STORE_KEY = 'afterglow.v1';
-/** Nightshelf's key on the same origin (mark-stessl.github.io), for the one-click import. */
-export const NIGHTSHELF_KEY = 'nightshelf.v1';
 
 const now = () => new Date().toISOString();
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
@@ -94,13 +92,13 @@ export function createStore(kv: KV | null, key = STORE_KEY) {
   }
 
   /**
-   * Read a backup (Afterglow or Nightshelf, file or raw localStorage value).
+   * Read a backup file (older backups use the same format and still load).
    * merge: add items that are not here yet. replace: the backup becomes the data.
    * Returns how many items were added (merge) or loaded (replace).
    */
   function importJSON(text: string, mode: 'merge' | 'replace' = 'merge'): number {
     const items = validItems(JSON.parse(text));
-    if (!items) throw new Error('Not a valid Afterglow or Nightshelf backup');
+    if (!items) throw new Error('Not a valid Afterglow backup');
     const t = now();
     let count = 0;
     if (mode === 'replace') {
@@ -143,14 +141,4 @@ export const store = createStore(browserKV);
 /** Re-render when the data changes. Returns the change counter. */
 export function useStoreVersion() {
   return useSyncExternalStore(cb => store.subscribe(cb), store.version, store.version);
-}
-
-/** Raw Nightshelf data saved on this device, if any. */
-export function readNightshelfLocal(): { text: string; count: number } | null {
-  try {
-    const text = browserKV?.getItem(NIGHTSHELF_KEY);
-    if (!text) return null;
-    const items = validItems(JSON.parse(text));
-    return items ? { text, count: items.length } : null;
-  } catch { return null; }
 }

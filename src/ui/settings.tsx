@@ -27,6 +27,7 @@ export const ICONS = {
   sync: sv(<><path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3" /><path d="M18 3v4h-4M6 21v-4h4" /></>),
   bell: sv(<><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" /><path d="M10 20a2 2 0 0 0 4 0" /></>),
   server: sv(<><rect x="4" y="4" width="16" height="7" rx="2" /><rect x="4" y="13" width="16" height="7" rx="2" /><path d="M8 7.5h.01M8 16.5h.01" /></>),
+  people: sv(<><circle cx="9" cy="8" r="3.2" /><path d="M3.5 19a5.5 5.5 0 0 1 11 0" /><path d="M15.5 5.2a3 3 0 0 1 0 5.6M17.5 14.2a5.5 5.5 0 0 1 3 4.8" /></>),
   ps: sv(<><path d="M9 20V5l6 2c2 .7 2 4-1 4.5" /><path d="M4 16l5 2M15 14l5 1.5-5 2" /></>),
   steam: sv(<><circle cx="15" cy="9" r="4" /><circle cx="8" cy="16" r="3" /><path d="M11 14l1.5-1.5" /></>),
   film: sv(<><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M7 5v14M17 5v14M3 9h4M3 15h4M17 9h4M17 15h4" /></>),

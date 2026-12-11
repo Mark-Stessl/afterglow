@@ -13,7 +13,7 @@ import { ICONS, SettingRow, SettingsGroup, SettingsScope, Switch } from '../ui/s
 import { chime, setSounds, soundsOn } from '../ui/sound';
 import { AnimeImport } from './AnimeImport';
 import * as Sync from '../data/sync';
-import { NotifyRow, PsnRow, ServerRow, SteamRow, SyncRow, TmdbRow, useSteamRefresh } from './Connections';
+import { GuestsRow, NotifyRow, PsnRow, ServerRow, SteamRow, SyncRow, TmdbRow, useSteamRefresh } from './Connections';
 
 type Note = { kind: 'ok' | 'error'; text: string } | null;
 
@@ -127,6 +127,7 @@ export function DataPage() {
           <SyncRow />
           <NotifyRow />
           <ServerRow />
+          <GuestsRow />
         </SettingsGroup>
 
         <SettingsGroup title="Connections">

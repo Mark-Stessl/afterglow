@@ -1,7 +1,7 @@
 /**
  * Background checks for new episodes (AniList for anime, TVmaze for series) and new manga chapters
- * (MangaDex through the worker). Ported from Nightshelf `watch.jsx`: same fields, same localStorage
- * timers, so both apps can share the synced data. No UI here: callers get a list of news back.
+ * (MangaDex through the worker). Ported from the old app: same fields and localStorage timers, so the
+ * synced data keeps its shape. No UI here: callers get a list of news back.
  */
 import * as Airing from './airing';
 import { lastShow, saveSeasons, seasonsOf } from './items';

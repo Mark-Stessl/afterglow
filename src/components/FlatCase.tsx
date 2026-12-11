@@ -1,5 +1,5 @@
 /**
- * The display case (after Nightshelf's vitrine): platinum cups on lit glass shelves, the game's
+ * The display case: platinum cups on lit glass shelves, the game's
  * cover as the medal on each base, a plaque that names the cup you touch. Tap a cup once to light it, twice
  * to open the game. More than two shelves fold away behind "Show the whole case".
  */

@@ -1,6 +1,6 @@
 /**
- * The data model. Field names match Nightshelf exactly, so backups and the
- * shared sync worker work for both apps.
+ * The data model. Field names are the same as in older backups and on the sync server: never rename or
+ * drop a stored field, or old files and synced libraries stop loading.
  */
 
 export type ItemType = 'game' | 'series' | 'anime' | 'manga' | 'movie';

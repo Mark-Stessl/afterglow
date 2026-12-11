@@ -43,11 +43,11 @@ describe('store', () => {
     expect(s.snapshot().deleted.map(d => d.id)).toEqual([a.id]);
   });
 
-  it('imports a Nightshelf backup: merge adds only new items', () => {
+  it('imports a backup file: merge adds only new items', () => {
     const s = createStore(memory());
     const a = s.add(game);
     const backup = JSON.stringify({
-      app: 'nightshelf', version: 1,
+      app: 'afterglow', version: 1,
       items: [{ ...a, title: 'changed' }, { id: 'x1', type: 'movie', title: 'Dune', status: 'done' }, { nope: true }],
     });
     expect(s.importJSON(backup)).toBe(1);

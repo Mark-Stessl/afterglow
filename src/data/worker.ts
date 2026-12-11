@@ -1,6 +1,7 @@
 /**
- * The Cloudflare worker shared with Nightshelf (PSN, Steam, MangaDex, sync, push).
- * Owner auth is the X-Nightshelf-Key header; the header name stays so the same worker serves both apps.
+ * The Cloudflare worker (PSN, Steam, MangaDex, sync, push), shared by an owner and their guests.
+ * Auth is the X-Nightshelf-Key header. That name is a legacy wire name from the old app: deployed
+ * servers check exactly this header, so it (and the default address) must stay as they are.
  */
 
 export const DEFAULT_WORKER = 'https://nightshelf-psn.stesslmark4.workers.dev';

@@ -66,7 +66,7 @@ describe('sync merge', () => {
 });
 
 describe('seasons and progress', () => {
-  it('renames Nightshelf labels to English and keeps own names', () => {
+  it('renames old German automatic labels to English and keeps own names', () => {
     const list: Season[] = [{ id: '1', label: 'Staffel 1' }, { id: '2', label: 'Final Act' }, { id: '3', label: 'Film', format: 'MOVIE' }];
     expect(relabel(list).map(x => x.label)).toEqual(['Season 1', 'Final Act', 'Movie']);
   });

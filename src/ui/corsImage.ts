@@ -1,6 +1,6 @@
 /**
  * Images for 3D canvases. WebGL may only use an image when its host allows it (CORS). Many cover hosts do;
- * for the others the image is fetched through our own worker's /img route (shared with Nightshelf), which
+ * for the others the image is fetched through our own worker's /img route, which
  * returns it with the header. That route needs the sync key, so on a device without it those covers keep
  * their fallback (initials or a coloured tile).
  */
