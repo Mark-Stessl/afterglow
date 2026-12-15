@@ -27,18 +27,18 @@
   .screen::before{content:"";position:absolute;inset:0 0 auto;height:280px;background:radial-gradient(90% 100% at 50% 0,color-mix(in oklab,var(--c) 22%,transparent),transparent 70%);pointer-events:none}
   .screen>*{position:relative}
 
-  /* ---------- buttons ---------- */
-  .btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:999px;font-weight:600;
-    transition:transform .35s var(--spring),box-shadow .2s ease,filter .2s ease}
-  .btn:active,.icon:active,.press:active{transform:scale(.94);transition-duration:.08s}
-  .primary{color:#08131a;background:linear-gradient(180deg,color-mix(in oklab,var(--c) 70%,#fff),var(--c) 55%,color-mix(in oklab,var(--c) 78%,#000));
-    box-shadow:inset 0 1px 0 #fff9,0 8px 24px -8px var(--c)}
-  .primary::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,#fffa 50%,transparent 60%);transform:translateX(-120%);animation:shine 5s ease-in-out 1.2s infinite}
-  @keyframes shine{0%{transform:translateX(-120%)}18%,100%{transform:translateX(120%)}}
-  .glass{background:linear-gradient(180deg,#ffffff14,#ffffff08);box-shadow:inset 0 1px 0 #ffffff1f,inset 0 0 0 1px #ffffff12;backdrop-filter:blur(10px)}
-  .icon{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;transition:transform .35s var(--spring)}
-  .ripple{position:absolute;border-radius:50%;background:#fff6;transform:scale(0);animation:ripple .55s var(--out) forwards;pointer-events:none}
-  @keyframes ripple{to{transform:scale(1);opacity:0}}
+  /* ---------- buttons: real keys. A lip underneath, the face sinks into it ---------- */
+  .btn,.icon,.chip,.key{--lip:#0b0b11;--face:linear-gradient(180deg,#2e2e3d,#22222e);--d:5px;position:relative;background:var(--face);
+    box-shadow:inset 0 1px 0 #ffffff26,0 var(--d) 0 var(--lip),0 calc(var(--d) + 6px) 14px -4px #000b;
+    transition:transform .28s var(--spring),box-shadow .28s var(--spring),filter .2s}
+  .btn:active,.icon:active,.chip:active,.key:active,.down{transform:translateY(calc(var(--d) - 1px));
+    box-shadow:inset 0 2px 5px #0006,0 1px 0 var(--lip),0 2px 6px -2px #000b;transition:transform .05s,box-shadow .05s}
+  .press:active{transform:scale(.97);transition-duration:.08s}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 22px;border-radius:18px;font-weight:700;font-size:15px}
+  .primary{color:#08131a;--face:linear-gradient(180deg,color-mix(in oklab,var(--c) 65%,#fff),var(--c));--lip:color-mix(in oklab,var(--c) 45%,#000)}
+  .glass{background:linear-gradient(180deg,#ffffff12,#ffffff08);box-shadow:inset 0 1px 0 #ffffff1f,inset 0 0 0 1px #ffffff12}
+  .icon{width:52px;height:52px;border-radius:17px;display:grid;place-items:center}
+  svg.i{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 
   /* ---------- home ---------- */
   .brand{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
@@ -56,7 +56,7 @@
   .head h2{font-size:25px;flex:1}
   .seg{position:relative;display:flex;border-radius:999px;padding:4px;margin-bottom:16px}
   .seg i{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/3);border-radius:999px;background:var(--c);transition:transform .45s var(--spring)}
-  .seg button{flex:1;position:relative;min-height:38px;font-weight:600;font-size:13px;color:var(--muted);transition:color .2s}
+  .seg button{flex:1;position:relative;min-height:44px;font-weight:600;font-size:13px;color:var(--muted);transition:color .2s}
   .seg button.on{color:#08131a}
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
   .card{text-align:left;animation:rise .5s var(--out) backwards;animation-delay:calc(var(--i)*55ms)}
@@ -65,6 +65,9 @@
   .cover span{position:absolute;left:12px;right:12px;bottom:12px;font:700 19px/1.1 'Space Grotesk';text-shadow:0 2px 10px #000a}
   .card b{display:block;margin-top:8px;font-weight:600}.card small{color:var(--muted)}
   .bar{height:4px;border-radius:4px;background:var(--line);margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;width:var(--p);background:var(--c);border-radius:4px}
+  .consoles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:18px}
+  .consoles .key{border-radius:16px;min-height:56px;font-weight:700;font-size:13px}
+  .consoles .key.on{--face:linear-gradient(180deg,#8fe8ff,#57E1FF);--lip:#24707f;color:#08131a}
   .fab{position:absolute;right:18px;bottom:96px;height:56px;padding:0 22px;z-index:3}
 
   /* ---------- detail ---------- */
@@ -99,14 +102,18 @@
   .sheet.on{transform:none}
   .grab{width:40px;height:4px;border-radius:4px;background:var(--line);margin:0 auto 14px}
   .sheet h3{margin-bottom:10px}.sheet label{display:block;color:var(--muted);font-size:12px;margin:12px 0 8px}
-  .chips{display:flex;flex-wrap:wrap;gap:8px}
-  .chip{min-height:38px;padding:0 15px;border-radius:999px;font-size:13px;font-weight:600;transition:transform .35s var(--spring),background .2s,color .2s}
-  .chip.on{background:var(--text);color:var(--ink)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;position:relative;padding-bottom:5px}
+  .track{display:flex;flex-wrap:wrap;gap:6px;position:relative;isolation:isolate;padding:6px;border-radius:20px;background:#0d0d13;box-shadow:inset 0 2px 6px #0008}
+  .track>i{position:absolute;left:0;top:0;border-radius:14px;z-index:-1;background:linear-gradient(180deg,#fff,#d9d6e6);box-shadow:0 4px 0 #77748a,0 8px 14px -4px #000b;
+    transition:transform .45s var(--spring),width .45s var(--spring)}
+  .opt{min-height:42px;padding:0 16px;border-radius:14px;font-weight:700;font-size:13px;color:var(--muted);transition:color .25s,transform .28s var(--spring)}
+  .opt:active{transform:scale(.94);transition-duration:.05s}
+  .opt.on{color:var(--ink)}
   .nav{position:absolute;left:14px;right:14px;bottom:14px;z-index:5;display:flex;border-radius:999px;padding:6px;background:#14141cd9;box-shadow:inset 0 0 0 1px #ffffff14,0 14px 34px #000a;backdrop-filter:blur(16px);view-transition-name:nav}
   .nav i{position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/5);border-radius:999px;background:#ffffff14;transition:transform .5s var(--spring)}
-  .nav button{flex:1;position:relative;min-height:46px;font-size:10px;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
-  .nav b{width:16px;height:5px;border-radius:5px;background:var(--l);opacity:.4;transition:width .45s var(--spring),opacity .2s}
-  .nav button.on{color:var(--text)}.nav button.on b{width:24px;opacity:1}
+  .nav button{flex:1;position:relative;min-height:52px;font-size:10px;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+  .nav svg{color:var(--l);opacity:.55;transition:transform .45s var(--spring),opacity .2s}
+  .nav button.on{color:var(--text)}.nav button.on svg{opacity:1;transform:scale(1.14)}.nav button:active svg{transform:scale(.85)}
   .toast{position:absolute;left:24px;right:24px;bottom:92px;z-index:11;padding:12px 16px;border-radius:18px;background:var(--raised);box-shadow:inset 0 0 0 1px #ffffff14;transform:translateY(20px) scale(.94);opacity:0;pointer-events:none;transition:transform .45s var(--spring),opacity .2s}
   .toast.on{transform:none;opacity:1}
 
@@ -126,10 +133,10 @@
 <aside>
   <h1>Vorschau „Refresh“</h1>
   <p style="color:var(--muted)">Klick dich durch: Game Room öffnen → Spiel antippen → Trophäen abhaken → ⋯ Menü.</p>
-  <p style="color:var(--muted);margin-top:8px">Die Startseite ist hier nur grob: deine Raumbilder bleiben.</p>
+  <p style="color:var(--muted);margin-top:8px">Die Startseite ist hier nur grob: Raumbilder, Spielecover und Konsolen bleiben in der App wie sie sind, nur die Bedienung wird neu.</p>
   <h3>Schritt 1 (zuerst live)</h3>
   <ul>
-    <li><b>Buttons:</b> rund, mit Tiefe, federn beim Drücken, Lichtwelle am Finger, Schimmer nur auf dem Hauptbutton.</li>
+    <li><b>Buttons:</b> wie echte Tasten: sie sinken beim Drücken ein, mit leisem Holz-Klick (Ton an).</li>
     <li><b>Übergänge:</b> Seiten gleiten vor und zurück, das Cover wächst in die Spielseite.</li>
     <li><b>Aufgeräumt:</b> Sortieren und Filtern in einem Blatt, Seltenes im ⋯-Menü, Infos eingeklappt.</li>
     <li><b>Leiste unten:</b> schwebt, die Markierung gleitet mit.</li>
@@ -145,7 +152,7 @@
 <div class="phone" id="phone">
   <!-- home -->
   <section class="screen on" id="home" style="--c:#F5B544">
-    <div class="brand"><h2>Afterglow</h2><button class="icon glass" data-toast="Suche und Einstellungen wie bisher" aria-label="Suchen">⌕</button></div>
+    <div class="brand"><h2>Afterglow</h2><button class="icon glass" data-toast="Suche und Einstellungen wie bisher" aria-label="Suchen"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></button></div>
     <button class="room lit press" style="--c:#57E1FF" data-go="lib"><h3>Game room</h3><p>Weiter: Hollow Knight · 62 %</p><span class="n">48</span><div class="bar" style="--p:62%"><i></i></div></button>
     <button class="room lit press" style="--c:#F5B544" data-toast="In der Vorschau ist der Game room offen"><h3>Cinema</h3><p>Zuletzt: Dune</p><span class="n">121</span></button>
     <button class="room lit press" style="--c:#E2876A" data-toast="In der Vorschau ist der Game room offen"><h3>Living room</h3><p>Frieren · S2 E5</p><span class="n">37</span></button>
@@ -156,10 +163,11 @@
   <!-- library -->
   <section class="screen" id="lib" style="--c:#57E1FF">
     <div class="head">
-      <button class="icon glass" data-go="home" data-back aria-label="Zurück">‹</button>
+      <button class="icon glass" data-go="home" data-back aria-label="Zurück"><svg class="i" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
       <h2>Game room</h2>
-      <button class="icon glass" data-sheet aria-label="Sortieren und filtern"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M7 12h10M10 17h4"/></svg></button>
+      <button class="icon glass" data-sheet aria-label="Sortieren und filtern"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M10 17h4"/></svg></button>
     </div>
+    <div class="consoles"><button class="key on">Alle</button><button class="key">PS5</button><button class="key">Switch 2</button><button class="key">PC</button></div>
     <div class="seg glass"><i></i><button class="on">Playing</button><button>Backlog</button><button>All</button></div>
     <div class="grid" id="grid"></div>
   </section>
@@ -168,8 +176,8 @@
   <!-- detail -->
   <section class="screen" id="detail" style="--c:#57E1FF">
     <div class="top">
-      <button class="icon glass" data-go="lib" data-back aria-label="Zurück">‹</button>
-      <button class="icon glass" id="more" aria-label="Mehr">⋯</button>
+      <button class="icon glass" data-go="lib" data-back aria-label="Zurück"><svg class="i" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+      <button class="icon glass" id="more" aria-label="Mehr"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" style="stroke-width:3.6"/></svg></button>
     </div>
     <div class="hero"><div class="cover" id="hero"><span></span></div></div>
     <h2 class="title" id="dtitle"></h2>
@@ -195,8 +203,8 @@
   <div class="veil" id="veil"></div>
   <div class="sheet" id="sheet">
     <div class="grab"></div><h3>Ansicht</h3>
-    <label>Sortieren</label><div class="chips" data-one><button class="chip glass on">Zuletzt</button><button class="chip glass">Titel</button><button class="chip glass">Fortschritt</button><button class="chip glass">Spielzeit</button></div>
-    <label>Konsole</label><div class="chips" data-one><button class="chip glass on">Alle</button><button class="chip glass">PS5</button><button class="chip glass">Switch 2</button><button class="chip glass">PC</button></div>
+    <label>Sortieren</label><div class="track" data-one><i></i><button class="opt on">Zuletzt</button><button class="opt">Titel</button><button class="opt">Fortschritt</button><button class="opt">Spielzeit</button></div>
+    <label>Anzeige</label><div class="track" data-one><i></i><button class="opt on">Cover</button><button class="opt">Regal</button></div>
     <button class="btn primary" style="width:100%;margin-top:18px;--c:#57E1FF" data-close>Fertig</button>
   </div>
   <div class="toast" id="toast"></div>
@@ -212,7 +220,37 @@ $('#grid').innerHTML = games.map((g, i) => `<button class="card press" style="--
 const names = [['First Steps','Finish the tutorial',1],['Explorer','Find ten hidden rooms',0],['Boss Down','Defeat the first boss',0],['Collector','Collect 50 relics',0],['No Scratch','Win a fight without damage',0]];
 $('#trophies').innerHTML = names.map((t, i) => `<button class="trophy ${t[2] ? 'done' : ''}" style="--i:${i}"><span class="check"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#08131a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span><span><b>${t[0]}</b><small>${t[1]}</small></span></button>`).join('');
 const rooms = [['Cinema','#F5B544'],['Game','#57E1FF'],['Living','#E2876A'],['Manga','#FFD66B'],['Trophy','#5EEAD4']];
-$('#nav').insertAdjacentHTML('beforeend', rooms.map(([n, c], i) => `<button style="--l:${c}" data-nav="${i}"><b></b>${n}</button>`).join(''));
+const icons = [
+  '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7 5v14M17 5v14M3 12h4M17 12h4"/>',
+  '<path d="M7 8h10a4 4 0 0 1 4 4v1a4 4 0 0 1-7 2.6h-4A4 4 0 0 1 3 13v-1a4 4 0 0 1 4-4Z"/><path d="M8 10.5v3M6.5 12h3M16 11.5h.01M18 13h.01"/>',
+  '<rect x="3" y="6" width="18" height="13" rx="3"/><path d="m8 2 4 4 4-4"/>',
+  '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5Z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 21H20"/>',
+  '<path d="M8 4h8v5a4 4 0 0 1-8 0ZM8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 13v4M8 21h8M9.5 17h5"/>'];
+$('#nav').insertAdjacentHTML('beforeend', rooms.map(([n, c], i) => `<button style="--l:${c}" data-nav="${i}"><svg class="i" viewBox="0 0 24 24">${icons[i]}</svg>${n}</button>`).join(''));
+
+// the marker glides to the chosen option, also across a line break
+const mark = (track, ready = true) => {
+  const on = $('.on', track), m = $('i', track); if (!on) return;
+  m.style.transition = ready ? '' : 'none';
+  m.style.width = on.offsetWidth + 'px'; m.style.height = on.offsetHeight + 'px';
+  m.style.transform = `translate(${on.offsetLeft}px,${on.offsetTop}px)`;
+};
+const marks = () => $$('.track').forEach(t => mark(t, false));
+
+// soft wooden tick (the same recipe as the UI click in Tabletop) and a tiny buzz
+let ac;
+const clack = () => {
+  ac ||= new AudioContext();
+  const len = ac.sampleRate * 0.05, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  for (const [freq, decay, gain] of [[1500, 0.012, 0.5], [600, 0.018, 0.32]]) {
+    const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime;
+    src.buffer = buf; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 2;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + 0.002); g.gain.exponentialRampToValueAtTime(0.001, t + 0.002 + decay * 3);
+    src.connect(f).connect(g).connect(ac.destination); src.start(t);
+  }
+  navigator.vibrate?.(8);
+};
 
 const nav = i => { const el = $('#nav i'); el.style.opacity = i < 0 ? 0 : 1; if (i >= 0) el.style.transform = `translateX(${i * 100}%)`; $$('[data-nav]').forEach((b, n) => b.classList.toggle('on', n === i)); };
 nav(-1);
@@ -243,13 +281,7 @@ function go(id, back, from) {
   });
 }
 
-document.addEventListener('pointerdown', e => {
-  const b = e.target.closest('.btn,.chip,.icon'); if (!b) return;
-  const r = b.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2.2, s = document.createElement('span');
-  b.style.position ||= getComputedStyle(b).position === 'absolute' ? 'absolute' : 'relative'; b.style.overflow = 'hidden';
-  s.className = 'ripple'; s.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`;
-  b.append(s); setTimeout(() => s.remove(), 600);
-});
+document.addEventListener('pointerdown', e => { if (e.target.closest('.btn,.icon,.key,.opt,.nav button,.seg button')) clack(); });
 document.addEventListener('pointermove', e => {
   const c = e.target.closest('.lit'); if (!c) return;
   const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
@@ -269,9 +301,12 @@ document.addEventListener('click', e => {
   if ((el = t('[data-go]'))) return go(el.dataset.go, 'back' in el.dataset);
   if ((el = t('[data-nav]'))) { if (+el.dataset.nav === 1) return go('lib', false); return toast('In der Vorschau ist der Game room offen'); }
   if (t('#more')) return $('#menu').classList.toggle('on');
-  if (t('[data-sheet]')) { $('#sheet').classList.add('on'); return $('#veil').classList.add('on'); }
-  if (t('#veil') || t('[data-close]')) return closeAll();
-  if ((el = t('[data-one] .chip'))) return $$('.chip', el.parentNode).forEach(c => c.classList.toggle('on', c === el));
+  if (t('[data-sheet]')) { $('#sheet').classList.add('on'); marks(); return $('#veil').classList.add('on'); }
+  if (t('#veil')) return closeAll();
+  // let the key travel down and up before the sheet leaves, so the press is felt
+  if ((el = t('[data-close]'))) { el.classList.add('down'); setTimeout(() => el.classList.remove('down'), 110); return setTimeout(closeAll, 220); }
+  if ((el = t('[data-one] .opt'))) { $$('.opt', el.parentNode).forEach(c => c.classList.toggle('on', c === el)); return mark(el.parentNode); }
+  if ((el = t('.consoles .key'))) return $$('.consoles .key').forEach(c => c.classList.toggle('on', c === el));
   if ((el = t('.seg button'))) {
     const all = $$('button', el.parentNode), i = all.indexOf(el);
     all.forEach(b => b.classList.toggle('on', b === el)); $('.seg i').style.transform = `translateX(${i * 100}%)`;

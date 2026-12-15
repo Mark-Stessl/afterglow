@@ -5,6 +5,7 @@ What is new in Afterglow, newest first. One entry per commit or group of related
 ## 2026-12-16
 - Added `CHANGELOG.md` and `DONE.md`.
 - Added a clickable preview of the planned refresh: `docs/preview-refresh.html`.
+- Preview update: buttons as real keys with a soft click, gliding option marker, bigger icons, consoles stay.
 
 ## 2026-12-11
 - Trophy lists: **Make it with AI** button in "Make a list". The AI now writes English.
