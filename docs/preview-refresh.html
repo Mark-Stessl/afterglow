@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Afterglow – Vorschau „Refresh“</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
+  :root{
+    --ink:#0A0A0F; --surface:#14141C; --raised:#1C1C27; --line:#262633; --text:#ECEAF2; --muted:#9A97AD; --amber:#F5B544;
+    --c:#57E1FF; --out:cubic-bezier(.22,1,.36,1);
+    --spring:linear(0,.009,.035 2.1%,.141,.281 6.7%,.723 12.9%,.938 16.7%,1.017,1.077,1.121,1.149 24.3%,1.159,1.163,1.161,1.154 29.9%,1.129 32.8%,1.051 39.6%,1.017 43.1%,.991,.977 51%,.974 53.8%,.975 57.1%,.997 69.8%,1.003 76.9%,1);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#060609;color:var(--text);font:14px/1.45 Inter,system-ui,sans-serif;display:flex;gap:40px;justify-content:center;align-items:flex-start;padding:24px;flex-wrap:wrap}
+  h1,h2,h3,.d{font-family:'Space Grotesk',system-ui,sans-serif}
+  aside{max-width:330px;padding-top:12px}
+  aside h1{font-size:22px;margin-bottom:8px}
+  aside h3{font-size:13px;color:var(--amber);margin:18px 0 6px}
+  aside li{margin:0 0 6px 18px;color:var(--muted)} aside li b{color:var(--text);font-weight:600}
+  .phone{position:relative;width:390px;height:780px;background:var(--ink);border-radius:44px;border:9px solid #1b1b24;overflow:hidden;box-shadow:0 30px 80px #000c}
+  @media (max-width:460px){body{padding:0;gap:0}.phone{width:100vw;height:100dvh;border:0;border-radius:0}aside{padding:24px}}
+  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+
+  .screen{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none;padding:18px 18px 120px;display:none;view-transition-name:screen}
+  .screen.on{display:block}
+  .screen::before{content:"";position:absolute;inset:0 0 auto;height:280px;background:radial-gradient(90% 100% at 50% 0,color-mix(in oklab,var(--c) 22%,transparent),transparent 70%);pointer-events:none}
+  .screen>*{position:relative}
+
+  /* ---------- buttons ---------- */
+  .btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:999px;font-weight:600;
+    transition:transform .35s var(--spring),box-shadow .2s ease,filter .2s ease}
+  .btn:active,.icon:active,.press:active{transform:scale(.94);transition-duration:.08s}
+  .primary{color:#08131a;background:linear-gradient(180deg,color-mix(in oklab,var(--c) 70%,#fff),var(--c) 55%,color-mix(in oklab,var(--c) 78%,#000));
+    box-shadow:inset 0 1px 0 #fff9,0 8px 24px -8px var(--c)}
+  .primary::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,#fffa 50%,transparent 60%);transform:translateX(-120%);animation:shine 5s ease-in-out 1.2s infinite}
+  @keyframes shine{0%{transform:translateX(-120%)}18%,100%{transform:translateX(120%)}}
+  .glass{background:linear-gradient(180deg,#ffffff14,#ffffff08);box-shadow:inset 0 1px 0 #ffffff1f,inset 0 0 0 1px #ffffff12;backdrop-filter:blur(10px)}
+  .icon{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;transition:transform .35s var(--spring)}
+  .ripple{position:absolute;border-radius:50%;background:#fff6;transform:scale(0);animation:ripple .55s var(--out) forwards;pointer-events:none}
+  @keyframes ripple{to{transform:scale(1);opacity:0}}
+
+  /* ---------- home ---------- */
+  .brand{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+  .brand h2{font-size:26px}
+  .room{display:block;width:100%;text-align:left;border-radius:26px;padding:18px;margin-bottom:12px;overflow:hidden;position:relative;
+    background:linear-gradient(160deg,color-mix(in oklab,var(--c) 16%,var(--surface)),var(--surface) 70%);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--c) 25%,transparent);transition:transform .35s var(--spring)}
+  .room h3{font-size:19px}.room p{color:var(--muted);font-size:13px}
+  .room .n{position:absolute;right:18px;top:16px;font:700 30px 'Space Grotesk';color:var(--c)}
+  .lit::before{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(180px circle at var(--x,50%) var(--y,50%),color-mix(in oklab,var(--c) 32%,transparent),transparent 70%);opacity:0;transition:opacity .3s;pointer-events:none}
+  .lit:hover::before,.lit:active::before{opacity:1}
+  .lit{transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
+
+  /* ---------- library ---------- */
+  .head{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+  .head h2{font-size:25px;flex:1}
+  .seg{position:relative;display:flex;border-radius:999px;padding:4px;margin-bottom:16px}
+  .seg i{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/3);border-radius:999px;background:var(--c);transition:transform .45s var(--spring)}
+  .seg button{flex:1;position:relative;min-height:38px;font-weight:600;font-size:13px;color:var(--muted);transition:color .2s}
+  .seg button.on{color:#08131a}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .card{text-align:left;animation:rise .5s var(--out) backwards;animation-delay:calc(var(--i)*55ms)}
+  @keyframes rise{from{opacity:0;transform:translateY(16px) scale(.97)}}
+  .cover{aspect-ratio:3/4;border-radius:18px;position:relative;overflow:hidden;background:linear-gradient(155deg,var(--a),var(--b));box-shadow:0 12px 26px -12px #000,inset 0 0 0 1px #ffffff1a}
+  .cover span{position:absolute;left:12px;right:12px;bottom:12px;font:700 19px/1.1 'Space Grotesk';text-shadow:0 2px 10px #000a}
+  .card b{display:block;margin-top:8px;font-weight:600}.card small{color:var(--muted)}
+  .bar{height:4px;border-radius:4px;background:var(--line);margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;width:var(--p);background:var(--c);border-radius:4px}
+  .fab{position:absolute;right:18px;bottom:96px;height:56px;padding:0 22px;z-index:3}
+
+  /* ---------- detail ---------- */
+  .top{display:flex;justify-content:space-between;margin-bottom:8px;position:relative;z-index:4}
+  .hero{width:190px;margin:4px auto 16px}
+  .title{text-align:center;font-size:30px}.sub{text-align:center;color:var(--muted);margin-bottom:16px}
+  .row{display:flex;gap:10px;margin-bottom:18px}.row .btn{flex:1}
+  .panel{border-radius:22px;padding:14px 16px;margin-bottom:12px}
+  .panel .ph{display:flex;justify-content:space-between;align-items:center;font-weight:600}
+  .trophy{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:11px 0;border-top:1px solid var(--line);animation:rise .45s var(--out) backwards;animation-delay:calc(var(--i)*45ms)}
+  .check{width:28px;height:28px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--line);display:grid;place-items:center;flex:none;transition:background .2s,box-shadow .2s,transform .45s var(--spring)}
+  .check svg{stroke-dasharray:22;stroke-dashoffset:22;transition:stroke-dashoffset .3s ease .05s}
+  .trophy.done .check{background:var(--c);box-shadow:0 0 16px -2px var(--c);transform:scale(1.12)}
+  .trophy.done .check svg{stroke-dashoffset:0}
+  .trophy.done b{color:var(--muted);text-decoration:line-through}
+  .trophy small{display:block;color:var(--muted)}
+  .spark{position:absolute;width:6px;height:6px;border-radius:50%;background:var(--c);pointer-events:none;z-index:30;animation:spark .7s var(--out) forwards}
+  @keyframes spark{to{transform:translate(var(--dx),var(--dy)) scale(0);opacity:0}}
+  details{border-radius:22px}summary{list-style:none;display:flex;justify-content:space-between;cursor:pointer;font-weight:600}
+  summary::after{content:"›";color:var(--muted);transition:transform .3s var(--out)}details[open] summary::after{transform:rotate(90deg)}
+  details p{color:var(--muted);padding-top:8px;animation:rise .35s var(--out)}
+
+  /* ---------- menu, sheet, nav, toast ---------- */
+  .menu{position:absolute;top:66px;right:18px;z-index:8;width:220px;border-radius:20px;padding:6px;background:#1c1c27ee;box-shadow:0 20px 50px #000b,inset 0 0 0 1px #ffffff14;backdrop-filter:blur(18px);
+    transform-origin:top right;transform:scale(.7);opacity:0;pointer-events:none;transition:transform .35s var(--spring),opacity .15s}
+  .menu.on{transform:none;opacity:1;pointer-events:auto}
+  .menu button{display:block;width:100%;text-align:left;padding:12px 14px;border-radius:14px}
+  .menu button:hover{background:#ffffff10}.menu .red{color:#ff8a8d}
+  .veil{position:absolute;inset:0;background:#0009;opacity:0;pointer-events:none;transition:opacity .3s;z-index:9}
+  .veil.on{opacity:1;pointer-events:auto}
+  .sheet{position:absolute;left:8px;right:8px;bottom:8px;z-index:10;border-radius:30px;padding:12px 18px 22px;background:#181822;box-shadow:inset 0 1px 0 #ffffff1a;transform:translateY(115%);transition:transform .55s var(--spring)}
+  .sheet.on{transform:none}
+  .grab{width:40px;height:4px;border-radius:4px;background:var(--line);margin:0 auto 14px}
+  .sheet h3{margin-bottom:10px}.sheet label{display:block;color:var(--muted);font-size:12px;margin:12px 0 8px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{min-height:38px;padding:0 15px;border-radius:999px;font-size:13px;font-weight:600;transition:transform .35s var(--spring),background .2s,color .2s}
+  .chip.on{background:var(--text);color:var(--ink)}
+  .nav{position:absolute;left:14px;right:14px;bottom:14px;z-index:5;display:flex;border-radius:999px;padding:6px;background:#14141cd9;box-shadow:inset 0 0 0 1px #ffffff14,0 14px 34px #000a;backdrop-filter:blur(16px);view-transition-name:nav}
+  .nav i{position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/5);border-radius:999px;background:#ffffff14;transition:transform .5s var(--spring)}
+  .nav button{flex:1;position:relative;min-height:46px;font-size:10px;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+  .nav b{width:16px;height:5px;border-radius:5px;background:var(--l);opacity:.4;transition:width .45s var(--spring),opacity .2s}
+  .nav button.on{color:var(--text)}.nav button.on b{width:24px;opacity:1}
+  .toast{position:absolute;left:24px;right:24px;bottom:92px;z-index:11;padding:12px 16px;border-radius:18px;background:var(--raised);box-shadow:inset 0 0 0 1px #ffffff14;transform:translateY(20px) scale(.94);opacity:0;pointer-events:none;transition:transform .45s var(--spring),opacity .2s}
+  .toast.on{transform:none;opacity:1}
+
+  /* ---------- page transitions ---------- */
+  ::view-transition-group(*){animation-duration:.46s;animation-timing-function:var(--out)}
+  ::view-transition-old(screen){animation:.22s ease both out}
+  ::view-transition-new(screen){animation:.46s var(--out) both in}
+  @keyframes out{to{opacity:0;transform:translateX(calc(var(--dir,1)*-28px)) scale(.97)}}
+  @keyframes in{from{opacity:0;transform:translateX(calc(var(--dir,1)*48px))}}
+  ::view-transition-old(hero),::view-transition-new(hero){height:100%;object-fit:cover}
+
+  @media (prefers-reduced-motion:reduce){*,*::before,::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<aside>
+  <h1>Vorschau „Refresh“</h1>
+  <p style="color:var(--muted)">Klick dich durch: Game Room öffnen → Spiel antippen → Trophäen abhaken → ⋯ Menü.</p>
+  <p style="color:var(--muted);margin-top:8px">Die Startseite ist hier nur grob: deine Raumbilder bleiben.</p>
+  <h3>Schritt 1 (zuerst live)</h3>
+  <ul>
+    <li><b>Buttons:</b> rund, mit Tiefe, federn beim Drücken, Lichtwelle am Finger, Schimmer nur auf dem Hauptbutton.</li>
+    <li><b>Übergänge:</b> Seiten gleiten vor und zurück, das Cover wächst in die Spielseite.</li>
+    <li><b>Aufgeräumt:</b> Sortieren und Filtern in einem Blatt, Seltenes im ⋯-Menü, Infos eingeklappt.</li>
+    <li><b>Leiste unten:</b> schwebt, die Markierung gleitet mit.</li>
+  </ul>
+  <h3>Schritt 2 (nach deinem Feedback)</h3>
+  <ul>
+    <li><b>Karten mit Licht:</b> Schein folgt Maus/Finger, leichtes Kippen.</li>
+    <li><b>Weiche Listen:</b> Einträge erscheinen nacheinander und sortieren sich sanft um.</li>
+    <li><b>Kleine Belohnung:</b> Funken beim Abhaken.</li>
+  </ul>
+</aside>
+
+<div class="phone" id="phone">
+  <!-- home -->
+  <section class="screen on" id="home" style="--c:#F5B544">
+    <div class="brand"><h2>Afterglow</h2><button class="icon glass" data-toast="Suche und Einstellungen wie bisher" aria-label="Suchen">⌕</button></div>
+    <button class="room lit press" style="--c:#57E1FF" data-go="lib"><h3>Game room</h3><p>Weiter: Hollow Knight · 62 %</p><span class="n">48</span><div class="bar" style="--p:62%"><i></i></div></button>
+    <button class="room lit press" style="--c:#F5B544" data-toast="In der Vorschau ist der Game room offen"><h3>Cinema</h3><p>Zuletzt: Dune</p><span class="n">121</span></button>
+    <button class="room lit press" style="--c:#E2876A" data-toast="In der Vorschau ist der Game room offen"><h3>Living room</h3><p>Frieren · S2 E5</p><span class="n">37</span></button>
+    <button class="room lit press" style="--c:#FFD66B" data-toast="In der Vorschau ist der Game room offen"><h3>Bookshelf</h3><p>Berserk · Kapitel 241</p><span class="n">19</span></button>
+    <button class="room lit press" style="--c:#5EEAD4" data-toast="In der Vorschau ist der Game room offen"><h3>Trophy room</h3><p>Level 214</p><span class="n">40</span></button>
+  </section>
+
+  <!-- library -->
+  <section class="screen" id="lib" style="--c:#57E1FF">
+    <div class="head">
+      <button class="icon glass" data-go="home" data-back aria-label="Zurück">‹</button>
+      <h2>Game room</h2>
+      <button class="icon glass" data-sheet aria-label="Sortieren und filtern"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M7 12h10M10 17h4"/></svg></button>
+    </div>
+    <div class="seg glass"><i></i><button class="on">Playing</button><button>Backlog</button><button>All</button></div>
+    <div class="grid" id="grid"></div>
+  </section>
+  <button class="btn primary fab" id="fab" style="--c:#57E1FF;display:none" data-toast="Öffnet wie bisher „Add game“">+ Add game</button>
+
+  <!-- detail -->
+  <section class="screen" id="detail" style="--c:#57E1FF">
+    <div class="top">
+      <button class="icon glass" data-go="lib" data-back aria-label="Zurück">‹</button>
+      <button class="icon glass" id="more" aria-label="Mehr">⋯</button>
+    </div>
+    <div class="hero"><div class="cover" id="hero"><span></span></div></div>
+    <h2 class="title" id="dtitle"></h2>
+    <p class="sub">PS5 · 2024 · 31 h gespielt</p>
+    <div class="row">
+      <button class="btn primary" data-toast="+1 Stunde gespeichert">+1 h</button>
+      <button class="btn glass" id="status">● Playing</button>
+    </div>
+    <div class="panel glass">
+      <div class="ph"><span>Trophies</span><span id="count">1 / 5</span></div>
+      <div class="bar" style="--p:20%;margin:10px 0 6px" id="pbar"><i style="transition:width .5s var(--spring)"></i></div>
+      <div id="trophies"></div>
+    </div>
+    <details class="panel glass"><summary>Notizen &amp; Infos</summary><p>Added 11 December 2026 · Genre: Platformer</p></details>
+  </section>
+
+  <div class="menu" id="menu">
+    <button data-toast="Cover ändern">Cover ändern</button>
+    <button data-toast="Trophäenliste einfügen">Trophäenliste einfügen</button>
+    <button data-toast="Liste mit KI erstellen">Liste mit KI erstellen</button>
+    <button class="red" data-toast="Fragt vorher nach">Spiel löschen</button>
+  </div>
+  <div class="veil" id="veil"></div>
+  <div class="sheet" id="sheet">
+    <div class="grab"></div><h3>Ansicht</h3>
+    <label>Sortieren</label><div class="chips" data-one><button class="chip glass on">Zuletzt</button><button class="chip glass">Titel</button><button class="chip glass">Fortschritt</button><button class="chip glass">Spielzeit</button></div>
+    <label>Konsole</label><div class="chips" data-one><button class="chip glass on">Alle</button><button class="chip glass">PS5</button><button class="chip glass">Switch 2</button><button class="chip glass">PC</button></div>
+    <button class="btn primary" style="width:100%;margin-top:18px;--c:#57E1FF" data-close>Fertig</button>
+  </div>
+  <div class="toast" id="toast"></div>
+  <nav class="nav" id="nav"><i></i></nav>
+</div>
+
+<script>
+const $ = (s, p = document) => p.querySelector(s), $$ = (s, p = document) => [...p.querySelectorAll(s)];
+const games = [
+  ['Hollow Knight','#3b4f8f','#0d1022',62],['Astro Bot','#2f9fd0','#0b2a44',88],['Elden Ring','#a5823a','#1c1407',34],
+  ['Celeste','#c2527a','#28122f',100],['Hades II','#c0432f','#230b12',20],['Stardew Valley','#4f9a55','#10261a',47]];
+$('#grid').innerHTML = games.map((g, i) => `<button class="card press" style="--i:${i}" data-game="${i}"><div class="cover lit" style="--a:${g[1]};--b:${g[2]}"><span>${g[0]}</span></div><b>${g[0]}</b><small>${g[3]} %</small><div class="bar" style="--p:${g[3]}%"><i></i></div></button>`).join('');
+const names = [['First Steps','Finish the tutorial',1],['Explorer','Find ten hidden rooms',0],['Boss Down','Defeat the first boss',0],['Collector','Collect 50 relics',0],['No Scratch','Win a fight without damage',0]];
+$('#trophies').innerHTML = names.map((t, i) => `<button class="trophy ${t[2] ? 'done' : ''}" style="--i:${i}"><span class="check"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#08131a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span><span><b>${t[0]}</b><small>${t[1]}</small></span></button>`).join('');
+const rooms = [['Cinema','#F5B544'],['Game','#57E1FF'],['Living','#E2876A'],['Manga','#FFD66B'],['Trophy','#5EEAD4']];
+$('#nav').insertAdjacentHTML('beforeend', rooms.map(([n, c], i) => `<button style="--l:${c}" data-nav="${i}"><b></b>${n}</button>`).join(''));
+
+const nav = i => { const el = $('#nav i'); el.style.opacity = i < 0 ? 0 : 1; if (i >= 0) el.style.transform = `translateX(${i * 100}%)`; $$('[data-nav]').forEach((b, n) => b.classList.toggle('on', n === i)); };
+nav(-1);
+let toastT;
+const toast = text => { const t = $('#toast'); t.textContent = text; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2000); };
+const closeAll = () => ['#menu', '#sheet', '#veil'].forEach(s => $(s).classList.remove('on'));
+
+function go(id, back, from) {
+  closeAll();
+  document.documentElement.style.setProperty('--dir', back ? -1 : 1);
+  const swap = () => {
+    $$('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+    $('#' + id).scrollTop = 0;
+    $('#fab').style.display = id === 'lib' ? '' : 'none';
+    nav(id === 'home' ? -1 : 1);
+  };
+  if (!document.startViewTransition) return swap();
+  // the cover grows from the list into the page, and shrinks back
+  $$('.cover').forEach(c => c.style.viewTransitionName = '');
+  const lastCard = () => $(`[data-game="${go.game || 0}"] .cover`);
+  const source = from === 'card' ? lastCard() : back && $('#detail').classList.contains('on') ? $('#hero') : null;
+  if (source) source.style.viewTransitionName = 'hero';
+  document.startViewTransition(() => {
+    swap();
+    if (!source) return;
+    source.style.viewTransitionName = '';
+    (from === 'card' ? $('#hero') : lastCard()).style.viewTransitionName = 'hero';
+  });
+}
+
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest('.btn,.chip,.icon'); if (!b) return;
+  const r = b.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2.2, s = document.createElement('span');
+  b.style.position ||= getComputedStyle(b).position === 'absolute' ? 'absolute' : 'relative'; b.style.overflow = 'hidden';
+  s.className = 'ripple'; s.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`;
+  b.append(s); setTimeout(() => s.remove(), 600);
+});
+document.addEventListener('pointermove', e => {
+  const c = e.target.closest('.lit'); if (!c) return;
+  const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+  c.style.setProperty('--x', x * 100 + '%'); c.style.setProperty('--y', y * 100 + '%');
+  c.style.setProperty('--rx', (0.5 - y) * 6 + 'deg'); c.style.setProperty('--ry', (x - 0.5) * 6 + 'deg');
+});
+document.addEventListener('pointerout', e => { const c = e.target.closest('.lit'); if (c && !c.contains(e.relatedTarget)) { c.style.setProperty('--rx', '0deg'); c.style.setProperty('--ry', '0deg'); } });
+
+document.addEventListener('click', e => {
+  const t = sel => e.target.closest(sel);
+  let el;
+  if ((el = t('[data-game]'))) {
+    const g = games[go.game = +el.dataset.game];
+    $('#hero').style.cssText = `--a:${g[1]};--b:${g[2]}`; $('#hero span').textContent = $('#dtitle').textContent = g[0];
+    return go('detail', false, 'card');
+  }
+  if ((el = t('[data-go]'))) return go(el.dataset.go, 'back' in el.dataset);
+  if ((el = t('[data-nav]'))) { if (+el.dataset.nav === 1) return go('lib', false); return toast('In der Vorschau ist der Game room offen'); }
+  if (t('#more')) return $('#menu').classList.toggle('on');
+  if (t('[data-sheet]')) { $('#sheet').classList.add('on'); return $('#veil').classList.add('on'); }
+  if (t('#veil') || t('[data-close]')) return closeAll();
+  if ((el = t('[data-one] .chip'))) return $$('.chip', el.parentNode).forEach(c => c.classList.toggle('on', c === el));
+  if ((el = t('.seg button'))) {
+    const all = $$('button', el.parentNode), i = all.indexOf(el);
+    all.forEach(b => b.classList.toggle('on', b === el)); $('.seg i').style.transform = `translateX(${i * 100}%)`;
+    return $$('.card').forEach((c, n) => { c.style.animation = 'none'; c.offsetWidth; c.style.animation = ''; c.style.order = (n + i * 2) % 6; c.style.setProperty('--i', (n + i * 2) % 6); });
+  }
+  if (t('#status')) { const b = $('#status'); const next = { '● Playing': '✓ Finished', '✓ Finished': '○ Backlog', '○ Backlog': '● Playing' }; const txt = next[b.firstChild.textContent]; b.firstChild.textContent = txt; return toast('Status: ' + txt.slice(2)); }
+  if ((el = t('.trophy'))) {
+    const on = el.classList.toggle('done'), n = $$('.trophy.done').length;
+    $('#count').textContent = `${n} / 5`; $('#pbar').style.setProperty('--p', n * 20 + '%');
+    if (on) {
+      const p = $('#phone').getBoundingClientRect(), c = $('.check', el).getBoundingClientRect();
+      for (let i = 0; i < 12; i++) { const s = document.createElement('i'), a = i / 12 * Math.PI * 2; s.className = 'spark'; s.style.cssText = `left:${c.left - p.left + 2}px;top:${c.top - p.top + 2}px;--dx:${Math.cos(a) * 34}px;--dy:${Math.sin(a) * 34}px`; $('#phone').append(s); setTimeout(() => s.remove(), 750); }
+      if (n === 5) toast('Platinum! Alle Trophäen geschafft');
+    }
+    return;
+  }
+  if ((el = t('[data-toast]'))) { $('#menu').classList.remove('on'); return toast(el.dataset.toast); }
+  $('#menu').classList.remove('on');
+});
+</script>
+</body>
+</html>

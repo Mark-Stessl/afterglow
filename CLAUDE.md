@@ -22,6 +22,7 @@ Personal tracker (games, movies, series, anime, manga, trophies, stats, calendar
 - Icons: `public/icon.svg` is the source; PNGs in `public/icons/` are rendered from it.
 
 ## Rules
+- Every commit adds a line to `CHANGELOG.md`; every finished task adds an entry to `DONE.md` (how, learned, errors and fixes, next time). Both in English; the repo is public, so no private details.
 - No 3D (removed on purpose, do not bring it back without asking). No intro animation.
 - Always check the phone layout (390 px): bottom nav, sheets, safe areas.
 - Show a preview before bigger visual changes.
