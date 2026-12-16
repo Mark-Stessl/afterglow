@@ -36,6 +36,10 @@ Template:
 **Errors and fixes:** A modal window would have made messages and their Undo unclickable, so the trophy window is not modal.
 **Next time:** Check where messages appear before putting actions inside a modal.
 
+## 2026-12-16: Cursor preview
+**How:** Five cursors in docs/preview-cursor.html, plain script without a library; nothing in the app yet.
+**Learned:** The React cursor packages found by search are small; each effect is a few lines of our own.
+
 ## 2026-12-16: Messages, Departures preview, shorter README
 **How:** Sonner keeps its behaviour, only the look is ours (badge, key button, life line). Three clickable Departures ideas in docs/preview-releases.html. README cut down to the app itself.
 **Errors and fixes:** Sonner's own styles won over the new classes; the few that clash need !important.

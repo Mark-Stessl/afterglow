@@ -3,6 +3,7 @@
 What is new in Afterglow, newest first. One entry per commit or group of related commits.
 
 ## 2026-12-16
+- Preview of five cursor ideas for the desktop.
 - Preview of three new ideas for Departures; shorter README.
 - Messages (added, deleted, new version) in the new look.
 - Trophy room no longer blocks taps on phones: cups without per-cup shadows and fly-in there, only the visible shelves are drawn.

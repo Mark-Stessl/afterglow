@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vorschau: Cursor</title>
+<style>
+  :root { --ink:#050d0c; --line:#1d3936; --text:#eceaf2; --muted:#93a7a4; --teal:#5eead4; --spring: cubic-bezier(.32,1.35,.5,1); }
+  * { box-sizing: border-box; margin: 0; }
+  body { min-height: 100vh; background: radial-gradient(80% 50% at 50% 0, #12302c, var(--ink) 70%); color: var(--text); font: 15px/1.4 Inter, ui-sans-serif, system-ui, sans-serif; padding: 22px 16px 40px; }
+  main { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+  .d { font-family: "Space Grotesk", Inter, system-ui, sans-serif; }
+  button, input { font: inherit; color: inherit; }
+  h1 { font-size: 26px; }
+  .muted { color: var(--muted); font-size: 13.5px; }
+  .seg { display: flex; flex-wrap: wrap; gap: 6px; }
+  .key { min-height: 42px; padding: 0 16px; border-radius: 14px; background: #14211f; border: 1px solid var(--line); box-shadow: 0 3px 0 #02080799; font-weight: 700; font-size: 13.5px; cursor: pointer; }
+  .key.on { background: var(--teal); color: #04201c; border-color: var(--teal); }
+  .rooms { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+  .room { height: 150px; border-radius: 20px; padding: 14px; display: flex; flex-direction: column; justify-content: flex-end; cursor: pointer; border: 1px solid color-mix(in oklab, var(--c) 30%, #000); background: linear-gradient(180deg, color-mix(in oklab, var(--c) 22%, #0b1211), #0b1211); }
+  .room b { font-size: 15px; }
+  .covers { display: flex; gap: 12px; overflow: hidden; }
+  .cover { flex: 1; aspect-ratio: 2/3; border-radius: 12px; cursor: pointer; background: linear-gradient(155deg, var(--c), #10131c); display: flex; align-items: flex-end; padding: 8px; font-weight: 700; font-size: 12px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  input { flex: 1; min-width: 180px; min-height: 42px; padding: 0 14px; border-radius: 14px; background: #0b1211; border: 1px solid var(--line); }
+  .note { border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; background: #0b1817cc; }
+
+  html.mine, html.mine * { cursor: none !important; }
+  html.mine input { cursor: text !important; }
+  .cur { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 99; display: none; }
+  #dot { width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: var(--c, var(--teal)); }
+  #shape { border-radius: 50%; }
+  #trail { position: fixed; inset: 0; pointer-events: none; z-index: 98; }
+
+  [data-mode="1"] #shape { width: 30px; height: 30px; border: 1.5px solid #ffffff99; transition: width .3s var(--spring), height .3s var(--spring), border-radius .3s, background .2s, border-color .2s; }
+  [data-mode="1"].over #shape { border-color: var(--c); background: color-mix(in oklab, var(--c) 18%, transparent); }
+  [data-mode="1"].over #dot { opacity: 0; }
+
+  [data-mode="2"] #shape { width: 34px; height: 34px; border-radius: 0; transition: width .28s var(--spring), height .28s var(--spring); }
+  #shape i { position: absolute; width: 11px; height: 11px; border: 0 solid var(--c, var(--teal)); display: none; }
+  [data-mode="2"] #shape i { display: block; }
+  #shape i:nth-child(1) { left: 0; top: 0; border-width: 2.5px 0 0 2.5px; }
+  #shape i:nth-child(2) { right: 0; top: 0; border-width: 2.5px 2.5px 0 0; }
+  #shape i:nth-child(3) { right: 0; bottom: 0; border-width: 0 2.5px 2.5px 0; }
+  #shape i:nth-child(4) { left: 0; bottom: 0; border-width: 0 0 2.5px 2.5px; }
+
+  [data-mode="3"] #shape { width: 340px; height: 340px; background: radial-gradient(circle, color-mix(in oklab, var(--c, var(--teal)) 26%, transparent), transparent 65%); mix-blend-mode: screen; }
+
+  [data-mode="4"] #shape { border-radius: 999px; width: 14px; height: 14px; background: var(--text); display: grid; place-items: center; color: #0b1211; font-weight: 800; font-size: 12.5px; white-space: nowrap; overflow: hidden; transition: width .35s var(--spring), height .35s var(--spring), background .2s; }
+  [data-mode="4"] #dot { display: none !important; }
+  [data-mode="4"].over #shape { height: 34px; background: var(--c); }
+  .down #shape { scale: .86; }
+  @media (pointer: coarse) { #touch { display: block !important; } }
+</style>
+</head>
+<body>
+<main>
+  <div><h1 class="d">Fünf Cursor zum Ausprobieren</h1><div class="muted">Fahr mit der Maus über die Karten, Cover und Knöpfe.</div></div>
+  <div class="note" id="touch" style="display:none">Du bist am Handy: dort gibt es keinen Cursor. Schau dir die Seite am PC an.</div>
+  <div class="seg" id="pick"></div>
+  <div class="note"><b id="name" class="d"></b><div class="muted" id="what"></div></div>
+  <div class="rooms">
+    <div class="room d" data-c="#f5b544" data-say="Öffnen"><b>Cinema</b><span class="muted">12 Filme</span></div>
+    <div class="room d" data-c="#57e1ff" data-say="Öffnen"><b>Game room</b><span class="muted">31 Spiele</span></div>
+    <div class="room d" data-c="#e2876a" data-say="Öffnen"><b>Living room</b><span class="muted">8 Serien</span></div>
+    <div class="room d" data-c="#ffd66b" data-say="Öffnen"><b>Bookshelf</b><span class="muted">5 Manga</span></div>
+  </div>
+  <div class="covers">
+    <div class="cover" data-c="#57e1ff" data-say="Spiel ansehen">Iron Orchard</div>
+    <div class="cover" data-c="#e2876a" data-say="+1 Folge">Starfall Harbor</div>
+    <div class="cover" data-c="#ffd66b" data-say="+1 Kapitel">Paper Moons</div>
+    <div class="cover" data-c="#f5b544" data-say="Gesehen">The Last Lantern</div>
+  </div>
+  <div class="row">
+    <button class="key" data-c="#5eead4" data-say="Hinzufügen">Add</button>
+    <button class="key" data-c="#f5b544" data-say="Ansehen">Trophies</button>
+    <button class="key" data-c="#e2876a" data-say="Löschen">Delete</button>
+    <input placeholder="Suchfeld: hier bleibt der normale Textcursor">
+  </div>
+</main>
+<canvas id="trail"></canvas>
+<div class="cur" id="shape"><i></i><i></i><i></i><i></i></div>
+<div class="cur" id="dot"></div>
+
+<script>
+const MODES = [
+  ['Nachleuchten', 'Ein Lichtpunkt zieht eine kurze Spur hinter sich her, in der Farbe von dem, worüber du fährst. Passt zum Namen der App.'],
+  ['Magnet', 'Wie am iPad: Der Ring legt sich genau um den Knopf oder die Karte und zieht sie ein bisschen mit.'],
+  ['Zielsucher', 'Vier Ecken drehen sich langsam und rasten um das Ziel ein, wie in einem Spiel.'],
+  ['Taschenlampe', 'Ein weiches Licht in Raumfarbe folgt der Maus und leuchtet den dunklen Raum aus.'],
+  ['Sprechblase', 'Der Punkt wird zum Schild und sagt, was der Klick macht: „+1 Folge“, „Öffnen“.'],
+];
+const root = document.documentElement, shape = document.getElementById('shape'), dot = document.getElementById('dot');
+const cv = document.getElementById('trail'), ctx = cv.getContext('2d');
+let mode = 0, mx = innerWidth / 2, my = innerHeight / 2, x = mx, y = my, over = null, spin = 0, seen = false, color = '#5eead4';
+const trail = [];
+const size = () => { cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio; cv.style.width = innerWidth + 'px'; cv.style.height = innerHeight + 'px'; ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0); };
+addEventListener('resize', size); size();
+
+document.getElementById('pick').innerHTML = MODES.map((m, i) => `<button class="key" data-m="${i}">${i + 1} · ${m[0]}</button>`).join('');
+function setMode(i) {
+  release();
+  mode = i; root.dataset.mode = i; trail.length = 0; ctx.clearRect(0, 0, innerWidth, innerHeight);
+  shape.style.width = shape.style.height = shape.style.borderRadius = ''; shape.textContent = '';
+  if (i !== 4) shape.innerHTML = '<i></i><i></i><i></i><i></i>';
+  document.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('on', +b.dataset.m === i));
+  document.getElementById('name').textContent = MODES[i][0]; document.getElementById('what').textContent = MODES[i][1];
+  hover(over);
+}
+document.getElementById('pick').onclick = e => { const b = e.target.closest('[data-m]'); if (b) setMode(+b.dataset.m); };
+
+function release() { if (over) { over.style.transform = ''; over.style.transition = ''; } }
+function hover(el) {
+  if (el !== over) release();
+  over = el;
+  color = el?.dataset.c || '#5eead4';
+  root.style.setProperty('--c', color);
+  root.classList.toggle('over', !!el);
+  if (mode === 1) {
+    const r = el?.getBoundingClientRect();
+    shape.style.width = r ? r.width + 10 + 'px' : ''; shape.style.height = r ? r.height + 10 + 'px' : '';
+    shape.style.borderRadius = el ? parseFloat(getComputedStyle(el).borderRadius) + 5 + 'px' : '';
+  }
+  if (mode === 2) {
+    const r = el?.getBoundingClientRect();
+    shape.style.width = r ? r.width + 14 + 'px' : ''; shape.style.height = r ? r.height + 14 + 'px' : '';
+  }
+  if (mode === 4) {
+    shape.textContent = el ? el.dataset.say : '';
+    shape.style.width = el ? el.dataset.say.length * 8 + 28 + 'px' : '';
+  }
+}
+addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse') return;
+  mx = e.clientX; my = e.clientY;
+  if (!seen) { seen = true; x = mx; y = my; root.classList.add('mine'); shape.style.display = mode === 4 ? 'grid' : 'block'; dot.style.display = 'block'; }
+  const field = e.target.closest('input');
+  shape.style.opacity = dot.style.opacity = field ? 0 : '';
+  const el = e.target.closest('[data-c]');
+  if (el !== over) hover(el);
+});
+addEventListener('pointerdown', () => root.classList.add('down'));
+addEventListener('pointerup', () => root.classList.remove('down'));
+
+function frame() {
+  requestAnimationFrame(frame);
+  if (!seen) return;
+  let tx = mx, ty = my;
+  const snaps = over && (mode === 1 || mode === 2);
+  if (snaps) {
+    const r = over.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    tx = cx + (mx - cx) * .08; ty = cy + (my - cy) * .08;
+    if (mode === 1) { over.style.transition = 'transform .15s ease-out'; over.style.transform = `translate(${(mx - cx) * .06}px, ${(my - cy) * .06}px)`; }
+  }
+  const k = mode === 3 ? .14 : snaps ? .28 : .35;
+  x += (tx - x) * k; y += (ty - y) * k;
+  spin = mode === 2 && !over ? (spin + 1.4) % 360 : 0;
+  shape.style.display = mode === 4 ? 'grid' : mode === 0 ? 'none' : 'block';
+  shape.style.transform = `translate(${x - shape.offsetWidth / 2}px, ${y - shape.offsetHeight / 2}px) rotate(${spin}deg)`;
+  dot.style.transform = `translate(${mx}px, ${my}px)`;
+  if (mode === 0) {
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    trail.push({ x, y }); if (trail.length > 18) trail.shift();
+    ctx.lineCap = 'round'; ctx.strokeStyle = color; ctx.shadowColor = color; ctx.shadowBlur = 12;
+    for (let i = 1; i < trail.length; i++) {
+      const a = i / trail.length;
+      ctx.globalAlpha = a * .8; ctx.lineWidth = a * 7;
+      ctx.beginPath(); ctx.moveTo(trail[i - 1].x, trail[i - 1].y); ctx.lineTo(trail[i].x, trail[i].y); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+document.querySelectorAll('[data-c]').forEach(el => el.style.setProperty('--c', el.dataset.c));
+setMode(0); frame();
+</script>
+</body>
+</html>
