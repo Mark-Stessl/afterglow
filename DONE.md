@@ -36,6 +36,10 @@ Template:
 **Errors and fixes:** A modal window would have made messages and their Undo unclickable, so the trophy window is not modal.
 **Next time:** Check where messages appear before putting actions inside a modal.
 
+## 2026-12-16: Messages, Departures preview, shorter README
+**How:** Sonner keeps its behaviour, only the look is ours (badge, key button, life line). Three clickable Departures ideas in docs/preview-releases.html. README cut down to the app itself.
+**Errors and fixes:** Sonner's own styles won over the new classes; the few that clash need !important.
+
 ## 2026-12-16: Trophy room taps, README
 **How:** The closed display case draws at most 24 cups, touch devices get no drop shadows or fly-in there, the hall comes after the slide. README rewritten for the app as it is.
 **Learned:** Dozens of small CSS filters and staggered animations add up to seconds on a phone, even when a PC shows nothing.

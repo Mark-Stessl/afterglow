@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vorschau: Departures neu</title>
+<style>
+  :root { --ink:#050d0c; --surface:#0b1817; --line:#1d3936; --text:#eceaf2; --muted:#93a7a4; --teal:#5eead4; --spring: cubic-bezier(.32,1.35,.5,1); --out: cubic-bezier(.23,1,.32,1); }
+  * { box-sizing: border-box; margin: 0; }
+  body { min-height: 100vh; background: #07070b; color: var(--text); font: 15px/1.4 Inter, ui-sans-serif, system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 14px 8px 24px; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  .d { font-family: "Space Grotesk", Inter, system-ui, sans-serif; }
+  .mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: .14em; text-transform: uppercase; font-size: 10.5px; font-weight: 700; }
+  .seg { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); width: min(100%, 390px); padding: 4px; background: #14141c; border: 1px solid #262633; border-radius: 16px; }
+  .seg i { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 3); border-radius: 12px; background: var(--teal); transform: translateX(calc(var(--i) * 100%)); transition: transform .45s var(--spring); }
+  .seg button { position: relative; min-height: 40px; font-size: 13px; font-weight: 700; color: var(--muted); }
+  .seg button.on { color: #04201c; }
+  .phone { position: relative; width: min(100%, 390px); height: 760px; overflow: hidden; border-radius: 40px; border: 1px solid #262633; background: radial-gradient(80% 45% at 50% 0, #12302c, var(--ink) 70%); box-shadow: 0 30px 80px -30px #000; user-select: none; -webkit-user-select: none; }
+  .screen { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; overscroll-behavior: none; }
+  .note { max-width: 390px; text-align: center; color: #9a97ad; font-size: 13px; }
+  .art { position: relative; overflow: hidden; background: linear-gradient(155deg, var(--c1), var(--c2)); }
+  .art::after { content: attr(data-t); position: absolute; left: 8px; right: 8px; bottom: 8px; font: 700 13px/1.15 "Space Grotesk", system-ui; text-shadow: 0 1px 6px #000c; }
+  .art::before { content: ''; position: absolute; width: 90%; aspect-ratio: 1; border-radius: 50%; right: -30%; top: -20%; background: radial-gradient(circle, #ffffff40, transparent 65%); }
+
+  /* A: boarding passes with a stub you tear off */
+  .passes { padding: 18px 16px 40px; display: flex; flex-direction: column; gap: 14px; }
+  .head { display: flex; justify-content: space-between; align-items: flex-end; }
+  .head h1 { font-size: 26px; }
+  .pass { position: relative; animation: in .5s var(--out) backwards; animation-delay: calc(var(--d) * 70ms); }
+  @keyframes in { from { opacity: 0; transform: translateY(26px) scale(.96); } }
+  .main { position: relative; z-index: 1; display: flex; gap: 12px; padding: 14px; border-radius: 20px 20px 0 0; background: linear-gradient(180deg, color-mix(in oklab, var(--c1) 26%, #12201f), #101c1b); box-shadow: inset 0 1px 0 #ffffff1f; }
+  .main .art { width: 76px; flex: none; aspect-ratio: 2/3; border-radius: 10px; box-shadow: 0 10px 22px -10px #000; }
+  .main .art::after { display: none; }
+  .route { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; color: var(--c1); }
+  .route span { flex: 1; border-top: 2px dashed #ffffff2b; }
+  .main h2 { font-size: 18px; line-height: 1.15; margin-top: 4px; }
+  .small { font-size: 12.5px; color: var(--muted); }
+  .perf { position: relative; height: 0; z-index: 2; }
+  .perf::before { content: ''; position: absolute; left: 14px; right: 14px; top: -1px; border-top: 2px dashed #ffffff38; }
+  .stub { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px; border-radius: 0 0 20px 20px; background: #101c1b; touch-action: none; cursor: grab; transform-origin: 8% 0; }
+  .stub.snap { transition: transform .5s var(--spring); }
+  .stub.gone { transition: transform .6s cubic-bezier(.5, 0, 1, 1), opacity .6s; transform: translate(40px, 320px) rotate(34deg) !important; opacity: 0; pointer-events: none; }
+  .notch { -webkit-mask: radial-gradient(circle 9px at 0 var(--y), transparent 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% var(--y), transparent 98%, #000) right / 51% 100% no-repeat; mask: radial-gradient(circle 9px at 0 var(--y), transparent 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% var(--y), transparent 98%, #000) right / 51% 100% no-repeat; }
+  .count { font: 700 34px/1 "Space Grotesk", system-ui; font-variant-numeric: tabular-nums; color: var(--c1); }
+  .bars { width: 108px; height: 34px; background: repeating-linear-gradient(90deg, #e8fffb 0 2px, transparent 2px 4px, #e8fffb 4px 5px, transparent 5px 9px, #e8fffb 9px 12px, transparent 12px 14px); opacity: .75; }
+  .hint { color: var(--muted); }
+  .stamp { position: absolute; left: 50%; bottom: -52px; transform: translateX(-50%) rotate(-9deg) scale(1); border: 3px solid var(--teal); color: var(--teal); border-radius: 10px; padding: 6px 14px; font-size: 15px; opacity: 0; pointer-events: none; white-space: nowrap; }
+  .pass.torn .stamp { opacity: .95; animation: stamp .45s var(--spring) .35s backwards; }
+  @keyframes stamp { from { opacity: 0; transform: translateX(-50%) rotate(8deg) scale(2.6); } }
+  .pass.torn { margin-bottom: 4px; }
+
+  /* B: a dial you turn with your thumb */
+  .dial { position: absolute; inset: 0; touch-action: none; cursor: grab; }
+  .big { position: absolute; left: 0; right: 0; top: 26px; text-align: center; }
+  .big .art { width: 190px; aspect-ratio: 2/3; margin: 12px auto 14px; border-radius: 18px; box-shadow: 0 24px 50px -16px #000, 0 0 40px -12px var(--c1); animation: pop .45s var(--spring); }
+  .big .art::after { display: none; }
+  @keyframes pop { from { transform: scale(.86); opacity: .3; } }
+  .big h2 { font-size: 22px; padding: 0 20px; }
+  .wheel { position: absolute; left: 50%; bottom: -330px; width: 560px; height: 560px; margin-left: -280px; border-radius: 50%; border: 1px solid #5eead455; background: radial-gradient(circle, #0b1817 58%, #12302c 59%, #0b1817 100%); box-shadow: 0 -20px 60px -20px #5eead455; }
+  .wheel.snap { transition: transform .55s var(--spring); }
+  .tick { position: absolute; left: 50%; top: 50%; width: 2px; height: 10px; margin: -5px -1px; background: #5eead466; }
+  .spoke { position: absolute; left: 50%; top: 50%; width: 56px; height: 84px; margin: -42px -28px; }
+  .spoke .art { width: 100%; height: 100%; border-radius: 9px; border: 2px solid #ffffff22; transition: transform .35s var(--spring), border-color .2s; }
+  .spoke .art::after { display: none; }
+  .spoke.on .art { transform: scale(1.22); border-color: var(--teal); }
+  .needle { position: absolute; left: 50%; bottom: 236px; margin-left: -9px; border: 9px solid transparent; border-top: 14px solid var(--teal); filter: drop-shadow(0 0 8px var(--teal)); }
+
+  /* C: a runway into the night, drag to fly along time */
+  .runway { position: absolute; inset: 0; touch-action: none; cursor: grab; overflow: hidden; }
+  .ground { position: absolute; left: -60%; right: -60%; top: 34%; bottom: 0; background: linear-gradient(180deg, transparent, #0d2522); clip-path: polygon(47% 0, 53% 0, 80% 100%, 20% 100%); }
+  .lamp { position: absolute; top: 0; left: 0; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 10px 2px #5eead4aa; }
+  .plane { position: absolute; top: 0; left: 0; width: 150px; margin-left: -75px; margin-top: -225px; transform-origin: 50% 100%; }
+  .plane .art { aspect-ratio: 2/3; border-radius: 14px; box-shadow: 0 30px 40px -18px #000, 0 0 0 1px #ffffff22; }
+  .sign { position: absolute; left: 16px; right: 16px; bottom: 18px; padding: 14px 16px; border-radius: 22px; background: linear-gradient(180deg, #16302cf5, #0b1817f5); border: 1px solid #ffffff17; box-shadow: 0 18px 40px -12px #000; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .sign h2 { font-size: 17px; line-height: 1.2; }
+</style>
+</head>
+<body>
+  <div class="seg" id="pick" style="--i:0"><i></i><button class="on" data-v="0">A · Tickets</button><button data-v="1">B · Drehrad</button><button data-v="2">C · Landebahn</button></div>
+  <div class="phone"><div class="screen" id="screen"></div></div>
+  <p class="note" id="note"></p>
+
+<script>
+const DATA = [
+  { t: 'Starfall Harbor', s: 'Season 2, episode 7', days: 0, gate: 'Living room', c1: '#e2876a', c2: '#3a1b4d' },
+  { t: 'Iron Orchard', s: 'Game release · PS5', days: 3, gate: 'Game room', c1: '#57e1ff', c2: '#10245c' },
+  { t: 'Paper Moons', s: 'Chapter 112', days: 5, gate: 'Bookshelf', c1: '#ffd66b', c2: '#5c2a10' },
+  { t: 'The Last Lantern', s: 'In cinemas', days: 12, gate: 'Cinema', c1: '#f5b544', c2: '#4a0f16' },
+  { t: 'Deep Signal', s: 'Season 1 premiere', days: 20, gate: 'Living room', c1: '#b59bff', c2: '#141a3f' },
+  { t: 'Hollow Kingdom II', s: 'Game release · Switch 2', days: 34, gate: 'Game room', c1: '#4ade80', c2: '#0c3b33' },
+  { t: 'Winter Line', s: 'In cinemas', days: 58, gate: 'Cinema', c1: '#7dd3fc', c2: '#1c2a4a' },
+];
+const $ = id => document.getElementById(id);
+const art = (e, extra = '') => `<div class="art" data-t="${e.t}" style="--c1:${e.c1};--c2:${e.c2};${extra}"></div>`;
+const when = d => d === 0 ? 'Heute' : d === 1 ? 'Morgen' : `in ${d} Tagen`;
+const date = d => new Date(Date.now() + d * 864e5).toLocaleDateString('de-DE', { day: '2-digit', month: 'short' });
+const buzz = ms => navigator.vibrate?.(ms);
+
+/* ---------- A ---------- */
+function passes() {
+  $('screen').innerHTML = `<div class="passes"><div class="head"><h1 class="d">Departures</h1><span class="mono small">${date(0)}</span></div>` + DATA.map((e, i) => `
+    <div class="pass" style="--c1:${e.c1};--d:${Math.min(i, 5)}">
+      <div class="main notch" style="--y:100%">${art(e)}
+        <div style="flex:1;min-width:0"><div class="mono" style="color:${e.c1}">Gate ${e.gate}</div><h2 class="d">${e.t}</h2><div class="small">${e.s}</div>
+          <div class="route mono"><b>Heute</b><span></span><b>${date(e.days)}</b></div></div></div>
+      <div class="perf"></div>
+      <div class="stub notch" style="--y:0%" data-i="${i}">
+        <div><div class="count">${e.days || 'JETZT'}</div><div class="mono small">${e.days ? (e.days === 1 ? 'Tag' : 'Tage') : 'Bereit'}</div></div>
+        <div style="text-align:right"><div class="bars"></div><div class="mono hint" style="margin-top:4px">${e.days ? 'Noch nicht' : 'Abreißen →'}</div></div>
+      </div>
+      <div class="stamp mono">Angeschaut ✓</div>
+    </div>`).join('') + '</div>';
+  document.querySelectorAll('.stub').forEach(stub => {
+    const e = DATA[+stub.dataset.i]; let x0 = null, dx = 0;
+    stub.onpointerdown = ev => { x0 = ev.clientX; dx = 0; stub.setPointerCapture(ev.pointerId); stub.classList.remove('snap'); };
+    stub.onpointermove = ev => {
+      if (x0 === null) return;
+      dx = Math.max(0, ev.clientX - x0);
+      const pull = e.days ? Math.min(dx, 90) * .18 : Math.min(dx, 220);
+      stub.style.transform = `rotate(${pull / 9}deg) translateY(${pull / 12}px)`;
+    };
+    stub.onpointerup = () => {
+      if (x0 === null) return; x0 = null; stub.classList.add('snap');
+      if (!e.days && dx > 110) { buzz(20); stub.classList.add('gone'); stub.parentElement.classList.add('torn'); }
+      else stub.style.transform = '';
+    };
+  });
+}
+
+/* ---------- B ---------- */
+function dial() {
+  const STEP = 22, R = 248;
+  let angle = 0, start = null, from = 0, sel = -1;
+  $('screen').innerHTML = `<div class="dial" id="dial"><div class="big" id="big"></div><div class="wheel snap" id="wheel">${
+    Array.from({ length: 72 }, (_, i) => `<i class="tick" style="transform:rotate(${i * 5}deg) translateY(-270px)"></i>`).join('')}${
+    DATA.map((e, i) => `<div class="spoke" data-i="${i}" style="transform:rotate(${i * STEP}deg) translateY(-${R}px)">${art(e)}</div>`).join('')}</div><div class="needle"></div></div>`;
+  const wheel = $('wheel');
+  const show = () => {
+    const i = Math.max(0, Math.min(DATA.length - 1, Math.round(-angle / STEP)));
+    wheel.style.transform = `rotate(${angle}deg)`;
+    if (i === sel) return;
+    sel = i; buzz(6);
+    const e = DATA[i];
+    $('big').innerHTML = `<div class="mono" style="color:${e.c1}">${when(e.days)} · ${date(e.days)}</div>${art(e)}<h2 class="d">${e.t}</h2><div class="small">${e.s} · ${e.gate}</div>`;
+    wheel.querySelectorAll('.spoke').forEach((s, k) => s.classList.toggle('on', k === i));
+  };
+  const el = $('dial');
+  el.onpointerdown = ev => { start = ev.clientX; from = angle; el.setPointerCapture(ev.pointerId); wheel.classList.remove('snap'); };
+  el.onpointermove = ev => { if (start === null) return; angle = Math.max(-STEP * (DATA.length - 1) - 8, Math.min(8, from + (ev.clientX - start) * .22)); show(); };
+  el.onpointerup = () => { if (start === null) return; start = null; wheel.classList.add('snap'); angle = -sel * STEP; show(); };
+  el.onwheel = ev => { ev.preventDefault(); angle = -Math.max(0, Math.min(DATA.length - 1, sel + Math.sign(ev.deltaY))) * STEP; show(); };
+  show();
+}
+
+/* ---------- C ---------- */
+function runway() {
+  let p = 0, start = null, from = 0, sel = -1, raf = 0;
+  $('screen').innerHTML = `<div class="runway" id="runway"><div class="ground"></div>${Array.from({ length: 16 }, (_, i) => `<i class="lamp" data-k="${i}"></i>`).join('')}${
+    DATA.map((e, i) => `<div class="plane" data-i="${i}">${art(e)}</div>`).join('')}<div style="position:absolute;top:26px;left:20px;right:20px"><h1 class="d">Departures</h1><div class="small">Zieh nach unten, um in die Zukunft zu fliegen</div></div><div class="sign" id="sign"></div></div>`;
+  const el = $('runway'), W = el.clientWidth, HORIZON = 250, NEAR = 610;
+  const planes = [...el.querySelectorAll('.plane')], lamps = [...el.querySelectorAll('.lamp')];
+  const place = () => {
+    planes.forEach((n, i) => {
+      const d = i - p, s = d >= 0 ? 1 / (1 + d * .62) : 1 - d * .5;
+      const y = d >= 0 ? HORIZON + (NEAR - HORIZON) * s * s : NEAR - d * 420;
+      const x = W / 2 + (i % 2 ? 1 : -1) * Math.min(1, Math.abs(d)) * 96 * s;
+      n.style.transform = `translate(${x}px, ${y}px) scale(${s})`;
+      n.style.opacity = d < -.9 ? 0 : d > 5 ? 0 : 1 - Math.max(0, d - 1) * .2;
+      n.style.zIndex = 100 - Math.round(d * 10);
+    });
+    lamps.forEach((n, k) => {
+      const side = k % 2 ? 1 : -1, d = (((Math.floor(k / 2) - p * 2) % 8) + 8) % 8, s = 1 / (1 + d * .55);
+      n.style.transform = `translate(${W / 2 + side * (24 + 190 * s)}px, ${HORIZON + 10 + 420 * s}px) scale(${.4 + s * 1.4})`;
+      n.style.opacity = .25 + s;
+    });
+    const i = Math.max(0, Math.min(DATA.length - 1, Math.round(p)));
+    if (i !== sel) {
+      sel = i; buzz(6);
+      const e = DATA[i];
+      $('sign').innerHTML = `<div style="min-width:0"><div class="mono" style="color:${e.c1}">Gate ${e.gate}</div><h2 class="d">${e.t}</h2><div class="small">${e.s}</div></div><div style="text-align:right"><div class="count" style="--c1:${e.c1}">${e.days || 'JETZT'}</div><div class="mono small">${e.days ? 'Tage' : date(0)}</div></div>`;
+    }
+  };
+  const fly = to => { cancelAnimationFrame(raf); const step = () => { p += (to - p) * .16; if (Math.abs(to - p) < .002) p = to; place(); if (p !== to) raf = requestAnimationFrame(step); }; step(); };
+  el.onpointerdown = ev => { cancelAnimationFrame(raf); start = ev.clientY; from = p; el.setPointerCapture(ev.pointerId); };
+  el.onpointermove = ev => { if (start === null) return; p = Math.max(-.2, Math.min(DATA.length - .8, from + (ev.clientY - start) / 130)); place(); };
+  el.onpointerup = () => { if (start === null) return; start = null; fly(Math.max(0, Math.min(DATA.length - 1, Math.round(p)))); };
+  el.onwheel = ev => { ev.preventDefault(); fly(Math.max(0, Math.min(DATA.length - 1, sel + Math.sign(ev.deltaY)))); };
+  place();
+}
+
+const NOTES = [
+  'A: Jeder Termin ist eine Bordkarte. Was draußen ist, reißt du unten nach rechts ab und es zählt als angeschaut. (Zieh am Abschnitt von „Starfall Harbor“.)',
+  'B: Du drehst mit dem Daumen am Rad, oben steht groß, was als Nächstes kommt. Am Handy tickt es bei jedem Schritt (Android).',
+  'C: Die Termine stehen auf einer Landebahn, je näher, desto größer. Du ziehst nach unten und fliegst durch die Zeit.'
+];
+const VIEWS = [passes, dial, runway];
+function go(i) {
+  $('pick').style.setProperty('--i', i);
+  document.querySelectorAll('#pick button').forEach((b, k) => b.classList.toggle('on', k === i));
+  $('screen').scrollTop = 0; VIEWS[i](); $('note').textContent = NOTES[i];
+}
+$('pick').onclick = e => { const b = e.target.closest('button'); if (b) go(+b.dataset.v); };
+go(0);
+</script>
+</body>
+</html>
