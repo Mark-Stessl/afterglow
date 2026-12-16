@@ -53,11 +53,14 @@ export function clack() {
 }
 // one listener for every key in the app
 if (typeof document !== 'undefined') {
-  document.addEventListener('pointerdown', e => {
+  let touch = false;
+  const press = (e: Event) => {
     if (!(e.target as Element).closest?.('.key:not(:disabled), .chip, .fame-chip, .tap')) return;
     clack();
     navigator.vibrate?.(8);
-  }, { passive: true });
+  };
+  document.addEventListener('pointerdown', e => { touch = e.pointerType === 'touch'; if (!touch) press(e); }, { passive: true });
+  document.addEventListener('click', e => { if (touch) press(e); }, { capture: true, passive: true });
 }
 
 /** +1 and the steppers: a short, soft "tock". */

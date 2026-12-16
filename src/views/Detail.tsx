@@ -357,7 +357,7 @@ function MoreMenu({ actions }: { actions: { label: string; run: () => void; dang
       </button>
       {open && <button type="button" tabIndex={-1} aria-label="Close menu" className="fixed inset-0 cursor-default" onClick={() => setOpen(false)} />}
       <div role="menu" inert={!open}
-        className={cn('absolute right-0 top-14 w-56 origin-top-right rounded-2xl border border-line bg-raised/95 p-1.5 shadow-[0_20px_50px_#000b] backdrop-blur-xl transition-[transform,opacity] duration-300 ease-[var(--ease-spring)]', open ? 'opacity-100' : 'pointer-events-none scale-75 opacity-0')}>
+        className={cn('absolute right-0 top-14 w-56 origin-top-right rounded-2xl border border-line bg-raised p-1.5 shadow-[0_20px_50px_#000b] transition-[transform,opacity] duration-300 ease-[var(--ease-spring)]', open ? 'opacity-100' : 'pointer-events-none scale-75 opacity-0')}>
         {actions.map(a => (
           <button key={a.label} type="button" role="menuitem" onClick={() => { setOpen(false); a.run(); }}
             className={cn('tap block w-full cursor-pointer rounded-xl px-3.5 py-3 text-left text-[15px] font-medium hover:bg-white/[0.07] active:bg-white/10', a.danger ? 'text-[#ff8a8d]' : 'text-text')}>{a.label}</button>

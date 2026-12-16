@@ -1,7 +1,7 @@
 import { HallOfFame } from '../components/HallOfFame';
 import { useQuickMenu } from '../components/QuickMenu';
 import { EmptyArt } from '../components/EmptyArt';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { PLATFORM_GROUPS, STATUS, TYPES, countOf, familyOf } from '../data/constants';
 import { hoursOf, newCount, showsNew } from '../data/items';
 import { store, useStoreVersion } from '../data/store';
@@ -101,6 +101,15 @@ export function Library({ room }: { room: Room }) {
     return () => window.removeEventListener(ADD_EVENT, on);
   }, [room.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // on a new filter only the cards you can see step in; the rest just stand there (nothing is rebuilt)
+  const gridRef = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    Array.from(gridRef.current?.children || []).slice(0, 6).forEach((el, i) => el.animate(
+      [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }],
+      { duration: 240, delay: i * 30, easing: 'cubic-bezier(.23, 1, .32, 1)', fill: 'backwards' },
+    ));
+  }, [s.type, s.status, s.family, s.platform, s.sort]);
   const type = room.types.includes(s.type) ? s.type : room.types[0];
   const items = store.all(type);
   // game room: the consoles on the board pick the platform (kept in `family`)
@@ -247,8 +256,8 @@ export function Library({ room }: { room: Room }) {
       ) : (s.view || (room.id === 'reading' ? 'shelf' : 'grid')) === 'shelf' ? (
         <Shelf items={list} />
       ) : (
-        <ul key={[type, s.status, family, platform, consoleKey, s.sort].join()} className="m-0 mt-6 grid list-none grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-x-4 gap-y-6 p-0 sm:grid-cols-[repeat(auto-fill,minmax(184px,1fr))] sm:gap-x-6">
-          {list.map((it, i) => <li key={it.id} className="rise min-w-0" style={{ '--i': i } as React.CSSProperties}><ItemCard item={it} light={room.light} /></li>)}
+        <ul ref={gridRef} className="m-0 mt-6 grid list-none grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-x-4 gap-y-6 p-0 sm:grid-cols-[repeat(auto-fill,minmax(184px,1fr))] sm:gap-x-6">
+          {list.map(it => <li key={it.id} className="min-w-0"><ItemCard item={it} light={room.light} /></li>)}
         </ul>
       )}
 

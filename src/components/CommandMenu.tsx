@@ -56,7 +56,7 @@ export default function CommandMenu() {
 
   return (
     <Command.Dialog open={open} onOpenChange={setOpen} label="Search Afterglow" loop
-      overlayClassName="cmd-veil fixed inset-0 z-[60] bg-black/70 backdrop-blur-sm"
+      overlayClassName="cmd-veil fixed inset-0 z-[60] bg-black/75"
       contentClassName="cmd fixed left-1/2 top-[8vh] z-[61] w-[min(640px,calc(100vw-20px))] -translate-x-1/2 overflow-hidden rounded-[28px] border border-white/10 bg-[linear-gradient(180deg,#1d1d29,#101017)] shadow-[0_30px_70px_-20px_#000,inset_0_1px_0_#ffffff14]">
       <div className="field-wrap relative p-3 pb-0">
         <span className="pointer-events-none absolute left-7 top-[2.6rem] -translate-y-1/2 text-muted"><SearchIcon /></span>

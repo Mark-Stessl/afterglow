@@ -36,6 +36,12 @@ Template:
 **Errors and fixes:** A modal window would have made messages and their Undo unclickable, so the trophy window is not modal.
 **Next time:** Check where messages appear before putting actions inside a modal.
 
+## 2026-12-16: Performance fix for phones
+**How:** Removed the View Transitions (only the new page slides in now), removed backdrop blurs, stopped the loops in the item page backdrop, stopped remounting the library grid on filter changes.
+**Learned:** View Transitions photograph the whole page and hold back taps; with a big library on a phone that is seconds.
+**Errors and fixes:** The refresh was only tried with three items on a PC and felt broken on the real phone.
+**Next time:** Test with a few hundred items before going live, and be careful with blur, snapshots and remounting long lists.
+
 ## 2026-12-16: Windows that visibly open and close
 **How:** The tap position sets where a sheet grows from; it stays mounted 240 ms after closing to animate out.
 **Learned:** A 6 % scale is technically an animation but nobody sees it.

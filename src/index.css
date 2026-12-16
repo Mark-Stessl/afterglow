@@ -75,18 +75,9 @@
   @keyframes sheet-out { to { translate: 0 100%; } }
 }
 
-/* page to page (router.ts): the old page steps back, the new one slides in, the cover grows into its place */
-html.vt main { view-transition-name: screen; }
-::view-transition-group(*) { animation-duration: .42s; animation-timing-function: var(--ease-out-quint); }
-::view-transition-old(screen) { animation: .2s ease both page-out; }
-::view-transition-new(screen) { animation: .42s var(--ease-out-quint) both page-in; }
-@keyframes page-out { to { opacity: 0; transform: translateX(calc(var(--vt-dir, 1) * -24px)); } }
-@keyframes page-in { from { opacity: 0; transform: translateX(calc(var(--vt-dir, 1) * 44px)); } }
-::view-transition-old(hero), ::view-transition-new(hero) { height: 100%; object-fit: cover; }
-
 /* ---------- The bars (top and rooms): dark glass tinted with the room you are in ---------- */
 .bar { --tone: var(--color-amber); background: linear-gradient(180deg, color-mix(in oklab, var(--tone) 17%, #191922f2), color-mix(in oklab, var(--tone) 7%, #0e0e15f2)) !important;
-  border-color: color-mix(in oklab, var(--tone) 30%, transparent) !important; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  border-color: color-mix(in oklab, var(--tone) 30%, transparent) !important;
   box-shadow: 0 14px 34px #000b, inset 0 1px 0 #ffffff17; transition: border-color .4s; }
 .bar-top { border-bottom-width: 1px; box-shadow: 0 8px 24px -14px #000; }
 
@@ -98,7 +89,8 @@ html.vt main { view-transition-name: screen; }
 .field.field.field:focus, .field-wrap.field.field:focus-within {
   background: linear-gradient(var(--well), var(--well)) padding-box, conic-gradient(from var(--beam), color-mix(in oklab, var(--color-amber) 28%, var(--color-line)) 0 55%, var(--color-amber) 74%, #fff 79%, var(--color-amber) 84%, color-mix(in oklab, var(--color-amber) 28%, var(--color-line))) border-box;
   box-shadow: inset 0 3px 9px #0007, 0 0 0 4px color-mix(in oklab, var(--color-amber) 16%, transparent), 0 10px 30px -10px color-mix(in oklab, var(--color-amber) 75%, transparent);
-  animation: beam 2.8s linear infinite; }
+}
+@media (pointer: fine) { .field.field.field:focus, .field-wrap.field.field:focus-within { animation: beam 2.8s linear infinite; } }
 @keyframes beam { to { --beam: 360deg; } }
 .field-wrap svg { transition: transform .4s var(--ease-spring), color .2s; }
 .field-wrap:focus-within svg { color: var(--color-amber); transform: scale(1.18) rotate(-8deg); }
@@ -136,9 +128,13 @@ html { scrollbar-gutter: stable; }
 textarea.field { resize: none; }
 
 /* the room's scene, faded behind cover and title on an item page */
-.scene-bg { position: absolute; inset: 0 0 auto; height: 250px; overflow: hidden; opacity: .3; filter: saturate(.85) blur(1px); pointer-events: none;
+.scene-bg { position: absolute; inset: 0 0 auto; height: 250px; overflow: hidden; opacity: .3; pointer-events: none; contain: paint;
   -webkit-mask-image: linear-gradient(#000 40%, transparent 96%); mask-image: linear-gradient(#000 40%, transparent 96%); }
 .scene-bg > * { border-color: transparent !important; }
+/* only a mood there: it stands still (no endless loops, no live blur behind the page) */
+.scene-bg * { animation-iteration-count: 1 !important; }
+.scene-bg .g-bob, .scene-bg .cine-zoom, .scene-bg .cine-pan, .scene-bg .cine-grain, .scene-bg .tv-led { animation: none !important; }
+.scene-bg [class*="blur-3xl"], .scene-bg [class*="blur-[48px]"] { display: none; }
 
 
 /* ---------- Cinema screen (src/components/CinemaScreen.tsx) ---------- */
