@@ -36,6 +36,11 @@ Template:
 **Errors and fixes:** A modal window would have made messages and their Undo unclickable, so the trophy window is not modal.
 **Next time:** Check where messages appear before putting actions inside a modal.
 
+## 2026-12-16: README with animated graphics
+**How:** SVG graphics in docs/readme/ with CSS animations inside, shown as images; the rest is the plain HTML GitHub allows.
+**Learned:** A README cannot run styles or scripts, but an SVG used as an image keeps its own animations.
+**Next time:** Text inside graphics needs alt text; keep it short, it gets small on phones.
+
 ## 2026-12-16: Afterglow pointer
 **How:** src/ui/cursor.ts draws a dot and a short tail on a canvas, only with a mouse and without reduced motion. It is a manual popover, so it stays above open dialogs; text fields keep the text cursor.
 **Learned:** A z-index never beats a modal dialog; the top layer does.

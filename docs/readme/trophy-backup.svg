@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 104" width="880" height="104" role="img" aria-label="Nothing gets lost: Backup and restore everything as one file">
+<style>text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}
+    .in{animation:in .9s cubic-bezier(.2,1.3,.4,1) 0.6s both}@keyframes in{from{opacity:0;transform:translateX(-40px)}}
+    .sweep{animation:sw 7s ease-in-out 2.2s infinite}@keyframes sw{0%{transform:translateX(-200px)}22%,100%{transform:translateX(1000px)}}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>
+<defs><linearGradient id="m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe29a"/><stop offset="1" stop-color="#c58a1c"/></linearGradient><clipPath id="c"><rect x="2" y="4" width="876" height="96" rx="24"/></clipPath></defs>
+  <g class="in"><rect x="2" y="4" width="876" height="96" rx="24" fill="#111a1c" stroke="#c58a1c" stroke-opacity=".8" stroke-width="2"/>
+  <g clip-path="url(#c)"><rect class="sweep" y="-10" width="60" height="130" fill="#fff" opacity=".08" transform="skewX(-20)"/></g>
+  <rect x="18" y="20" width="64" height="64" rx="18" fill="url(#m)"/>
+  <path d="M38 34h24v12a12 12 0 0 1-24 0zM38 37h-6v3a8 8 0 0 0 8 8M62 37h6v3a8 8 0 0 1-8 8M50 58v8M41 70h18" fill="#1a1206" stroke="#1a1206" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="104" y="47" font-size="27" font-weight="800" fill="#f2f7f6">Nothing gets lost</text>
+  <text x="104" y="77" font-size="20" fill="#9fb5b1">Backup and restore everything as one file</text></g>
+</svg>

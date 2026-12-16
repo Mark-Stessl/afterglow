@@ -3,6 +3,7 @@
 What is new in Afterglow, newest first. One entry per commit or group of related commits.
 
 ## 2026-12-16
+- New README with animated graphics: the building, the rooms and the features as trophies.
 - The pointer no longer jumps away while you click.
 - With a mouse the pointer is now a small light with an afterglow in the room's colour.
 - Preview of five cursor ideas for the desktop.
