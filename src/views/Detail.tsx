@@ -1,4 +1,3 @@
-import { tick } from '../ui/sound';
 import { useEffect, useRef, useState } from 'react';
 import { STATUS, TYPES } from '../data/constants';
 import {
@@ -28,7 +27,7 @@ const stepBtn = 'grid h-9 w-9 shrink-0 cursor-pointer touch-none select-none pla
  * season, every chapter), otherwise holding + keeps counting. `get` reads the live value for held repeats.
  */
 function Stepper({ value, max, onChange, label, get, hold }: { value: number; max?: number | null; onChange: (n: number) => void; label: string; get: () => number; hold?: () => void }) {
-  const step = (d: number) => { const n = get() + d; if (n < 0 || (max && n > max)) return; tick(); onChange(n); };
+  const step = (d: number) => { const n = get() + d; if (n < 0 || (max && n > max)) return; onChange(n); };
   return (
     <div className="inline-flex items-center rounded-full border border-line bg-ink/60 p-1 shadow-[inset_0_1px_3px_#0006]" role="group" aria-label={label}>
       <HoldButton className={stepBtn} label={`One less (${label})`} disabled={value <= 0} onStep={() => step(-1)}>−</HoldButton>
@@ -46,7 +45,7 @@ function bigStep(id: string, run: (it: Item) => number, title: string, unit: [st
   const before = JSON.parse(JSON.stringify(it)) as Item;
   const n = run(it);
   if (!n) return;
-  tick(); navigator.vibrate?.(12);
+  navigator.vibrate?.(12);
   toast(title, `${n} ${n === 1 ? unit[0] : unit[1]} marked`, { label: 'Undo', run: () => store.restore(before) });
 }
 
@@ -210,7 +209,7 @@ function Playtime({ item }: { item: Item }) {
   return (
     <>
       <Tile title="Playtime" icon={TILE_ICONS.clock} order={0} onOpen={edit}
-        extra={h != null ? <button type="button" className={cn(btn.secondary, btn.small, 'relative self-start')} onClick={() => { tick(); store.update(item.id, { playH: Math.round(((item.playH ?? Math.round(h)) + 1) * 10) / 10 }); }}>+1 h</button> : null}>
+        extra={h != null ? <button type="button" className={cn(btn.secondary, btn.small, 'relative self-start')} onClick={() => { store.update(item.id, { playH: Math.round(((item.playH ?? Math.round(h)) + 1) * 10) / 10 }); }}>+1 h</button> : null}>
         {h == null ? <span className="text-sm text-muted">Tap to enter</span>
           : h < 1 && h > 0 ? <span className={big}>{Math.max(1, Math.round(h * 60))} min</span>
             : <span className={big}><Num value={Math.round(h)} /> h</span>}
@@ -465,7 +464,7 @@ export function Detail({ id }: { id: string }) {
           options={Object.entries(STATUS[item.type]) as [Status, string][]} cols={Object.keys(STATUS[item.type]).length > 4 ? 3 : Object.keys(STATUS[item.type]).length} />
       </div>
       {plus === 'Season' && (
-        <button type="button" className={cn(btn.primary, 'mt-4 w-full')} onClick={() => { const it = store.get(item.id); if (it && plusOneLabel(it)) { tick(); plusOne(it); } }}>+1 season</button>
+        <button type="button" className={cn(btn.primary, 'mt-4 w-full')} onClick={() => { const it = store.get(item.id); if (it && plusOneLabel(it)) { plusOne(it); } }}>+1 season</button>
       )}
 
       {(item.type === 'anime' || item.type === 'series') && <Seasons item={item} light={room.light} onCover={setSeasonCover} />}

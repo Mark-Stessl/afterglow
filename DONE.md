@@ -36,6 +36,11 @@ Template:
 **Errors and fixes:** A modal window would have made messages and their Undo unclickable, so the trophy window is not modal.
 **Next time:** Check where messages appear before putting actions inside a modal.
 
+## 2026-12-16: Sounds removed
+**How:** Deleted `ui/sound.ts`, its calls and the Settings row.
+**Learned:** The click felt good in the idea but not on the phone.
+**Next time:** Let sounds be heard on the real device before shipping them.
+
 ## 2026-12-16: iPhone keyboard and scrolling
 **How:** `visualViewport` gives the height the keyboard covers (`--kb`), sheets use it as bottom margin; `overscroll-behavior: none` on the page.
 **Learned:** iOS does not resize the page for the keyboard, and Web Audio is muted by silent mode.

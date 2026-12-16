@@ -9,8 +9,7 @@ import { store, useStoreVersion } from '../data/store';
 import type { ItemType } from '../data/types';
 import { href } from '../router';
 import { BackLink, Num, ask, btn, cn } from '../ui/kit';
-import { ICONS, SettingRow, SettingsGroup, SettingsScope, Switch } from '../ui/settings';
-import { chime, setSounds, soundsOn } from '../ui/sound';
+import { ICONS, SettingRow, SettingsGroup, SettingsScope } from '../ui/settings';
 import { AnimeImport } from './AnimeImport';
 import * as Sync from '../data/sync';
 import { GuestsRow, NotifyRow, PsnRow, ServerRow, SteamRow, SyncRow, TmdbRow, useSteamRefresh } from './Connections';
@@ -70,16 +69,6 @@ function Glance() {
   );
 }
 
-/** Sounds: off by default; turning them on plays the platinum chime once, so you hear what you get. */
-function SoundRow() {
-  const [on, setOn] = useState(soundsOn);
-  const flip = (next: boolean) => { setSounds(next); setOn(next); if (next) chime(); };
-  return (
-    <SettingRow id="sounds" icon={ICONS.sound} color="#fda4af" title="Sounds" sub="Button clicks, a tick on +1, a chime for a platinum. An iPhone stays quiet while it is on silent"
-      onAction={() => flip(!on)} right={<Switch on={on} onChange={flip} label="Sounds" />} />
-  );
-}
-
 export function DataPage() {
   useStoreVersion();
   useSteamRefresh();
@@ -134,10 +123,6 @@ export function DataPage() {
           <PsnRow />
           <SteamRow />
           <TmdbRow />
-        </SettingsGroup>
-
-        <SettingsGroup title="App">
-          <SoundRow />
         </SettingsGroup>
 
         <SettingsGroup title="Your library">

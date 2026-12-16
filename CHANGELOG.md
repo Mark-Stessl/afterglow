@@ -3,7 +3,8 @@
 What is new in Afterglow, newest first. One entry per commit or group of related commits.
 
 ## 2026-12-16
-- Fix on iPhone: windows move above the keyboard, the page no longer rubber-bands as a whole, sound recovers after interruptions.
+- All sounds removed, with their switch in Settings.
+- Fix on iPhone: windows move above the keyboard, the page no longer rubber-bands as a whole.
 - Fix: lag on phones. No more View Transitions, no live blur, the item page backdrop stands still, filter changes no longer rebuild the whole grid.
 - Windows grow out of what you tapped and shrink back into it (phones: slide up and down).
 - The hours field only takes numbers (number keyboard on phones).
