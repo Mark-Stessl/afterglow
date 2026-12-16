@@ -7,7 +7,7 @@ import { store, useStoreVersion } from '../data/store';
 import { RoomArt } from '../components/RoomArt';
 import type { Room } from '../rooms';
 import { href } from '../router';
-import { BackLink, PillTrack, cn } from '../ui/kit';
+import { BackLink, PillTrack, cn, useSettled } from '../ui/kit';
 import { DeparturesBoard } from './DeparturesBoard';
 import { TrophyHall } from './TrophyHall';
 import { Scoreboard } from './Scoreboard';
@@ -17,6 +17,7 @@ type Tab = 'trophies' | 'stats' | 'calendar';
 const TABS: [Tab, string][] = [['trophies', 'Display case'], ['stats', 'Scoreboard'], ['calendar', 'Departures']];
 function Display({ light }: { light: string }) {
   const games = store.all('game');
+  const settled = useSettled();
   // the case shows one year at a time, this year first; back three years, or all of them
   const now = new Date().getFullYear();
   const [year, setYear] = useState<number | 'all'>(now);
@@ -41,7 +42,7 @@ function Display({ light }: { light: string }) {
         <span className="text-sm text-muted">{plats.length ? `${plats.length} platinum` : year === 'all' ? 'No platinum yet' : `No platinum in ${year}${year === now ? " yet" : ""}`}</span>
       </div>
       <FlatCase key={String(year)} cups={plats.map(x => ({ item: x.g, at: x.p!.doneAt }))} />
-      <TrophyHall plats={plats} year={year} hasAny={allPlats.length > 0} />
+      {settled && <TrophyHall plats={plats} year={year} hasAny={allPlats.length > 0} />}
     </div>
   );
 }

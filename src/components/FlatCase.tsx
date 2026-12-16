@@ -9,6 +9,8 @@ import { href } from '../router';
 import { cn } from '../ui/kit';
 
 const ROWS = 2;
+/** Cups drawn while the case is closed: more than two shelves can ever show. The rest come with "Show the whole case". */
+const CLOSED = 24;
 const touch = () => matchMedia('(hover: none)').matches;
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -45,7 +47,7 @@ export function FlatCase({ cups }: { cups: FlatCup[] }) {
       const el = box.current, first = el?.firstElementChild as HTMLElement | null;
       if (!el || !first) return;
       const rowH = first.offsetHeight + parseFloat(getComputedStyle(el).rowGap || '0');
-      setMany(new Set([...el.children].map(x => (x as HTMLElement).offsetTop)).size > ROWS);
+      setMany(cups.length > CLOSED || new Set([...el.children].map(x => (x as HTMLElement).offsetTop)).size > ROWS);
       setClamp(ROWS * rowH);
     };
     fit();
@@ -77,7 +79,7 @@ export function FlatCase({ cups }: { cups: FlatCup[] }) {
       <div ref={box} onMouseLeave={() => setHover(null)}
         className={cn('fcase-items relative grid justify-center gap-x-1.5', many && !open && 'fcase-clamped')}
         style={{ '--clamp': `${clamp}px` } as React.CSSProperties}>
-        {cups.map(({ item, at }, i) => (
+        {(open ? cups : cups.slice(0, CLOSED)).map(({ item, at }, i) => (
           <a key={item.id} href={href('item', item.id)} aria-label={item.title} style={{ '--i': Math.min(i, 30) } as React.CSSProperties}
             className={cn('fcase-cup relative flex flex-col items-center justify-end text-inherit no-underline outline-none', at && Date.parse(at) > fresh && 'fresh', lit === i && 'lit')}
             onMouseOver={() => { if (!touch()) setHover(i); }} onFocus={() => setHover(i)}

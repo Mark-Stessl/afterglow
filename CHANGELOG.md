@@ -3,6 +3,8 @@
 What is new in Afterglow, newest first. One entry per commit or group of related commits.
 
 ## 2026-12-16
+- Trophy room no longer blocks taps on phones: cups without per-cup shadows and fly-in there, only the visible shelves are drawn.
+- README rewritten; the assistant notes file is no longer part of the repository.
 - Faster page changes: a screenful of covers first and the rest after the slide; heavy glows and slow pans are off on phones.
 - All sounds removed, with their switch in Settings.
 - Fix on iPhone: windows move above the keyboard, the page no longer rubber-bands as a whole.

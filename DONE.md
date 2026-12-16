@@ -36,6 +36,10 @@ Template:
 **Errors and fixes:** A modal window would have made messages and their Undo unclickable, so the trophy window is not modal.
 **Next time:** Check where messages appear before putting actions inside a modal.
 
+## 2026-12-16: Trophy room taps, README
+**How:** The closed display case draws at most 24 cups, touch devices get no drop shadows or fly-in there, the hall comes after the slide. README rewritten for the app as it is.
+**Learned:** Dozens of small CSS filters and staggered animations add up to seconds on a phone, even when a PC shows nothing.
+
 ## 2026-12-16: Page changes on iPhone
 **How:** `useSettled()` builds only what is on screen until the slide has finished (first 12 covers, then all; the item backdrop later); large blurs and endless pans are off on touch devices.
 **Learned:** Building a whole library while animating it is what stutters, not the animation itself.

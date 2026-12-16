@@ -304,6 +304,12 @@ textarea.field { resize: none; }
   .fcase-medal { width: 56px; height: 33px; bottom: 4px; }
 }
 @media (prefers-reduced-motion: reduce) { .fcase-cup, .fcase-cup.fresh .fcase-trophy::after { animation: none; } .fcase-trophy { transition: none; } }
+/* phones: dozens of cups with their own shadow and fly-in froze taps for seconds */
+@media (pointer: coarse) {
+  .fcase-cup, .fcase-cup.fresh .fcase-trophy::after { animation: none; }
+  .fcase-items { transition: none; }
+  .fcase-trophy { filter: none; }
+}
 
 /* While a sheet or dialog is open the page behind it stays put (no scrolling underneath). */
 html:has(dialog[open]), html:has(dialog[open]) body { overflow: hidden; }
