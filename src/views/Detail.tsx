@@ -13,8 +13,9 @@ import { LivingScene, Sideboard, Tv } from '../components/LivingTv';
 import { OpenBook } from '../components/ReadingNook';
 import { ROOMS } from '../rooms';
 import { href } from '../router';
-import { BackLink, Chip, HoldButton, PressHold, Num, Sheet, Stars, ask, btn, cn, input, toast } from '../ui/kit';
+import { BackLink, Chip, HoldButton, PressHold, Num, Segmented, Sheet, Stars, Panel, ask, btn, cn, input, toast } from '../ui/kit';
 import { TrophySection } from './Trophies';
+import { progress } from '../data/trophies';
 import { useCoverTint } from '../ui/coverTint';
 
 const roomOf = (it: Item) => ROOMS.find(r => r.types.includes(it.type))!;
@@ -176,21 +177,44 @@ function Manga({ item }: { item: Item }) {
   );
 }
 
+/** A tile on the item page: a glance at one thing; tapping it opens the whole of it. */
+function Tile({ title, icon, onOpen, wide, order, extra, children }: { title: string; icon: string; onOpen: () => void; wide?: boolean; order: number; extra?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <div className={cn('key rise relative flex min-w-0 flex-col justify-between gap-2.5 rounded-[20px] border border-line bg-surface px-4 py-3', wide ? 'col-span-2' : 'min-h-[118px]')} style={{ '--i': order } as React.CSSProperties}>
+      <button type="button" aria-label={title} onClick={onOpen} className="tap absolute inset-0 cursor-pointer rounded-[20px]" />
+      <div className="pointer-events-none flex items-center justify-between text-[12px] font-bold uppercase tracking-[0.08em] text-muted">
+        {title}
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="text-amber"><path d={icon} /></svg>
+      </div>
+      <div className="pointer-events-none min-w-0">{children}</div>
+      {extra}
+    </div>
+  );
+}
+
+const TILE_ICONS = {
+  clock: 'M12 3.5a8.5 8.5 0 1 1 0 17 8.5 8.5 0 0 1 0-17ZM12 7.5V12l3 2',
+  cup: 'M8 4h8v5a4 4 0 0 1-8 0ZM8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 13v4M8 21h8M9.5 17h5',
+  pen: 'M4 20l4-1L19 8a2.1 2.1 0 0 0-3-3L5 16ZM14 7l3 3',
+  info: 'M12 3.5a8.5 8.5 0 1 1 0 17 8.5 8.5 0 0 1 0-17ZM12 11v5M12 8h.01',
+};
+/** Letters never get into the field: up to 6 digits, then one comma or dot with one digit. */
+const onlyHours = (v: string) => v.replace(/[^\d.,]/g, '').match(/^\d{0,6}([.,]\d?)?/)![0];
+const big = 'font-display text-[28px] font-bold leading-none tabular-nums';
+
 function Playtime({ item }: { item: Item }) {
   const [open, setOpen] = useState(false);
   const [val, setVal] = useState('');
   const h = hoursOf(item);
-  const src = item.playH != null ? 'Entered by you' : item.playSrc === 'steam' ? 'From Steam' : item.playSrc === 'psn' ? 'From PlayStation' : '';
+  const edit = () => { setVal(h != null ? String(Math.round(h * 10) / 10) : ''); setOpen(true); };
   return (
-    <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3">
-      <div>
-        <div className="font-display text-2xl font-semibold tabular-nums">{h != null ? (h < 1 && h > 0 ? `${Math.max(1, Math.round(h * 60))} min` : `${Math.round(h).toLocaleString('en')} h`) : '—'}</div>
-        <div className="text-[13px] text-muted">{h != null ? src : 'No playtime yet'}</div>
-      </div>
-      <div className="flex gap-2">
-        {h != null && <button type="button" className={cn(btn.secondary, btn.small)} onClick={() => store.update(item.id, { playH: Math.round(((item.playH ?? Math.round(h)) + 1) * 10) / 10 })}>+1 h</button>}
-        <button type="button" className={cn(btn.secondary, btn.small)} onClick={() => { setVal(h != null ? String(Math.round(h * 10) / 10) : ''); setOpen(true); }}>{h != null ? 'Change' : 'Enter'}</button>
-      </div>
+    <>
+      <Tile title="Playtime" icon={TILE_ICONS.clock} order={0} onOpen={edit}
+        extra={h != null ? <button type="button" className={cn(btn.secondary, btn.small, 'relative self-start')} onClick={() => { tick(); store.update(item.id, { playH: Math.round(((item.playH ?? Math.round(h)) + 1) * 10) / 10 }); }}>+1 h</button> : null}>
+        {h == null ? <span className="text-sm text-muted">Tap to enter</span>
+          : h < 1 && h > 0 ? <span className={big}>{Math.max(1, Math.round(h * 60))} min</span>
+            : <span className={big}><Num value={Math.round(h)} /> h</span>}
+      </Tile>
       <Sheet open={open} onClose={() => setOpen(false)} title="Playtime">
         <form onSubmit={e => {
           e.preventDefault();
@@ -199,12 +223,60 @@ function Playtime({ item }: { item: Item }) {
           store.update(item.id, { playH: n });
           setOpen(false);
         }}>
-          <label className="block"><span className="text-xs text-muted">Hours (empty: use the automatic value)</span>
-            <input data-autofocus inputMode="decimal" value={val} onChange={e => setVal(e.target.value)} className={cn(input, 'mt-1')} placeholder="e.g. 42.5" /></label>
+          <label className="block"><span className="text-xs text-muted">Hours played</span>
+            <input data-autofocus inputMode="decimal" value={val} onChange={e => setVal(onlyHours(e.target.value))} className={cn(input, 'mt-1')} placeholder="e.g. 42.5" /></label>
           <button type="submit" className={cn(btn.primary, 'mt-4 w-full')}>Save</button>
         </form>
       </Sheet>
-    </div>
+    </>
+  );
+}
+
+function Trophies({ item, room }: { item: Item; room: string }) {
+  const [open, setOpen] = useState(false);
+  const p = progress(item.trophies || []);
+  return (
+    <>
+      <Tile title="Trophies" icon={TILE_ICONS.cup} order={1} onOpen={() => setOpen(true)}>
+        {p.total ? (
+          <>
+            <span className={big}><Num value={p.done} />/{p.total}</span>
+            <span className="mt-2 block h-[7px] overflow-hidden rounded-full bg-line"><span className="block h-full rounded-full bg-room-trophies transition-[width] duration-500 ease-[var(--ease-out-quint)]" style={{ width: `${p.pct}%` }} /></span>
+          </>
+        ) : <span className="text-sm text-muted">No list yet</span>}
+      </Tile>
+      <Panel open={open} onClose={() => setOpen(false)} title="Trophies" room={room}>
+        <TrophySection item={item} />
+      </Panel>
+    </>
+  );
+}
+
+/** What you write and what you read about it: two wide tiles that show a little and open for the rest. */
+function NotesAndAbout({ item }: { item: Item }) {
+  const [open, setOpen] = useState<'notes' | 'about' | null>(null);
+  const [notes, setNotes] = useState(item.notes || '');
+  const save = () => { if (notes !== (store.get(item.id)?.notes || '')) store.update(item.id, { notes }); };
+  const when = [item.year, `added ${fmtDate(item.addedAt)}`, item.finishedAt ? `finished ${fmtDate(item.finishedAt)}` : ''].filter(Boolean).join(' · ');
+  return (
+    <>
+      <Tile title="Notes" icon={TILE_ICONS.pen} order={2} wide onOpen={() => { setNotes(item.notes || ''); setOpen('notes'); }}>
+        <p className={cn('m-0 line-clamp-2 whitespace-pre-line break-words text-sm', !item.notes && 'text-muted')}>{item.notes || 'Write something'}</p>
+      </Tile>
+      <Tile title="About" icon={TILE_ICONS.info} order={3} wide onOpen={() => setOpen('about')}>
+        {item.summary && <p className="m-0 mb-1.5 line-clamp-2 text-sm">{item.summary}</p>}
+        <p className="m-0 text-[12.5px] text-muted">{when}</p>
+      </Tile>
+      <Sheet open={open === 'notes'} onClose={() => { save(); setOpen(null); }} title="Notes">
+        <textarea data-autofocus aria-label="Notes" rows={8} value={notes} onChange={e => setNotes(e.target.value)} onBlur={save}
+          placeholder="Anything you want to remember" className={cn(input, 'py-2.5')} />
+      </Sheet>
+      <Sheet open={open === 'about'} onClose={() => setOpen(null)} title="About">
+        {item.summary ? <p className="m-0 text-[15px] leading-relaxed">{item.summary}</p> : <p className="m-0 text-sm text-muted">No description for this one.</p>}
+        {item.genres?.length ? <p className="m-0 mt-3 text-[13px] text-muted">{item.genres.join(', ')}</p> : null}
+        <p className="m-0 mt-3 text-[13px] text-muted">{when}</p>
+      </Sheet>
+    </>
   );
 }
 
@@ -228,11 +300,15 @@ function shrinkImage(file: File, max = 480): Promise<string> {
 }
 
 /** Set the cover by hand: an image link, or a picture from this device. Marked custom so automatic cover searches leave it alone. */
-function CoverEditor({ item }: { item: Item }) {
-  const [open, setOpen] = useState(false);
+function CoverEditor({ item, open, setOpen }: { item: Item; open: boolean; setOpen: (o: boolean) => void }) {
   const [url, setUrl] = useState('');
   const [preview, setPreview] = useState('');
   const missing = !item.cover;
+  useEffect(() => {
+    if (!open) return;
+    setUrl(item.cover && !item.cover.startsWith('data:') ? item.cover : '');
+    setPreview(item.cover || '');
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   const save = (cover: string) => {
     store.update(item.id, { cover, coverCustom: !!cover });
     setOpen(false);
@@ -240,12 +316,6 @@ function CoverEditor({ item }: { item: Item }) {
   };
   return (
     <>
-      <button type="button" aria-label={missing ? 'Add a cover' : 'Change the cover'}
-        className={cn(missing ? btn.primary : btn.ghost, btn.small, 'gap-1.5')}
-        onClick={() => { setUrl(item.cover && !item.cover.startsWith('data:') ? item.cover : ''); setPreview(item.cover || ''); setOpen(true); }}>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2" /><path d="m4 16 4.5-4.5a1.5 1.5 0 0 1 2.1 0L16 17M14 13l1.5-1.5a1.5 1.5 0 0 1 2.1 0L20 14" /><circle cx="9" cy="8" r="1.5" /></svg>
-        {missing ? 'Add cover' : 'Cover'}
-      </button>
       <Sheet open={open} onClose={() => setOpen(false)} title={missing ? 'Add a cover' : 'Change the cover'}>
         <div className="grid gap-5 sm:grid-cols-[140px_1fr]">
           <div className="mx-auto w-32 sm:w-full">
@@ -276,11 +346,31 @@ function CoverEditor({ item }: { item: Item }) {
   );
 }
 
+/** The ⋯ key at the top: the things you need rarely, in a small menu that grows out of it. */
+function MoreMenu({ actions }: { actions: { label: string; run: () => void; danger?: boolean }[] }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="relative z-20" onKeyDown={e => { if (e.key === 'Escape') setOpen(false); }}>
+      <button type="button" aria-label="More" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(o => !o)}
+        className="key grid h-12 w-12 cursor-pointer place-items-center rounded-2xl border border-line bg-raised text-text">
+        <svg width="26" height="26" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" /></svg>
+      </button>
+      {open && <button type="button" tabIndex={-1} aria-label="Close menu" className="fixed inset-0 cursor-default" onClick={() => setOpen(false)} />}
+      <div role="menu" inert={!open}
+        className={cn('absolute right-0 top-14 w-56 origin-top-right rounded-2xl border border-line bg-raised/95 p-1.5 shadow-[0_20px_50px_#000b] backdrop-blur-xl transition-[transform,opacity] duration-300 ease-[var(--ease-spring)]', open ? 'opacity-100' : 'pointer-events-none scale-75 opacity-0')}>
+        {actions.map(a => (
+          <button key={a.label} type="button" role="menuitem" onClick={() => { setOpen(false); a.run(); }}
+            className={cn('tap block w-full cursor-pointer rounded-xl px-3.5 py-3 text-left text-[15px] font-medium hover:bg-white/[0.07] active:bg-white/10', a.danger ? 'text-[#ff8a8d]' : 'text-text')}>{a.label}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function Detail({ id }: { id: string }) {
   useStoreVersion();
   const item = store.get(id);
-  const [notes, setNotes] = useState(item?.notes || '');
-  useEffect(() => { setNotes(store.get(id)?.notes || ''); }, [id]);
+  const [coverOpen, setCoverOpen] = useState(false);
   useEffect(() => { document.title = item ? `${item.title} · Afterglow` : 'Not found · Afterglow'; }, [item]);
 
   if (!item) {
@@ -313,30 +403,38 @@ export function Detail({ id }: { id: string }) {
       {/* the room's own material behind the page, as in its library (index.css: .room-backdrop) */}
       <div aria-hidden="true" className="room-backdrop" />
       {/* top row: back to the room, and the cover (it belongs to the picture, not to the rating and +1 below) */}
-      <div className="flex items-center justify-between gap-3">
+      <div className="z-20! flex items-center justify-between gap-3">
         <BackLink to={href(room.id)}>{room.name}</BackLink>
-        <CoverEditor item={item} />
+        <div className="flex items-center gap-2">
+          {!item.cover && <button type="button" className={cn(btn.primary, btn.small)} onClick={() => setCoverOpen(true)}>Add cover</button>}
+          <MoreMenu actions={[...(item.cover ? [{ label: 'Change cover', run: () => setCoverOpen(true) }] : []), { label: 'Delete', run: del, danger: true }]} />
+        </div>
+        <CoverEditor item={item} open={coverOpen} setOpen={setCoverOpen} />
       </div>
 
-      {item.type === 'movie' && <CinemaScreen key={item.id} item={item} className="mt-4" />}
-      {item.type === 'game' && <GameStage key={item.id} item={item} className="mt-4" />}
-      {item.type === 'manga' && <OpenBook key={item.id} item={item} className="mt-4" />}
-      {(item.type === 'series' || item.type === 'anime') && (
-        <LivingScene className="mt-4">
-          <Tv key={item.id + (seasonCover || '')} item={seasonCover ? { ...item, cover: seasonCover } : item} type={item.type} className="mx-auto w-full max-w-[560px] sm:w-[66%]" />
-          <Sideboard />
-          <div aria-hidden="true" className="-mx-4 h-5 bg-[linear-gradient(180deg,#4a3b2f,#2c2219)] sm:-mx-8" />
-        </LivingScene>
-      )}
+      {/* the room's scene is now only the mood behind cover and title */}
+      <div className="relative mt-3">
+        <div aria-hidden="true" inert className="scene-bg">
+          {item.type === 'movie' && <CinemaScreen key={item.id} item={item} />}
+          {item.type === 'game' && <GameStage key={item.id} item={item} />}
+          {item.type === 'manga' && <OpenBook key={item.id} item={item} />}
+          {(item.type === 'series' || item.type === 'anime') && (
+            <LivingScene className="mt-0">
+              <Tv key={item.id + (seasonCover || '')} item={seasonCover ? { ...item, cover: seasonCover } : item} type={item.type} className="mx-auto w-full max-w-[560px] sm:w-[66%]" />
+              <Sideboard />
+              <div className="-mx-4 h-5 bg-[linear-gradient(180deg,#4a3b2f,#2c2219)] sm:-mx-8" />
+            </LivingScene>
+          )}
+        </div>
 
-      <header className="relative mt-4 grid gap-6 sm:grid-cols-[200px_1fr] sm:gap-8">
+      <header className="relative flex items-end gap-4 pt-20 sm:gap-8 sm:pt-28">
         {/* the cover's own colour, a soft light behind cover and title */}
         <div aria-hidden="true" className={cn('cover-glow', tint && 'is-on')} style={tint ? { '--tint': tint } as React.CSSProperties : undefined} />
-        <div className="mx-auto w-44 max-sm:hidden sm:mx-0 sm:w-full"><div className="card-frame relative"><Cover key={seasonCover || 'main'} item={seasonCover ? { ...item, cover: seasonCover } : item} /></div></div>
-        <div className="min-w-0">
-          <h1 className="item-title m-0 text-3xl font-bold leading-tight text-balance sm:text-4xl">{item.title}</h1>
-          <p className="m-0 mt-2 text-muted">{meta.join(' · ')}</p>
-          {item.genres?.length ? <p className="m-0 mt-1 text-[13px] text-muted/80">{item.genres.slice(0, 4).join(', ')}</p> : null}
+        <div className="w-26 shrink-0 sm:w-[200px]"><div className="card-frame relative"><Cover key={seasonCover || 'main'} item={seasonCover ? { ...item, cover: seasonCover } : item} /></div></div>
+        <div className="min-w-0 flex-1">
+          <h1 className="item-title m-0 text-2xl font-bold leading-tight text-balance break-words sm:text-4xl">{item.title}</h1>
+          <p className="m-0 mt-1.5 text-[13px] text-muted sm:text-base">{meta.join(' · ')}</p>
+          {item.genres?.length ? <p className="m-0 mt-1 truncate text-[13px] text-muted/80">{item.genres.slice(0, 4).join(', ')}</p> : null}
           {(() => {
             // time spent: episodes seen × episode length (estimated when the length is not known)
             const w = watchTime(item);
@@ -344,56 +442,40 @@ export function Detail({ id }: { id: string }) {
             const h = w.hours >= 10 ? Math.round(w.hours) : w.hours;
             return <p className="m-0 mt-1 text-[13px] text-muted">{w.estimated ? 'About ' : ''}{h.toLocaleString('en')} h watched</p>;
           })()}
-          {rel && (() => {
-            const w = releaseWords(rel);
-            return (
-              <div role="note" className="mt-3 flex items-center gap-3 rounded-xl border border-amber/50 bg-amber/10 px-4 py-3">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="shrink-0 text-amber" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg>
-                <div className="min-w-0">
-                  <div className="font-display text-[15px] font-semibold text-amber">Not out yet</div>
-                  <div className="text-[14px] text-text">{rel.date ? <>Comes out {w.long}{w.inDays && <span className="text-muted"> · {w.inDays}</span>}</> : <>Comes out {w.long}</>}</div>
-                </div>
-              </div>
-            );
-          })()}
-
-          <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label="Status">
-            {(Object.entries(STATUS[item.type]) as [Status, string][]).map(([k, l]) => (
-              <Chip key={k} on={item.status === k} onClick={() => store.update(item.id, { status: k })}>{l}</Chip>
-            ))}
-          </div>
-          <div className="mt-3 flex flex-wrap items-center gap-4">
-            <Stars value={item.rating || 0} onChange={n => store.update(item.id, { rating: n })} />
-            {plus === 'Season' && (
-              <button type="button" className={btn.primary} onClick={() => { const it = store.get(item.id); if (it && plusOneLabel(it)) { tick(); plusOne(it); } }}>+1 season</button>
-            )}
-          </div>
-          {item.type === 'game' && <Playtime item={item} />}
+          <div className="-ml-2 mt-1"><Stars value={item.rating || 0} onChange={n => store.update(item.id, { rating: n })} /></div>
         </div>
       </header>
+      </div>
+
+      {rel && (() => {
+        const w = releaseWords(rel);
+        return (
+          <div role="note" className="mt-4 flex items-center gap-3 rounded-xl border border-amber/50 bg-amber/10 px-4 py-3">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="shrink-0 text-amber" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg>
+            <div className="min-w-0">
+              <div className="font-display text-[15px] font-semibold text-amber">Not out yet</div>
+              <div className="text-[14px] text-text">{rel.date ? <>Comes out {w.long}{w.inDays && <span className="text-muted"> · {w.inDays}</span>}</> : <>Comes out {w.long}</>}</div>
+            </div>
+          </div>
+        );
+      })()}
+
+      <div className="mt-4">
+        <Segmented label="Status" color={room.light} value={item.status} onChange={k => store.update(item.id, { status: k })}
+          options={Object.entries(STATUS[item.type]) as [Status, string][]} cols={Object.keys(STATUS[item.type]).length > 4 ? 3 : Object.keys(STATUS[item.type]).length} />
+      </div>
+      {plus === 'Season' && (
+        <button type="button" className={cn(btn.primary, 'mt-4 w-full')} onClick={() => { const it = store.get(item.id); if (it && plusOneLabel(it)) { tick(); plusOne(it); } }}>+1 season</button>
+      )}
 
       {(item.type === 'anime' || item.type === 'series') && <Seasons item={item} light={room.light} onCover={setSeasonCover} />}
       {item.type === 'manga' && <Manga item={item} />}
-      {item.type === 'game' && <TrophySection item={item} />}
 
-      <section className="mt-10">
-        <label htmlFor="notes" className="text-xl font-semibold font-display">Notes</label>
-        <textarea id="notes" rows={3} value={notes} onChange={e => setNotes(e.target.value)}
-          onBlur={() => { if (notes !== (item.notes || '')) store.update(item.id, { notes }); }}
-          placeholder="Anything you want to remember" className={cn(input, 'mt-3 py-2.5')} />
-      </section>
-
-      {item.summary && (
-        <section className="mt-8">
-          <h2 className="m-0 text-xl font-semibold">About</h2>
-          <p className="m-0 mt-2 max-w-[70ch] text-[15px] leading-relaxed text-muted">{item.summary}</p>
-        </section>
-      )}
-
-      <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5 text-[13px] text-muted">
-        <span>Added {fmtDate(item.addedAt)}{item.finishedAt ? ` · finished ${fmtDate(item.finishedAt)}` : ''}</span>
-        <button type="button" className={cn(btn.danger, btn.small)} onClick={del}>Delete</button>
-      </footer>
+      {/* the rest at a glance: tiles that open into their own window */}
+      <div key={item.id} className="mt-4 grid grid-cols-2 gap-3">
+        {item.type === 'game' && <><Playtime item={item} /><Trophies item={item} room={room.id} /></>}
+        <NotesAndAbout item={item} />
+      </div>
     </article>
   );
 }

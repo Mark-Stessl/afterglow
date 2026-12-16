@@ -1,10 +1,10 @@
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { startEdgeBack } from './ui/gestures';
-import { ROOMS, roomById } from './rooms';
+import { ROOMS, ROOM_ICONS, roomById } from './rooms';
 import { href, useRoute } from './router';
 import { Building } from './components/Building';
 import { Library } from './views/Library';
-import { SearchIcon, Toaster, cn } from './ui/kit';
+import { PillTrack, SearchIcon, Toaster, cn } from './ui/kit';
 import { OPEN_EVENT, openCommandMenu } from './components/commandBus';
 
 const CommandMenu = lazy(() => import('./components/CommandMenu'));
@@ -89,10 +89,10 @@ function SyncDot() {
 function TopBar({ active }: { active?: string }) {
   const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
   return (
-    <header data-room={active === 'data' ? 'settings' : active} className="sticky top-0 z-10 border-b border-line/60 bg-ink pt-[env(safe-area-inset-top)]">
-      <div className="mx-auto flex h-14 max-w-5xl items-center gap-3 px-4 sm:px-5">
+    <header data-room={active === 'data' ? 'settings' : active} style={{ '--tone': ROOMS.find(r => r.id === active)?.light || 'var(--color-amber)' } as React.CSSProperties} className="bar bar-top sticky top-0 z-10 pt-[env(safe-area-inset-top)]">
+      <div className="mx-auto flex h-17 max-w-5xl items-center gap-3 px-4 pb-1 sm:px-5">
         <button type="button" onClick={openCommandMenu} aria-label={`Search (${mac ? '⌘' : 'Ctrl+'}K)`}
-          className="flex h-10 w-3/4 min-w-0 cursor-pointer items-center gap-2.5 rounded-xl bg-white/[0.06] px-3.5 text-left text-[14px] text-muted shadow-[inset_0_0_0_1px_rgba(255,255,255,.09)] transition-colors hover:bg-white/[0.09] hover:text-text pointer-coarse:h-11">
+          className="key flex h-11 w-3/4 min-w-0 cursor-pointer items-center gap-2.5 rounded-2xl border border-white/10 bg-black/30 px-3.5 text-left text-[14px] text-muted hover:text-text">
           <SearchIcon />
           <span className="min-w-0 flex-1 truncate">Search</span>
           <kbd className="hidden rounded-md px-1.5 py-0.5 font-mono text-[11px] shadow-[inset_0_0_0_1px_rgba(255,255,255,.14)] md:inline">{mac ? '⌘K' : 'Ctrl K'}</kbd>
@@ -110,32 +110,23 @@ function TopBar({ active }: { active?: string }) {
   );
 }
 
-/** Quick jump between rooms, at the bottom on every screen (on a computer as a centred bar; the home screen has its own). */
+/** Quick jump between rooms, floating at the bottom on every screen (the home screen has its own on a computer). */
 function BottomNav({ active, home }: { active?: string; home?: boolean }) {
+  const tone = ROOMS.find(r => r.id === active)?.light || 'var(--color-amber)';
   return (
-    <nav
-      aria-label="Rooms"
-      className={cn('fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface/95 backdrop-blur pb-[env(safe-area-inset-bottom)] md:left-1/2 md:right-auto md:w-[560px] md:-translate-x-1/2 md:rounded-t-2xl md:border-x', home && 'md:hidden')}
-    >
-      <ul className="m-0 grid list-none grid-cols-5 p-0">
+    <div style={{ '--tone': tone } as React.CSSProperties} className={cn('pointer-events-none fixed inset-x-0 bottom-0 z-10 flex justify-center px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))]', home && 'md:hidden')}>
+      <PillTrack as="nav" label="Rooms" active={active || ''} color={`color-mix(in oklab, ${tone} 26%, transparent)`} cols={ROOMS.length}
+        className="bar pointer-events-auto max-w-[520px] rounded-[26px] p-1.5">
         {ROOMS.map(r => (
-          <li key={r.id}>
-            <a
-              href={href(r.id)}
-              aria-current={active === r.id ? 'page' : undefined}
-              className="flex min-h-14 flex-col items-center justify-center gap-1 text-[11px] text-muted no-underline aria-[current=page]:text-text"
-            >
-              <span
-                aria-hidden="true"
-                className="h-1.5 w-5 rounded-full"
-                style={{ background: r.light, opacity: active === r.id ? 1 : 0.4 }}
-              />
-              {r.name.replace(' room', '').replace('Bookshelf', 'Manga')}
-            </a>
-          </li>
+          <a key={r.id} data-pill={r.id} href={href(r.id)} aria-current={active === r.id ? 'page' : undefined}
+            className="tap group flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl text-[11px] font-medium text-muted no-underline aria-[current=page]:text-text">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke={r.light} strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
+              className="opacity-60 transition-[transform,opacity] duration-[450ms] ease-[var(--ease-spring)] group-active:scale-85 group-aria-[current=page]:scale-110 group-aria-[current=page]:opacity-100"><path d={ROOM_ICONS[r.id]} /></svg>
+            {r.name.replace(' room', '').replace('Bookshelf', 'Manga')}
+          </a>
         ))}
-      </ul>
-    </nav>
+      </PillTrack>
+    </div>
   );
 }
 
@@ -188,7 +179,7 @@ export function App() {
         ) : (
           <section>
             <h1 className="sr-only">Afterglow</h1>
-            <div className="flex min-h-[calc(100dvh-3.5rem)] flex-col justify-center px-5 pt-4 pb-24 md:pb-6"><Building /></div>
+            <div className="flex min-h-[calc(100dvh-4.25rem)] flex-col justify-center px-5 pt-4 pb-24 md:pb-6"><Building /></div>
           </section>
         )}
       </main>

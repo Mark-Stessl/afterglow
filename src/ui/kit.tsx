@@ -1,19 +1,21 @@
 /** Small shared UI pieces: buttons, chips, sheet, toasts, stars. */
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Toaster as SonnerToaster, toast as sonner } from 'sonner';
 import NumberFlow from '@number-flow/react';
+import './sound';
 
 export const cn = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
-const base = 'inline-flex min-h-11 cursor-pointer select-none items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40';
+const base = 'inline-flex min-h-11 cursor-pointer select-none items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-40';
 export const btn = {
-  primary: `${base} bg-amber text-[#1a1206] hover:brightness-110`,
-  secondary: `${base} border border-line bg-raised text-text hover:border-muted`,
-  ghost: `${base} text-muted hover:bg-raised hover:text-text`,
-  danger: `${base} border border-danger/50 text-[#ff8a8d] hover:bg-danger/10`,
+  primary: `${base} key key-main bg-amber text-[#1a1206] hover:brightness-110`,
+  secondary: `${base} key border border-line bg-raised text-text hover:border-muted`,
+  ghost: `${base} tap text-muted transition-[background-color,color,transform] duration-150 hover:bg-raised hover:text-text active:scale-[0.95]`,
+  danger: `${base} key border border-danger/50 bg-surface text-[#ff8a8d] hover:bg-danger/10`,
   small: 'min-h-9 px-3 text-[13px] pointer-coarse:min-h-11',
 };
-export const input = 'min-h-11 w-full rounded-lg border border-line bg-ink px-3 text-base text-text placeholder:text-muted/70 focus:border-amber focus:outline-none';
+export const input = 'field min-h-12 w-full rounded-2xl px-4 text-base text-text placeholder:text-muted/70';
 
 export function Chip({ on, onClick, children, count }: { on: boolean; onClick: () => void; children: ReactNode; count?: number }) {
   return (
@@ -37,7 +39,7 @@ export function Chip({ on, onClick, children, count }: { on: boolean; onClick: (
  * Drag a bottom sheet down by its top bar to close it (phones only). It follows the finger;
  * past 110 px or a quick flick it closes, otherwise it springs back.
  */
-function useSwipeDown(ref: React.RefObject<HTMLDialogElement | null>, onClose: () => void) {
+function useSwipeDown(ref: React.RefObject<HTMLElement | null>, onClose: () => void) {
   const drag = useRef<{ y: number; t: number; dy: number } | null>(null);
   const set = (dy: number, animate: boolean) => {
     const d = ref.current;
@@ -62,12 +64,12 @@ function useSwipeDown(ref: React.RefObject<HTMLDialogElement | null>, onClose: (
       drag.current = null;
       if (!g) return;
       const v = g.dy / Math.max(1, performance.now() - g.t);
-      if (g.dy > 110 || (g.dy > 30 && v > 0.6)) { set(0, false); onClose(); } else set(0, true);
+      // closing: leave it where the finger let go, the exit animation carries on from there
+      if (g.dy > 110 || (g.dy > 30 && v > 0.6)) onClose(); else set(0, true);
     },
   };
 }
 
-/** Modal sheet: bottom sheet on phones, centred dialog on larger screens. */
 /**
  * Keeps the page behind an open sheet from scrolling. iPhone Safari ignores overflow: hidden for finger
  * scrolling, so the page is pinned in place (position: fixed at its scroll offset) and put back on close.
@@ -88,19 +90,46 @@ function unlockScroll() {
   window.scrollTo(0, savedY);
 }
 
+/* where the last tap was: a window grows out of that spot and goes back into it */
+let tapX = 0, tapY = 0;
+if (typeof document !== 'undefined') document.addEventListener('pointerdown', e => { tapX = e.clientX; tapY = e.clientY; }, true);
+function growFrom(el: HTMLElement) {
+  el.style.transform = el.style.transition = '';
+  const known = tapX || tapY;
+  el.style.setProperty('--from-x', `${known ? (tapX - (el.offsetLeft + el.offsetWidth / 2)) * 0.7 : 0}px`);
+  el.style.setProperty('--from-y', `${known ? (tapY - (el.offsetTop + el.offsetHeight / 2)) * 0.7 : 40}px`);
+}
+
+/** Keeps a window around for the length of its exit, showing what it showed last. */
+function useLinger<T>(open: boolean, content: T) {
+  const [shown, setShown] = useState(open);
+  const last = useRef(content);
+  if (open) last.current = content;
+  if (open && !shown) setShown(true);
+  useEffect(() => {
+    if (open) return;
+    const t = setTimeout(() => setShown(false), 240);
+    return () => clearTimeout(t);
+  }, [open]);
+  return { shown, content: open ? content : last.current, closing: !open && shown };
+}
+
+/** Modal sheet: bottom sheet on phones, centred dialog on larger screens. */
 export function Sheet({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   const swipe = useSwipeDown(ref, onClose);
+  const { shown, content, closing } = useLinger(open, { title, children });
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
     if (open && !d.open) {
       d.showModal();
+      growFrom(d);
       // showModal focuses the close button; move focus to the field the sheet asks for.
-      d.querySelector<HTMLElement>("[data-autofocus]")?.focus();
-    }
-    if (!open && d.open) d.close();
-  }, [open]);
+      d.querySelector<HTMLElement>("[data-autofocus]")?.focus({ preventScroll: true });
+    } else if (open) d.style.transform = '';
+    if (!shown && d.open) d.close();
+  }, [open, shown]);
   useEffect(() => {
     if (!open) return;
     lockScroll();
@@ -109,30 +138,72 @@ export function Sheet({ open, onClose, title, children, wide }: { open: boolean;
   return (
     <dialog
       ref={ref}
-      onClose={onClose}
+      onClose={e => { if (e.target === ref.current && open) onClose(); }}
+      onCancel={e => { if (e.target === ref.current) { e.preventDefault(); onClose(); } }}
       onClick={e => { if (e.target === ref.current) onClose(); }}
-      aria-label={title}
+      data-closing={closing || undefined}
+      aria-label={content.title}
       className={cn(
         'sheet m-0 max-h-[88dvh] w-full max-w-none overflow-hidden border border-line bg-surface p-0 text-text backdrop:bg-black/60',
         'max-md:mt-auto max-md:rounded-t-2xl md:m-auto md:rounded-2xl',
         wide ? 'md:max-w-2xl' : 'md:max-w-lg',
       )}
     >
-      {open && (
+      {shown && (
         <div className="flex max-h-[88dvh] flex-col">
           <header {...swipe} onPointerCancel={swipe.onPointerUp}
-            className="relative flex items-center justify-between gap-3 border-b border-line px-5 py-3 max-md:touch-none max-md:pt-5">
+            className="sheet-head relative flex items-center justify-between gap-3 px-5 py-3 max-md:touch-none max-md:pt-5">
             {/* grab handle (phones) */}
             <span aria-hidden="true" className="absolute left-1/2 top-2 h-1 w-10 -translate-x-1/2 rounded-full bg-line md:hidden" />
-            <h2 className="m-0 text-lg font-semibold">{title}</h2>
-            <button type="button" onClick={onClose} className={cn(btn.ghost, 'min-h-10 w-10 px-0')} aria-label="Close">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            <h2 className="m-0 text-lg font-semibold">{content.title}</h2>
+            <button type="button" onClick={onClose} className={cn(btn.ghost, 'min-h-11 w-11 px-0!')} aria-label="Close">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
             </button>
           </header>
-          <div className="overflow-y-auto overscroll-contain px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">{children}</div>
+          <div className="overflow-y-auto overflow-x-hidden overscroll-contain px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">{content.children}</div>
         </div>
       )}
     </dialog>
+  );
+}
+
+/**
+ * Looks like a sheet but is not modal: it sits in the page, so messages with Undo stay clickable above it and
+ * real sheets and questions can open on top. For windows you work in for a while (a trophy list).
+ */
+export function Panel({ open, onClose, title, room, children }: { open: boolean; onClose: () => void; title: string; room?: string; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const swipe = useSwipeDown(ref, onClose);
+  const close = useRef(onClose);
+  close.current = onClose;
+  const { shown, content, closing } = useLinger(open, children);
+  useLayoutEffect(() => { if (open && ref.current) growFrom(ref.current); }, [open, shown]);
+  useEffect(() => {
+    if (!open) return;
+    const before = document.activeElement as HTMLElement | null;
+    lockScroll();
+    ref.current?.focus();
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) close.current(); };
+    window.addEventListener('keydown', key);
+    return () => { window.removeEventListener('keydown', key); unlockScroll(); before?.focus({ preventScroll: true }); };
+  }, [open]);
+  if (!shown) return null;
+  return createPortal(
+    <div data-room={room} data-closing={closing || undefined} className="panel-root fixed inset-0 z-40 flex items-end justify-center text-text md:items-center">
+      <div aria-hidden="true" className="panel-veil absolute inset-0 bg-black/60" onClick={onClose} />
+      <div ref={ref} role="dialog" aria-label={title} tabIndex={-1}
+        className="panel relative flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-line bg-surface outline-none md:max-w-2xl md:rounded-2xl">
+        <header {...swipe} onPointerCancel={swipe.onPointerUp} className="sheet-head relative flex items-center justify-between gap-3 px-5 py-3 max-md:touch-none max-md:pt-5">
+          <span aria-hidden="true" className="absolute left-1/2 top-2 h-1 w-10 -translate-x-1/2 rounded-full bg-line md:hidden" />
+          <h2 className="m-0 text-lg font-semibold">{title}</h2>
+          <button type="button" onClick={onClose} className={cn(btn.ghost, 'min-h-11 w-11 px-0!')} aria-label="Close">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        </header>
+        <div className="overflow-y-auto overflow-x-hidden overscroll-contain px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">{content}</div>
+      </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -156,16 +227,16 @@ export function toast(text: string, sub?: string, action?: ToastAction) {
  * the pill is measured against the option marked `data-pill={key}` and moves with a strong ease-out.
  * The first placement does not animate, so a page never opens with the pill flying in.
  */
-export function PillTrack({ active, color, label, className, as = 'div', children }: {
-  active: string; color: string; label: string; className?: string; as?: 'div' | 'nav'; children: ReactNode;
+export function PillTrack({ active, color, label, className, as = 'div', cols, children }: {
+  active: string; color: string; label: string; className?: string; as?: 'div' | 'nav'; cols?: number; children: ReactNode;
 }) {
   const ref = useRef<HTMLElement>(null);
-  const [pill, setPill] = useState<{ x: number; w: number; ready: boolean } | null>(null);
+  const [pill, setPill] = useState<{ x: number; y: number; w: number; h: number; ready: boolean } | null>(null);
   useLayoutEffect(() => {
     const box = ref.current;
     const el = box?.querySelector<HTMLElement>(`[data-pill="${CSS.escape(active)}"]`);
-    if (!box || !el) return;
-    const place = () => setPill(p => ({ x: el.offsetLeft, w: el.offsetWidth, ready: !!p }));
+    if (!box || !el) { setPill(null); return; }
+    const place = () => setPill(p => ({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight, ready: !!p }));
     place();
     const ro = new ResizeObserver(place);
     ro.observe(box);
@@ -173,13 +244,28 @@ export function PillTrack({ active, color, label, className, as = 'div', childre
   }, [active]);
   const Tag = as;
   return (
-    <Tag ref={ref as never} aria-label={label} role={as === 'div' ? 'group' : undefined} className={cn('relative isolate inline-flex rounded-xl border border-line bg-surface p-1', className)}>
+    <Tag ref={ref as never} aria-label={label} role={as === 'div' ? 'group' : undefined} className={cn('relative isolate overflow-hidden rounded-2xl border border-line bg-surface p-1 [&_:focus-visible]:-outline-offset-2', cols ? 'grid w-full gap-1' : 'inline-flex', className)}
+      style={cols ? { gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` } : undefined}>
       {pill && (
-        <span aria-hidden="true" className={cn('absolute inset-y-1 left-0 -z-10 rounded-lg', pill.ready && 'transition-[transform,width] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]')}
-          style={{ transform: `translateX(${pill.x}px)`, width: pill.w, background: color }} />
+        <span aria-hidden="true" className={cn('absolute left-0 top-0 -z-10 rounded-xl shadow-[inset_0_1px_0_#ffffff66,0_3px_8px_#0007]', pill.ready && 'transition-[transform,width,height] duration-[450ms] ease-[var(--ease-spring)]')}
+          style={{ transform: `translate(${pill.x}px,${pill.y}px)`, width: pill.w, height: pill.h, background: color }} />
       )}
       {children}
     </Tag>
+  );
+}
+
+/** Options that share the whole width equally, with the pill gliding to the chosen one. */
+export function Segmented<T extends string>({ value, onChange, options, color, label, cols }: {
+  value: T; onChange: (v: T) => void; options: readonly (readonly [T, ReactNode])[]; color: string; label: string; cols?: number;
+}) {
+  return (
+    <PillTrack active={value} color={color} label={label} cols={cols || Math.min(options.length, 4)}>
+      {options.map(([k, l]) => (
+        <button key={k} type="button" data-pill={k} aria-pressed={k === value} onClick={() => onChange(k)}
+          className={cn('tap min-h-11 cursor-pointer truncate rounded-xl px-1.5 text-[13px] font-semibold transition-[color,transform] duration-200 active:scale-95', k === value ? 'text-ink' : 'text-muted hover:text-text')}>{l}</button>
+      ))}
+    </PillTrack>
   );
 }
 
@@ -227,10 +313,10 @@ export function Toaster() {
     <>
       <Confirmer />
       <SonnerToaster theme="dark" position="bottom-center" gap={8} visibleToasts={3}
-        offset={{ bottom: 24 }} mobileOffset={{ bottom: 'calc(72px + env(safe-area-inset-bottom))' }}
+        offset={{ bottom: 96 }} mobileOffset={{ bottom: 'calc(92px + env(safe-area-inset-bottom))' }}
         toastOptions={{
           classNames: {
-            toast: '!rounded-xl !border !border-line !bg-raised !text-text !shadow-[0_12px_32px_-12px_rgba(0,0,0,.8)] !font-sans',
+            toast: '!rounded-2xl !border !border-line !bg-raised !text-text !shadow-[0_12px_32px_-12px_rgba(0,0,0,.8)] !font-sans',
             title: '!text-sm !font-semibold',
             description: '!text-[13px] !text-muted',
             actionButton: '!bg-transparent !text-amber !font-semibold hover:!bg-surface',
@@ -241,14 +327,16 @@ export function Toaster() {
 }
 
 export function Stars({ value, onChange }: { value: number; onChange?: (n: number) => void }) {
+  // counts your taps, so the lit stars pop again each time (and not when a page merely opens)
+  const [burst, setBurst] = useState(0);
   return (
     <div className="flex" role={onChange ? 'radiogroup' : undefined} aria-label="Rating">
       {[1, 2, 3, 4, 5].map(n => {
         const on = n <= value;
-        const star = <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" fill={on ? 'var(--color-amber)' : 'none'} stroke={on ? 'var(--color-amber)' : 'var(--color-line)'} strokeWidth="1.6" strokeLinejoin="round" /></svg>;
+        const star = <svg key={on ? burst : 0} className={on && burst ? 'star-pop' : undefined} style={{ '--i': n - 1 } as React.CSSProperties} width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" fill={on ? 'var(--color-amber)' : 'none'} stroke={on ? 'var(--color-amber)' : 'var(--color-line)'} strokeWidth="1.6" strokeLinejoin="round" /></svg>;
         return onChange ? (
           <button key={n} type="button" role="radio" aria-checked={value === n} aria-label={`${n} star${n > 1 ? 's' : ''}`}
-            className="grid h-11 w-9 cursor-pointer place-items-center pointer-coarse:w-11" onClick={() => onChange(value === n ? 0 : n)}>{star}</button>
+            className="tap grid h-11 w-10 cursor-pointer place-items-center transition-transform duration-200 active:scale-75" onClick={() => { setBurst(b => b + 1); onChange(value === n ? 0 : n); }}>{star}</button>
         ) : <span key={n}>{star}</span>;
       })}
     </div>
@@ -322,15 +410,13 @@ export function BusyButton({ onClick, children, className, busy: busyText = 'Wor
 
 export const Plus = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>;
 export const Check = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>;
-export const SearchIcon = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>;
+export const SearchIcon = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>;
 
-/** Back to the room or home: a round arrow button with its label, the whole thing clickable. */
+/** Back to the room or home: one key with the arrow and where it goes. */
 export function BackLink({ to, children }: { to: string; children: ReactNode }) {
   return (
-    <a href={to} className="group -ml-1 inline-flex min-h-11 items-center gap-2.5 rounded-full py-1 pl-1 pr-3 text-sm font-medium text-muted no-underline transition-colors hover:text-text">
-      <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line bg-surface/80 text-text shadow-[inset_0_1px_0_#ffffff10,0_2px_8px_#0006] backdrop-blur-sm transition-[border-color,transform] duration-150 group-hover:border-muted group-active:scale-90 pointer-coarse:h-10 pointer-coarse:w-10">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
-      </span>
+    <a href={to} className="key group inline-flex h-12 shrink-0 items-center gap-2 rounded-2xl border border-line bg-raised pl-2.5 pr-5 text-[15px] font-semibold text-text no-underline">
+      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="text-amber transition-transform duration-300 ease-[var(--ease-spring)] group-hover:-translate-x-0.5"><path d="M15 5l-7 7 7 7" /></svg>
       {children}
     </a>
   );

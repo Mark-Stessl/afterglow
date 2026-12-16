@@ -12,6 +12,35 @@ Template:
 **Next time:**
 ```
 
+## 2026-12-16: Refresh, step 1 (keys, transitions, tidier screens)
+**How:** One `.key` style in `index.css`, one click listener in `ui/sound.ts`, one `Segmented` control built on the existing sliding pill, View Transitions in `router.ts`. No new libraries.
+**Learned:** Options look finished when they share the full width equally. A button feels real through the press travel and the sound together.
+**Errors and fixes:** Two siblings with the same React key showed the game stage twice (fixed with a different key). The new menu opened behind the stage (the room's z-index rule beats utility classes). Button padding squeezed the icons to a few pixels (`px-0!`).
+**Next time:** Check pages in the browser before saying it works: none of the three showed up in types or tests.
+
+## 2026-12-16: Refresh, round of feedback
+**How:** A `.field` style (conic border that animates through `@property`), `PillTrack` for the status filters, a `Fold` panel using `grid-template-rows`, and a tiled search menu and add sheet.
+**Learned:** "Finished" means every control reacts: filters, stars, fields and folding panels too, not only buttons.
+**Errors and fixes:** The spring overshoot of the sliding pill flashed a horizontal scrollbar (clip the track and the sheet). `<details>` cannot animate smoothly, replaced. "Add cover" existed twice on the same screen.
+**Next time:** After adding a menu, check that no action is now offered twice.
+
+## 2026-12-16: Refresh, small fixes after testing
+**How:** Replaced the two `<select>` lists with `Segmented` tiles, `scrollbar-gutter: stable`, a raised `.sheet-head`, toasts moved above the room bar.
+**Learned:** Native drop-downs cannot be styled and stand out at once in a custom look.
+**Errors and fixes:** A scripted block replacement matched the first of two similar blocks and removed both; typecheck caught it, restored from git.
+**Next time:** Make script anchors unique and typecheck after every scripted edit.
+
+## 2026-12-16: Item page as tiles
+**How:** Three layouts as a clickable preview first (`docs/preview-detail.html`), then the chosen one: a `Tile` component, a non-modal `Panel` for the trophy list, the room scene moved behind the header.
+**Learned:** A preview you can tap settles layout questions much faster than a description.
+**Errors and fixes:** A modal window would have made messages and their Undo unclickable, so the trophy window is not modal.
+**Next time:** Check where messages appear before putting actions inside a modal.
+
+## 2026-12-16: Windows that visibly open and close
+**How:** The tap position sets where a sheet grows from; it stays mounted 240 ms after closing to animate out.
+**Learned:** A 6 % scale is technically an animation but nobody sees it.
+**Next time:** Every appearing thing needs an exit too, and it should be visible at a glance.
+
 ## 2026-12-16: Changelog, Done file and refresh preview
 **How:** Backfilled both files from the git history. Built a self-contained phone-sized preview of new buttons, page transitions and tidier screens.
 **Learned:** A very similar set of effects (cover morph, tilt, confetti, spotlight) had already been built and was removed two days later.

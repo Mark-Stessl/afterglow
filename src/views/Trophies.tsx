@@ -10,7 +10,7 @@ import { enabled as syncEnabled } from '../data/sync';
 import { GENRES, TIERS, TIER_ORDER, generate, parse, progress, syncPlatinum } from '../data/trophies';
 import type { GenreKey, Item, Tier, Trophy } from '../data/types';
 import { workerFetch, type CodedError } from '../data/worker';
-import { BusyButton, Check, Chip, Num, Sheet, ask, btn, cn, input, toast } from '../ui/kit';
+import { BusyButton, Check, Chip, Num, Segmented, Sheet, ask, btn, cn, input, toast } from '../ui/kit';
 
 export function TrophyCup({ tier, size = 22 }: { tier: Tier; size?: number }) {
   const c = TIERS[tier].hex;
@@ -70,6 +70,7 @@ async function deleteAllTrophies(item: Item) {
 const SOURCE: Record<string, string> = { generated: 'Made from a genre template', ai: 'Made by AI for this game', imported: 'Pasted list', custom: 'Own list', psn: 'From PlayStation', steam: 'From Steam · tier from rarity' };
 
 export function TrophySection({ item }: { item: Item }) {
+  // shown in its own window on the item page, which carries the "Trophies" heading
   const [filter, setFilter] = useState<'all' | 'open' | 'done'>('all');
   const [sheet, setSheet] = useState<'paste' | 'generate' | null>(null);
   const list = item.trophies || [];
@@ -97,10 +98,9 @@ export function TrophySection({ item }: { item: Item }) {
   };
 
   return (
-    <section className="mt-10">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="m-0 text-xl font-semibold">Trophies</h2>
+    <section>
+      <div className="flex flex-col gap-3">
+        <div className="empty:hidden">
           {item.trophySource && SOURCE[item.trophySource] && <p className="m-0 text-[13px] text-muted">{SOURCE[item.trophySource]}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
@@ -218,12 +218,12 @@ function GenerateSheet({ item, open, onClose }: { item: Item; open: boolean; onC
   return (
     <Sheet open={open} onClose={onClose} title="Make a trophy list">
       <p className="m-0 text-sm text-muted">For games without official trophies: a list from a template that fits the genre. Same game and genre always give the same list.</p>
-      <label className="mt-4 block">
+      <div className="mt-4">
         <span className="text-xs text-muted">Genre</span>
-        <select value={genre} onChange={e => setGenre(e.target.value as GenreKey)} className={cn(input, 'mt-1 cursor-pointer')}>
-          {(Object.entries(GENRES) as [GenreKey, string][]).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-        </select>
-      </label>
+        <div className="mt-1.5">
+          <Segmented label="Genre" color="var(--color-amber)" cols={3} value={genre} onChange={setGenre} options={Object.entries(GENRES) as [GenreKey, string][]} />
+        </div>
+      </div>
       <div className="mt-4">
         <span className="text-xs text-muted">Length</span>
         <div className="mt-1.5 flex gap-2">

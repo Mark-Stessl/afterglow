@@ -28,6 +28,7 @@
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
 
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: linear(0, .141 4.5%, .723 12.9%, .938 16.7%, 1.077 20.5%, 1.149 24.3%, 1.163, 1.154 29.9%, 1.051 39.6%, .991 47%, .974 53.8%, .997 69.8%, 1.003 76.9%, 1);
 }
 
 @layer base {
@@ -49,6 +50,96 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }
 }
+
+/* ---------- Keys (ui/kit btn): a lip underneath, the face sinks into it and springs back. The click sound
+   is in ui/sound.ts. ---------- */
+.key { --lip: color-mix(in oklab, var(--color-line) 45%, #000); box-shadow: inset 0 1px 0 #ffffff24, 0 4px 0 var(--lip), 0 9px 14px -6px #000b;
+  transition: transform .28s var(--ease-spring), box-shadow .28s var(--ease-spring), background-color .15s, border-color .15s, color .15s, filter .15s; }
+.key:active:not(:disabled), .key.is-down { transform: translateY(3px); box-shadow: inset 0 2px 5px #0006, 0 1px 0 var(--lip), 0 2px 6px -2px #000b; transition-duration: .05s; }
+.key-main { --lip: color-mix(in oklab, var(--color-amber) 48%, #000); background-image: linear-gradient(180deg, #ffffff66, #ffffff00 65%); }
+.chip, .fame-chip { transition: transform .28s var(--ease-spring), background-color .2s, color .2s, border-color .2s; }
+.chip:active, .fame-chip:active { transform: translateY(2px) scale(.97); transition-duration: .05s; }
+
+/* sheets come in with a spring: from below on phones, from a little smaller on larger screens */
+/* a window grows out of what you tapped (ui/kit.tsx sets --from-x/y) and goes back into it; on phones it slides */
+.sheet[open], .panel { animation: sheet-in .5s cubic-bezier(.32, 1.25, .5, 1) backwards; }
+.sheet[open]::backdrop, .panel-veil { animation: fade-swap .3s ease backwards; }
+.sheet[data-closing], .panel-root[data-closing] .panel { animation: sheet-out .24s cubic-bezier(.4, 0, .7, .2) forwards; pointer-events: none; }
+.sheet[data-closing]::backdrop, .panel-root[data-closing] .panel-veil { animation: veil-out .24s ease forwards; }
+.panel-root[data-closing] { pointer-events: none; }
+@keyframes sheet-in { from { opacity: 0; translate: var(--from-x, 0) var(--from-y, 40px); scale: .3; } }
+@keyframes sheet-out { to { opacity: 0; translate: var(--from-x, 0) var(--from-y, 40px); scale: .4; } }
+@keyframes veil-out { to { opacity: 0; } }
+@media (max-width: 767px) {
+  @keyframes sheet-in { from { translate: 0 100%; } }
+  @keyframes sheet-out { to { translate: 0 100%; } }
+}
+
+/* page to page (router.ts): the old page steps back, the new one slides in, the cover grows into its place */
+html.vt main { view-transition-name: screen; }
+::view-transition-group(*) { animation-duration: .42s; animation-timing-function: var(--ease-out-quint); }
+::view-transition-old(screen) { animation: .2s ease both page-out; }
+::view-transition-new(screen) { animation: .42s var(--ease-out-quint) both page-in; }
+@keyframes page-out { to { opacity: 0; transform: translateX(calc(var(--vt-dir, 1) * -24px)); } }
+@keyframes page-in { from { opacity: 0; transform: translateX(calc(var(--vt-dir, 1) * 44px)); } }
+::view-transition-old(hero), ::view-transition-new(hero) { height: 100%; object-fit: cover; }
+
+/* ---------- The bars (top and rooms): dark glass tinted with the room you are in ---------- */
+.bar { --tone: var(--color-amber); background: linear-gradient(180deg, color-mix(in oklab, var(--tone) 17%, #191922f2), color-mix(in oklab, var(--tone) 7%, #0e0e15f2)) !important;
+  border-color: color-mix(in oklab, var(--tone) 30%, transparent) !important; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 14px 34px #000b, inset 0 1px 0 #ffffff17; transition: border-color .4s; }
+.bar-top { border-bottom-width: 1px; box-shadow: 0 8px 24px -14px #000; }
+
+/* ---------- Fields: a soft well; while you type a light runs around the edge in the room's colour ---------- */
+@property --beam { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.field.field.field { --well: color-mix(in oklab, var(--color-ink) 70%, #000); border: 2px solid transparent; outline: none;
+  background: linear-gradient(var(--well), var(--well)) padding-box, linear-gradient(180deg, color-mix(in oklab, var(--color-line) 60%, #000), var(--color-line)) border-box;
+  box-shadow: inset 0 3px 9px #0009, 0 1px 0 #ffffff12; transition: box-shadow .3s; }
+.field.field.field:focus, .field-wrap.field.field:focus-within {
+  background: linear-gradient(var(--well), var(--well)) padding-box, conic-gradient(from var(--beam), color-mix(in oklab, var(--color-amber) 28%, var(--color-line)) 0 55%, var(--color-amber) 74%, #fff 79%, var(--color-amber) 84%, color-mix(in oklab, var(--color-amber) 28%, var(--color-line))) border-box;
+  box-shadow: inset 0 3px 9px #0007, 0 0 0 4px color-mix(in oklab, var(--color-amber) 16%, transparent), 0 10px 30px -10px color-mix(in oklab, var(--color-amber) 75%, transparent);
+  animation: beam 2.8s linear infinite; }
+@keyframes beam { to { --beam: 360deg; } }
+.field-wrap svg { transition: transform .4s var(--ease-spring), color .2s; }
+.field-wrap:focus-within svg { color: var(--color-amber); transform: scale(1.18) rotate(-8deg); }
+
+/* lists and tiles arrive one after the other */
+.rise { animation: rise .45s var(--ease-out-quint) backwards; animation-delay: calc(min(var(--i, 0), 14) * 35ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.96); } }
+
+/* stars pop one after the other when you rate */
+.star-pop { animation: star-pop .55s var(--ease-spring) backwards; animation-delay: calc(var(--i) * 55ms); }
+@keyframes star-pop { from { transform: scale(.2) rotate(-70deg); filter: drop-shadow(0 0 12px var(--color-amber)) brightness(1.8); } }
+
+/* the search menu grows out of the top bar */
+.cmd { animation: cmd-in .42s var(--ease-spring) backwards; }
+@keyframes cmd-in { from { opacity: 0; transform: translateY(-14px) scale(.95); } }
+.cmd-veil { animation: fade-swap .2s ease backwards; }
+.cmd [cmdk-group-heading] { padding: 14px 6px 8px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--color-muted); }
+.cmd-tiles [cmdk-group-items] { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+
+/* The head of a sheet sits a hair above its body: lit top edge, soft shadow underneath */
+.sheet-head { z-index: 1; background: linear-gradient(180deg, color-mix(in oklab, var(--color-raised) 94%, #fff), var(--color-raised));
+  border-bottom: 1px solid #0007; box-shadow: inset 0 1px 0 #ffffff1c, 0 3px 0 color-mix(in oklab, var(--color-surface) 55%, #000), 0 8px 16px -6px #000a; }
+
+/* room for the scrollbar is always kept, so pages do not jump sideways when you switch between them */
+html { scrollbar-gutter: stable; }
+
+/* with a mouse: slim scrollbars in the page's own colours, no arrows (phones keep their own) */
+@media (pointer: fine) {
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+  ::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 9px; background: color-mix(in oklab, var(--color-amber) 30%, var(--color-line)) padding-box; }
+  ::-webkit-scrollbar-thumb:hover { border-width: 2px; background-color: color-mix(in oklab, var(--color-amber) 55%, var(--color-line)); }
+  @supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: var(--color-line) transparent; } }
+}
+textarea.field { resize: none; }
+
+/* the room's scene, faded behind cover and title on an item page */
+.scene-bg { position: absolute; inset: 0 0 auto; height: 250px; overflow: hidden; opacity: .3; filter: saturate(.85) blur(1px); pointer-events: none;
+  -webkit-mask-image: linear-gradient(#000 40%, transparent 96%); mask-image: linear-gradient(#000 40%, transparent 96%); }
+.scene-bg > * { border-color: transparent !important; }
+
 
 /* ---------- Cinema screen (src/components/CinemaScreen.tsx) ---------- */
 .cine { --screen-light: var(--color-room-cinema); }

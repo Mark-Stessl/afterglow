@@ -3,6 +3,18 @@
 What is new in Afterglow, newest first. One entry per commit or group of related commits.
 
 ## 2026-12-16
+- Windows grow out of what you tapped and shrink back into it (phones: slide up and down).
+- The hours field only takes numbers (number keyboard on phones).
+- New item page: cover and title over a faded room scene, then tiles (playtime, trophies, notes, about) that open into their own window; slim themed scrollbars with a mouse.
+- Platform and genre are picked from our own tiles (maker first) instead of the browser's drop-down; playtime is one slim line; sheet heads sit slightly raised; search is centred in a taller top bar; pages no longer shift sideways.
+- Fields with a running light while you type; new "Find a game" sheet with cover tiles; new search menu with room tiles.
+- Status filters glide, lists and rated stars animate in, "Notes & info" unfolds smoothly.
+- Top and bottom bar take the room's colour; the back button is one key.
+- **New feel:** buttons are keys that sink when pressed, with a soft click (on unless switched off in Settings) and bigger icons.
+- Pages slide forward and back, and the cover grows into its page.
+- Floating room bar with icons and a gliding marker.
+- Sort and view live in one sheet with equal-width options; status filters fill the row.
+- Item pages are tidier: a "more" menu for cover and delete, notes and info folded away.
 - Added `CHANGELOG.md` and `DONE.md`.
 - Added a clickable preview of the planned refresh: `docs/preview-refresh.html`.
 - Preview update: buttons as real keys with a soft click, gliding option marker, bigger icons, consoles stay.

@@ -5,9 +5,10 @@ import { store, uid } from '../data/store';
 import { queueCover } from '../data/covers';
 import type { Item, ItemType, NewItem, Status } from '../data/types';
 import { Cover } from '../components/Cover';
+import { ROOMS, ROOM_ICONS } from '../rooms';
 import { href } from '../router';
 import { checkNewItem } from '../news';
-import { Chip, SearchIcon, Sheet, btn, cn, input, toast } from '../ui/kit';
+import { SearchIcon, Segmented, Sheet, btn, cn, input, toast } from '../ui/kit';
 
 type Draft = NewItem & { platforms?: string[] };
 
@@ -18,6 +19,26 @@ function blank(type: ItemType, title: string): Draft {
 }
 
 /** Search the right source for the type, pick a result, check the details, add. */
+/** The maker first, then only its consoles: a short pick instead of one long list. */
+function PlatformPick({ value, owned, onChange }: { value: string; owned?: string[]; onChange: (p: string) => void }) {
+  const familyOf = (p: string) => PLATFORM_GROUPS.find(([, list]) => (list as readonly string[]).includes(p))?.[0];
+  const [family, setFamily] = useState(familyOf(value) || PLATFORM_GROUPS[0][0]);
+  const list = (PLATFORM_GROUPS.find(([g]) => g === family)?.[1] || []).filter(p => p !== 'Andere');
+  const makers = PLATFORM_GROUPS.filter(([, l]) => l.some(p => p !== 'Andere')).map(([g]) => [g, g] as const);
+  return (
+    <div>
+      <span className="text-xs text-muted">Platform</span>
+      <div className="mt-1.5"><Segmented label="Maker" color="var(--color-amber)" value={family} onChange={setFamily} options={makers} cols={2} /></div>
+      {list.length > 0 && (
+        <div className="mt-2">
+          <Segmented key={family} label={family} color="var(--color-amber)" cols={3} value={value} onChange={onChange}
+            options={list.map(p => [p, owned?.includes(p) ? p + ' ·' : p] as const)} />
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function AddSheet({ open, type, onClose }: { open: boolean; type: ItemType; onClose: () => void }) {
   const [q, setQ] = useState('');
   const [hits, setHits] = useState<Lookup.Hit[]>([]);
@@ -86,40 +107,48 @@ export function AddSheet({ open, type, onClose }: { open: boolean; type: ItemTyp
     <Sheet open={open} onClose={onClose} title={draft ? `Add ${TYPES[type].label.toLowerCase()}` : `Find ${/^[aeiou]/i.test(TYPES[type].label) ? 'an' : 'a'} ${TYPES[type].label.toLowerCase()}`}>
       {!draft ? (
         <div>
-          <label className="relative block">
+          <label className="field-wrap relative block">
             <span className="sr-only">Title</span>
-            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"><SearchIcon /></span>
-            <input data-autofocus type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Title" className={cn(input, 'pl-10')} />
+            <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted"><SearchIcon /></span>
+            <input data-autofocus type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={`Which ${TYPES[type].label.toLowerCase()}?`} className={cn(input, 'min-h-16 pl-13 font-display text-lg font-semibold')} />
           </label>
 
-          <div className="mt-3 min-h-40" aria-live="polite">
+          <div className="mt-4 min-h-56" aria-live="polite">
             {state === 'nokey' && (
-              <p className="m-0 rounded-lg border border-line p-4 text-sm text-muted">
+              <p className="m-0 rounded-2xl border border-line p-4 text-sm text-muted">
                 Movie search needs a free TMDB key. Add it under <a className="text-amber" href={href('data')} onClick={onClose}>Settings</a>, or add the movie by hand below.
               </p>
             )}
-            {state === 'error' && <p className="m-0 p-2 text-sm text-muted">The search is not reachable right now. You can add it by hand.</p>}
-            {state === 'loading' && <p className="m-0 p-2 text-sm text-muted">Loading details…</p>}
+            {state === 'error' && <p className="m-0 p-2 text-center text-sm text-muted">The search is not reachable right now. You can add it by hand.</p>}
+            {(state === 'loading' || (state === 'searching' && !hits.length)) && (
+              <div role="status" aria-label={state === 'loading' ? 'Loading details' : 'Searching'} className="grid grid-cols-3 gap-3">
+                {[0, 1, 2].map(n => <div key={n} className="skel aspect-[2/3] rounded-xl" />)}
+              </div>
+            )}
             {state !== 'loading' && hits.length > 0 && (
-              <ul className="m-0 flex list-none flex-col gap-1 p-0">
-                {hits.map(h => (
-                  <li key={String(h.id)}>
-                    <button type="button" onClick={() => pick(h)}
-                      className="flex w-full cursor-pointer items-center gap-3 rounded-lg p-2 text-left transition-colors hover:bg-raised">
-                      <span className="h-16 w-11 shrink-0 overflow-hidden rounded bg-raised">
-                        {h.thumb && <img src={h.thumb} alt="" loading="lazy" className="h-full w-full object-cover" />}
+              <ul className="m-0 grid list-none grid-cols-3 gap-x-3 gap-y-4 p-0">
+                {hits.map((h, n) => (
+                  <li key={String(h.id)} className="rise min-w-0" style={{ '--i': n } as React.CSSProperties}>
+                    <button type="button" onClick={() => pick(h)} className="tap group block w-full cursor-pointer text-left transition-transform duration-200 active:scale-95">
+                      <span className="block aspect-[2/3] overflow-hidden rounded-xl bg-raised shadow-[0_10px_22px_-10px_#000,inset_0_0_0_1px_#ffffff14] ring-amber transition-[transform,box-shadow] duration-300 ease-[var(--ease-spring)] group-hover:-translate-y-1 group-hover:ring-2">
+                        {h.thumb ? <img src={h.thumb} alt="" loading="lazy" className="h-full w-full object-cover" /> : <span className="grid h-full place-items-center p-2 text-center font-display text-sm font-semibold text-muted">{h.title}</span>}
                       </span>
-                      <span className="min-w-0">
-                        <span className="block truncate font-semibold text-text">{h.title}</span>
-                        <span className="block truncate text-[13px] text-muted">{h.sub}</span>
-                      </span>
+                      <span className="mt-1.5 line-clamp-2 text-[13px] font-semibold leading-tight text-text">{h.title}</span>
+                      <span className="block truncate text-[12px] text-muted">{h.sub}</span>
                     </button>
                   </li>
                 ))}
               </ul>
             )}
-            {state === 'searching' && !hits.length && <p className="m-0 p-2 text-sm text-muted">Searching…</p>}
-            {state === 'idle' && q.trim().length >= 2 && !hits.length && <p className="m-0 p-2 text-sm text-muted">Nothing found.</p>}
+            {state === 'idle' && q.trim().length >= 2 && !hits.length && <p className="m-0 p-2 text-center text-sm text-muted">Nothing found.</p>}
+            {state === 'idle' && q.trim().length < 2 && (
+              <div className="grid min-h-56 place-items-center text-center text-sm text-muted">
+                <div>
+                  <svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="rise mx-auto text-amber"><path d={ROOM_ICONS[ROOMS.find(r => r.types.includes(type))!.id]} /></svg>
+                  <p className="m-0 mt-3">Type a title and pick its cover.</p>
+                </div>
+              </div>
+            )}
           </div>
 
           {q.trim().length >= 1 && state !== 'loading' && (
@@ -145,32 +174,22 @@ export function AddSheet({ open, type, onClose }: { open: boolean; type: ItemTyp
             // only the platforms the game really came out on (from its Wikidata entry)
             <div>
               <span className="text-xs text-muted">Platform</span>
-              <div className="mt-1 flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Platform">
-                {draft.platforms.map(p => (
-                  <Chip key={p} on={draft.platform === p} onClick={() => setDraft({ ...draft, platform: p })}>{p}</Chip>
-                ))}
-                <button type="button" className="min-h-9 cursor-pointer px-1 text-[13px] text-muted underline-offset-2 hover:text-text hover:underline" onClick={() => setAllPlatforms(true)}>
-                  Other platform
-                </button>
+              <div className="mt-1.5">
+                <Segmented label="Platform" color="var(--color-amber)" cols={3} value={draft.platform || ''} onChange={platform => setDraft({ ...draft, platform })}
+                  options={draft.platforms.map(x => [x, x] as const)} />
               </div>
+              <button type="button" className="tap mt-1 min-h-9 cursor-pointer px-1 text-[13px] text-muted underline-offset-2 hover:text-text hover:underline" onClick={() => setAllPlatforms(true)}>
+                Other platform
+              </button>
             </div>
           ) : (
-            <label className="block">
-              <span className="text-xs text-muted">Platform</span>
-              <select value={draft.platform} onChange={e => setDraft({ ...draft, platform: e.target.value })} className={cn(input, 'mt-1 cursor-pointer')}>
-                {PLATFORM_GROUPS.map(([g, list]) => (
-                  <optgroup key={g} label={g}>
-                    {list.filter(p => p !== 'Andere').map(p => <option key={p} value={p}>{p}{draft.platforms?.includes(p) ? ' ·' : ''}</option>)}
-                  </optgroup>
-                ))}
-              </select>
-            </label>
+            <PlatformPick value={draft.platform || ''} owned={draft.platforms} onChange={platform => setDraft({ ...draft, platform })} />
           ))}
 
           <div>
             <span className="text-xs text-muted">Status</span>
-            <div className="mt-1.5 flex flex-wrap gap-2">
-              {status.map(([k, l]) => <Chip key={k} on={draft.status === k} onClick={() => setDraft({ ...draft, status: k })}>{l}</Chip>)}
+            <div className="mt-1.5">
+              <Segmented label="Status" color="var(--color-amber)" value={draft.status} onChange={k => setDraft({ ...draft, status: k })} options={status} cols={status.length > 4 ? 3 : status.length} />
             </div>
           </div>
 

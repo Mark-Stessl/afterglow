@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vorschau: Spielseite</title>
+<style>
+  :root { --ink:#020b12; --surface:#04192a; --raised:#0a2a3d; --line:#0f3a52; --text:#eceaf2; --muted:#9a97ad; --a:#7ee8ff; --pink:#ff4fa3;
+    --spring: cubic-bezier(.34,1.56,.64,1); --out: cubic-bezier(.23,1,.32,1); }
+  * { box-sizing: border-box; margin: 0; }
+  body { min-height: 100vh; background: #07070b; color: var(--text); font: 15px/1.4 Inter, ui-sans-serif, system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 16px 8px 28px; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  h1, .d { font-family: "Space Grotesk", Inter, system-ui, sans-serif; }
+  .key { background: var(--raised); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 4px 0 #01060a, inset 0 1px 0 #ffffff17; transition: transform .35s var(--spring), box-shadow .35s var(--spring); }
+  .key:active { transform: translateY(3px) scale(.99); box-shadow: 0 1px 0 #01060a, inset 0 1px 0 #ffffff17; transition-duration: .05s; }
+
+  /* switches with a gliding marker */
+  .seg { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+  .seg > i { position: absolute; top: 4px; bottom: 4px; left: 4px; border-radius: 12px; background: var(--a); width: calc((100% - 8px) / var(--n)); transform: translateX(calc(var(--i) * 100%)); transition: transform .45s var(--spring); }
+  .seg > button { position: relative; min-height: 40px; font-size: 13px; font-weight: 600; color: var(--muted); transition: color .2s; }
+  .seg > button.on { color: #02131d; }
+  .pick { width: min(100%, 390px); --a: #f5b544; }
+  .pick .seg { background: #14141c; border-color: #262633; }
+
+  .phone { position: relative; width: min(100%, 390px); height: 780px; overflow: hidden; border-radius: 40px; border: 1px solid #262633; background: var(--ink); box-shadow: 0 30px 80px -30px #000; }
+  .screen { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; padding: 14px 16px 30px; }
+  .view { animation: in .45s var(--out) backwards; }
+  @keyframes in { from { opacity: 0; transform: translateY(14px); } }
+  .rise { animation: in .45s var(--out) backwards; animation-delay: calc(var(--d) * 45ms); }
+
+  .top { position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: center; }
+  .back { display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 18px 0 10px; font-weight: 600; }
+  .dots { width: 48px; height: 48px; font-size: 22px; }
+  svg { display: block; fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* the scene, now only a glow behind the title */
+  .scene { position: absolute; left: 0; right: 0; top: 0; height: 250px; pointer-events: none;
+    background: radial-gradient(120% 70% at 50% 0, #0e4a6e99, transparent 70%), linear-gradient(180deg, #06304a, var(--ink)); }
+  .scene::after { content: ''; position: absolute; left: 0; right: 0; bottom: 30px; height: 2px; background: linear-gradient(90deg, transparent, var(--a), var(--pink), transparent); box-shadow: 0 0 18px var(--a); opacity: .7; }
+  .hero { position: relative; display: flex; gap: 14px; margin: 18px 0 16px; align-items: flex-end; }
+  .cover { flex: none; width: 104px; aspect-ratio: 2/2.6; border-radius: 10px; background: linear-gradient(160deg, #6d2a7c, #16445f 60%, #04111c); box-shadow: 0 14px 30px -10px #000, 0 0 30px -8px var(--a); position: relative; overflow: hidden; }
+  .cover::before { content: 'PS5'; position: absolute; left: 0; right: 0; top: 0; padding: 3px 8px; background: #fff; color: #111; font-size: 10px; font-weight: 800; }
+  h1 { font-size: 28px; line-height: 1.1; text-shadow: 0 0 6px var(--a), 0 0 20px #1fb6e0; }
+  .sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .stars { display: flex; margin-top: 8px; }
+  .stars button { width: 34px; height: 34px; font-size: 28px; line-height: 1; color: #2b4a5e; transition: transform .2s; }
+  .stars button:active { transform: scale(.7); }
+  .stars button.on { color: #ffd66b; }
+  .stars button.pop { animation: pop .55s var(--spring) backwards; animation-delay: calc(var(--i) * 55ms); }
+  @keyframes pop { from { transform: scale(.2) rotate(-70deg); } }
+
+  /* A: tiles */
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+  .tile { position: relative; min-height: 118px; padding: 12px 14px; text-align: left; display: flex; flex-direction: column; justify-content: space-between; border-radius: 20px; }
+  .tile.wide { grid-column: 1 / -1; min-height: 0; gap: 10px; }
+  .tile header { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .tile header svg { color: var(--a); }
+  .big { font: 700 28px/1 "Space Grotesk", system-ui; }
+  .small { font-size: 12.5px; color: var(--muted); }
+  .clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 13.5px; }
+  .bar { height: 7px; border-radius: 9px; background: #0f3a52; overflow: hidden; margin-top: 8px; }
+  .bar b { display: block; height: 100%; width: 25%; background: linear-gradient(90deg, var(--a), var(--pink)); animation: grow .9s var(--out) .25s backwards; }
+  @keyframes grow { from { width: 0; } }
+  .plus { min-height: 36px; padding: 0 12px; font-weight: 700; font-size: 13px; align-self: flex-start; }
+
+  /* rows */
+  .card { border: 1px solid var(--line); border-radius: 22px; background: var(--surface); overflow: hidden; }
+  .row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 14px; text-align: left; border-top: 1px solid var(--line); transition: background .2s, transform .2s; }
+  .row:first-child { border-top: 0; }
+  .row:active { background: #ffffff0d; transform: scale(.98); }
+  .row svg { color: var(--a); flex: none; }
+  .row span { flex: 1; min-width: 0; }
+  .row em { font-style: normal; color: var(--muted); font-size: 13px; }
+
+  /* C: poster */
+  .poster { position: absolute; inset: 0 0 auto 0; height: 430px; background: linear-gradient(180deg, transparent 55%, var(--ink)), radial-gradient(90% 70% at 30% 20%, #8c2f8f, transparent 60%), radial-gradient(90% 70% at 80% 60%, #126a93, transparent 60%), #05131f; }
+  .sheetcard { position: relative; margin: 250px -16px -30px; padding: 16px 16px 30px; border-radius: 30px 30px 0 0; background: linear-gradient(180deg, #06223a, var(--ink)); box-shadow: 0 -1px 0 #ffffff26, 0 -18px 40px -12px #000; animation: up .55s var(--spring) backwards; }
+  @keyframes up { from { transform: translateY(80px); opacity: 0; } }
+
+  /* the window a tile opens */
+  .veil { position: absolute; inset: 0; background: #000a; opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 5; }
+  .win { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; border-radius: 28px 28px 0 0; background: var(--surface); transform: translateY(105%); transition: transform .45s var(--spring); box-shadow: 0 -20px 50px #000a; visibility: hidden; transition: transform .45s var(--spring), visibility 0s .45s; }
+  .win.open { transform: translateY(0); visibility: visible; transition: transform .45s var(--spring); }
+  .veil.open { opacity: 1; pointer-events: auto; }
+  .win h2 { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px 14px 20px; font: 700 18px "Space Grotesk", system-ui; background: linear-gradient(180deg, #10344c, var(--raised)); border-radius: 28px 28px 0 0; box-shadow: inset 0 1px 0 #ffffff1c, 0 3px 0 #02101c, 0 8px 16px -6px #000a; }
+  .win h2 button { width: 44px; height: 44px; font-size: 20px; }
+  .win .body { padding: 20px 18px 34px; max-height: 420px; overflow-y: auto; }
+  textarea { width: 100%; min-height: 110px; padding: 12px 14px; border-radius: 16px; border: 2px solid var(--line); background: #01070c; color: var(--text); font: inherit; outline: none; box-shadow: inset 0 3px 9px #0009; }
+  textarea:focus { border-color: var(--a); box-shadow: inset 0 3px 9px #0007, 0 0 0 4px #7ee8ff2b; }
+  .trophy { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
+  .trophy:first-of-type { border: 0; }
+  .trophy button { width: 30px; height: 30px; flex: none; border-radius: 9px; border: 2px solid var(--line); transition: background .2s, transform .35s var(--spring); }
+  .trophy button.on { background: var(--a); color: #02131d; transform: scale(1.08); font-weight: 900; }
+  .note { max-width: 390px; text-align: center; color: #9a97ad; font-size: 13px; }
+</style>
+</head>
+<body>
+  <div class="pick"><div class="seg" id="pick" style="--n:3; --i:0"><i></i>
+    <button class="on" data-v="0">A · Kacheln</button><button data-v="1">B · Reiter</button><button data-v="2">C · Poster</button></div></div>
+  <div class="phone" data-room="games">
+    <div class="screen" id="screen"></div>
+    <div class="veil" id="veil"></div>
+    <div class="win" id="win"><h2><span id="wt"></span><button class="key" id="close" aria-label="Schließen">✕</button></h2><div class="body" id="wb"></div></div>
+  </div>
+  <p class="note" id="note"></p>
+
+<script>
+const I = {
+  back: '<path d="M15 5l-7 7 7 7"/>', clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  cup: '<path d="M8 4h8v5a4 4 0 0 1-8 0ZM8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 13v4M8 21h8M9.5 17h5"/>',
+  pen: '<path d="M4 20l4-1L19 8a2.1 2.1 0 0 0-3-3L5 16ZM14 7l3 3"/>', info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/>',
+  go: '<path d="m9 5 7 7-7 7"/>'
+};
+const icon = (n, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24">${I[n]}</svg>`;
+const st = { v: 0, status: 0, stars: 4, hours: 42, tab: 0, note: 'Boss 3 is the hard one. Use the ice spear.', got: [1, 1, 0, 0] };
+const TROPHIES = ['First Steps', 'Into the Deep', 'Boss Breaker', 'Platinum'];
+const got = () => st.got.filter(Boolean).length;
+const $ = id => document.getElementById(id);
+
+const seg = (name, labels, i) => `<div class="seg" data-seg="${name}" style="--n:${labels.length}; --i:${i}"><i></i>${labels.map((l, k) => `<button data-v="${k}" class="${k === i ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+const topRow = () => `<div class="top"><button class="key back">${icon('back', 26)}Game</button><button class="key dots">⋯</button></div>`;
+const stars = () => `<div class="stars">${[1, 2, 3, 4, 5].map(n => `<button data-star="${n}" class="${n <= st.stars ? 'on' : ''}" style="--i:${n - 1}">★</button>`).join('')}</div>`;
+const title = () => `<h1>Test Quest</h1><p class="sub">PS5 · RPG</p>${stars()}`;
+const hero = () => `<div class="hero"><div class="cover"></div><div>${title()}</div></div>`;
+const status = () => seg('status', ['Playing', 'Finished', 'Backlog', 'Dropped'], st.status);
+const hoursText = () => `<span data-hours>${st.hours}</span> h`;
+const trophyList = () => TROPHIES.map((t, i) => `<div class="trophy"><button data-got="${i}" class="${st.got[i] ? 'on' : ''}">${st.got[i] ? '✓' : ''}</button><span>${t}</span></div>`).join('');
+const infoText = () => `<p>An action RPG about a lighthouse keeper who follows the last signal into the sea.</p><p class="small" style="margin-top:14px">Released 2024 · added 12 Dec 2026</p>`;
+const playBody = () => `<div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div class="big">${hoursText()}</div><button class="key plus" data-plus>+1 h</button></div>`;
+const noteBox = () => `<textarea data-note>${st.note}</textarea>`;
+
+function view() {
+  if (st.v === 0) return `<div class="scene"></div><div class="view">${topRow()}${hero()}${status()}
+    <div class="tiles">
+      <div class="key tile rise" style="--d:1" data-open="play"><header>Playtime ${icon('clock')}</header><div class="big">${hoursText()}</div><button class="key plus" data-plus>+1 h</button></div>
+      <button class="key tile rise" style="--d:2" data-open="trophies"><header>Trophies ${icon('cup')}</header><div><div class="big"><span data-count>${got()}</span>/4</div><div class="bar"><b style="width:${got() * 25}%"></b></div></div></button>
+      <button class="key tile wide rise" style="--d:3" data-open="notes"><header>Notes ${icon('pen')}</header><div class="clamp" data-notetext>${st.note || 'Write something'}</div></button>
+      <button class="key tile wide rise" style="--d:4" data-open="info"><header>About ${icon('info')}</header><div class="clamp">An action RPG about a lighthouse keeper who follows the last signal into the sea.</div><div class="small">2024 · added 12 Dec 2026</div></button>
+    </div></div>`;
+  if (st.v === 1) {
+    const panel = [
+      `<div class="card">${`<div class="row">${icon('clock')}<span>${hoursText()}</span><button class="key plus" data-plus>+1 h</button></div>`}
+        <button class="row" data-tab="1">${icon('cup')}<span>Trophies<div class="bar"><b style="width:${got() * 25}%"></b></div></span><em>${got()}/4</em></button>
+        <button class="row" data-open="info">${icon('info')}<span>About the game</span>${icon('go')}</button></div>`,
+      `<div class="card" style="padding:4px 14px">${trophyList()}</div>`,
+      noteBox()][st.tab];
+    return `<div class="scene"></div><div class="view">${topRow()}${hero()}${status()}<div style="margin-top:20px">${seg('tab', ['Overview', 'Trophies', 'Notes'], st.tab)}</div><div class="view" style="margin-top:12px">${panel}</div></div>`;
+  }
+  return `<div class="poster"></div><div class="view">${topRow()}<div class="sheetcard">${title()}<div style="margin:14px 0">${status()}</div>
+    <div class="card">
+      <div class="row">${icon('clock')}<span>${hoursText()}</span><button class="key plus" data-plus>+1 h</button></div>
+      <button class="row" data-open="trophies">${icon('cup')}<span>Trophies</span><em>${got()}/4</em>${icon('go')}</button>
+      <button class="row" data-open="notes">${icon('pen')}<span>Notes</span>${icon('go')}</button>
+      <button class="row" data-open="info">${icon('info')}<span>About the game</span>${icon('go')}</button>
+    </div></div></div>`;
+}
+const NOTES = [
+  'A: Playtime und Trophies halb, Notes und About über die ganze Breite. Tippe eine Kachel an, dann öffnet sich das ganze Fenster.',
+  'B: Oben bleibt gleich, darunter wechselst du zwischen drei Bereichen.',
+  'C: Großes Bild oben, alles Weitere als kurze Zeilen auf einer Karte.'
+];
+function draw(keep) {
+  const y = $('screen').scrollTop;
+  $('screen').innerHTML = view();
+  if (keep) $('screen').querySelectorAll('.view, .rise, .sheetcard, .bar b').forEach(e => e.style.animation = 'none');
+  $('screen').scrollTop = keep ? y : 0;
+  $('note').textContent = NOTES[st.v];
+}
+function open(what) {
+  $('wt').textContent = { play: 'Playtime', trophies: 'Trophies', notes: 'Notes', info: 'About the game' }[what];
+  $('wb').innerHTML = { play: playBody(), trophies: trophyList(), notes: noteBox(), info: infoText() }[what];
+  $('win').classList.add('open'); $('veil').classList.add('open');
+}
+const close = () => { $('win').classList.remove('open'); $('veil').classList.remove('open'); draw(true); };
+/* move the marker first, then redraw, so the glide can be seen */
+function glide(s, i) { s.style.setProperty('--i', i); s.querySelectorAll('button').forEach((b, k) => b.classList.toggle('on', k === i)); }
+
+let ac;
+function click() {
+  try {
+    ac ||= new AudioContext(); const len = ac.sampleRate * .03, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = buf; f.type = 'bandpass'; f.frequency.value = 2200; g.gain.value = .25; s.connect(f).connect(g).connect(ac.destination); s.start();
+  } catch {}
+}
+document.addEventListener('pointerdown', e => { if (e.target.closest('button, [data-open]')) click(); });
+document.addEventListener('click', e => {
+  const t = e.target;
+  const b = t.closest('.seg > button');
+  if (b) {
+    const s = b.parentElement, i = +b.dataset.v;
+    glide(s, i);
+    if (s.id === 'pick') { st.v = i; $('win').classList.remove('open'); $('veil').classList.remove('open'); draw(); }
+    else if (s.dataset.seg === 'status') st.status = i;
+    else { st.tab = i; setTimeout(() => draw(true), 220); }
+    return;
+  }
+  if (t.closest('#close') || t.id === 'veil') return close();
+  const star = t.closest('[data-star]');
+  if (star) { st.stars = +star.dataset.star; star.parentElement.querySelectorAll('button').forEach((x, k) => { x.classList.remove('pop', 'on'); void x.offsetWidth; if (k < st.stars) x.classList.add('on', 'pop'); }); return; }
+  if (t.closest('[data-plus]')) { st.hours++; document.querySelectorAll('[data-hours]').forEach(x => x.textContent = st.hours); return; }
+  const g = t.closest('[data-got]');
+  if (g) { const i = +g.dataset.got; st.got[i] = st.got[i] ? 0 : 1; g.classList.toggle('on'); g.textContent = st.got[i] ? '✓' : ''; if (!g.closest('#win')) setTimeout(() => draw(true), 300); return; }
+  const tab = t.closest('[data-tab]');
+  if (tab) { st.tab = +tab.dataset.tab; draw(true); return; }
+  const o = t.closest('[data-open]');
+  if (o) open(o.dataset.open);
+});
+document.addEventListener('input', e => { if (e.target.matches('[data-note]')) st.note = e.target.value; });
+draw();
+</script>
+</body>
+</html>

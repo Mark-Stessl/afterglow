@@ -16,7 +16,7 @@ import { RoomArt } from '../components/RoomArt';
 import type { Room } from '../rooms';
 import { href } from '../router';
 import { checkNow } from '../news';
-import { BackLink, Chip, PillTrack, Plus, SearchIcon, btn, cn, input, useRandomPick } from '../ui/kit';
+import { BackLink, Chip, PillTrack, Plus, Segmented, SearchIcon, Sheet, btn, cn, input, useRandomPick } from '../ui/kit';
 import { AddSheet } from './AddSheet';
 import { ADD_EVENT } from '../components/commandBus';
 
@@ -26,8 +26,9 @@ interface LibState { type: ItemType; status: Status | 'all' | 'new' | 'fame'; q:
 /** Filters survive leaving the room and coming back (until reload). */
 const memory = new Map<string, LibState>();
 
-const SORTS: [Sort, string][] = [['added', 'Recently added'], ['title', 'Title A–Z'], ['titleDesc', 'Title Z–A'], ['rating', 'Best rated']];
-const GAME_SORTS: [Sort, string][] = [['progress', 'Trophy progress'], ['playtime', 'Most played']];
+// short names: they share one row of equal tiles in the View sheet
+const SORTS: [Sort, string][] = [['added', 'Recent'], ['title', 'A–Z'], ['titleDesc', 'Z–A'], ['rating', 'Rating']];
+const GAME_SORTS: [Sort, string][] = [['progress', 'Trophies'], ['playtime', 'Playtime']];
 
 const EMPTY: Record<ItemType, [string, string]> = {
   movie: ['The cinema is empty', 'Add the movies you have seen or want to see, with a rating.'],
@@ -73,8 +74,8 @@ function CheckNew({ what }: { what: string }) {
   return (
     <button type="button" aria-label={'Check for new ' + what} title={'Check for new ' + what} disabled={busy}
       onClick={async () => { setBusy(true); try { await checkNow(); } finally { setBusy(false); } }}
-      className={cn(btn.secondary, 'h-11 w-11 shrink-0 rounded-full px-0 disabled:opacity-100')}>
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={busy ? 'animate-spin' : undefined}>
+      className={cn(btn.secondary, 'h-12 w-12 shrink-0 rounded-2xl px-0! disabled:opacity-100')}>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={busy ? 'animate-spin' : undefined}>
         <path d="M20 12a8 8 0 1 1-2.34-5.66" /><path d="M20 4v5h-5" />
       </svg>
     </button>
@@ -86,6 +87,7 @@ export function Library({ room }: { room: Room }) {
   const [s, setS] = useState<LibState>(() => memory.get(room.id) || { type: room.types[0], status: 'all', q: '', sort: 'added', family: 'all' });
   const set = (p: Partial<LibState>) => setS(prev => { const next = { ...prev, ...p }; memory.set(room.id, next); return next; });
   const [adding, setAdding] = useState(false);
+  const [viewing, setViewing] = useState(false);
   const quick = useQuickMenu(room.id);
   // "Add …" from the command menu
   useEffect(() => {
@@ -149,7 +151,7 @@ export function Library({ room }: { room: Room }) {
       {room.id === 'cinema' && <NowShowing items={items} />}
       {room.id === 'games' && <ConsoleBoard items={items} value={consoleKey} onPick={k => set({ family: k, platform: undefined })} />}
       {platforms.length > 1 && (
-        <div role="group" aria-label="Console" className="-mx-5 mt-3 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
+        <div role="group" aria-label="Console" className="-mx-5 mt-3 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] *:grow *:justify-center">
           <Chip on={platform === 'all'} onClick={() => set({ platform: undefined })} count={inPick.length}>All</Chip>
           {platforms.map(p => (
             <Chip key={p} on={platform === p} onClick={() => set({ platform: platform === p ? undefined : p })} count={inPick.filter(i => i.platform === p).length}>{p === 'Steam' ? 'PC' : p}</Chip>
@@ -178,45 +180,53 @@ export function Library({ room }: { room: Room }) {
       {items.length > 0 && (
         <div className="mt-6 flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-3">
-            <label className="relative min-w-0 flex-1 basis-56">
+            <label className="field-wrap relative min-w-0 flex-1 basis-56">
               <span className="sr-only">Search {TYPES[type].plural}</span>
-              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"><SearchIcon /></span>
-              <input type="search" value={s.q} onChange={e => set({ q: e.target.value })} placeholder="Search" className={cn(input, 'pl-10')} />
+              <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted"><SearchIcon /></span>
+              <input type="search" value={s.q} onChange={e => set({ q: e.target.value })} placeholder={`Search ${TYPES[type].plural.toLowerCase()}`} className={cn(input, 'pl-13')} />
             </label>
-            {(
-              <PillTrack label="View" color={room.light} active={s.view || (room.id === 'reading' ? 'shelf' : 'grid')}>
-                {([['shelf', 'Shelf'], ['grid', 'Covers']] as const).map(([v, l]) => {
-                  const on = (s.view || (room.id === 'reading' ? 'shelf' : 'grid')) === v;
-                  return (
-                    <button key={v} type="button" data-pill={v} aria-pressed={on} onClick={() => set({ view: v })}
-                      className={cn('min-h-9 cursor-pointer rounded-lg px-3 text-sm font-semibold transition-colors duration-200', on ? 'text-ink' : 'text-muted hover:text-text')}>{l}</button>
-                  );
-                })}
+            <button type="button" aria-label="Sort and view" title="Sort and view" onClick={() => setViewing(true)} className={cn(btn.secondary, 'h-12 w-12 shrink-0 rounded-2xl px-0!')}>
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4" /></svg>
+            </button>
+          </div>
+          <Sheet open={viewing} onClose={() => setViewing(false)} title="View">
+            <span className="text-xs text-muted">Sort by</span>
+            <div className="mt-2">
+              <Segmented label="Sort by" color={room.light} value={s.sort} onChange={v => set({ sort: v })} cols={type === 'game' ? 3 : 4}
+                options={type === 'game' ? [...SORTS, ...GAME_SORTS] : SORTS} />
+            </div>
+            <span className="mt-5 block text-xs text-muted">Show as</span>
+            <div className="mt-2">
+              <Segmented label="Show as" color={room.light} value={s.view || (room.id === 'reading' ? 'shelf' : 'grid')} onChange={v => set({ view: v })}
+                options={[['grid', 'Covers'], ['shelf', 'Shelf']] as const} />
+            </div>
+            <button type="button" className={cn(btn.primary, 'mt-6 min-h-13 w-full text-[15px]')}
+              // let the key travel down before the sheet leaves, so the press is felt
+              onClick={() => setTimeout(() => setViewing(false), 160)}>Done</button>
+          </Sheet>
+          {/* one track per question, the marker glides to your pick; it scrolls sideways when it does not fit */}
+          <div className="-mx-5 overflow-x-auto px-5 [scrollbar-width:none]">
+            <PillTrack label="Status" active={s.status} color={s.status === 'fame' ? 'linear-gradient(180deg,#f3d99a,#c9963c)' : room.light} className="min-w-full">
+              {([['all', 'All', items.length], ...(newOnes.length ? [['new', 'New', newOnes.reduce((a, i) => a + newCount(i), 0)]] : []),
+                ...statuses.map(([k, l]) => [k, l, items.filter(i => i.status === k).length]).filter(x => x[2]),
+                ...(items.some(i => i.status === 'done') ? [['fame', '★ Fame', 0]] : [])] as [LibState['status'], string, number][]).map(([k, l, c]) => (
+                <button key={k} type="button" data-pill={k} aria-pressed={s.status === k} onClick={() => set({ status: k })}
+                  className={cn('tap min-h-11 grow cursor-pointer whitespace-nowrap rounded-xl px-3.5 text-[13px] font-semibold transition-[color,transform] duration-200 active:scale-95', s.status === k ? 'text-ink' : 'text-muted hover:text-text')}>
+                  {l}{c ? <span className="ml-1.5 tabular-nums opacity-70">{c}</span> : null}
+                </button>
+              ))}
+            </PillTrack>
+          </div>
+          {families.length > 1 && (
+            <div className="-mx-5 overflow-x-auto px-5 [scrollbar-width:none]">
+              <PillTrack label="Platform" active={family} color={room.light} className="min-w-full">
+                {['all', ...families].map(f => (
+                  <button key={f} type="button" data-pill={f} aria-pressed={family === f} onClick={() => set({ family: f })}
+                    className={cn('tap min-h-11 grow cursor-pointer whitespace-nowrap rounded-xl px-3.5 text-[13px] font-semibold transition-[color,transform] duration-200 active:scale-95', family === f ? 'text-ink' : 'text-muted hover:text-text')}>{f === 'all' ? 'Everywhere' : f}</button>
+                ))}
               </PillTrack>
-            )}
-            <label className="flex items-center gap-2 text-sm text-muted">
-              <span className="sr-only sm:not-sr-only">Sort</span>
-              <select value={s.sort} onChange={e => set({ sort: e.target.value as Sort })} className={cn(input, 'w-auto cursor-pointer pr-8 pointer-coarse:min-h-[54px] pointer-coarse:rounded-xl')}>
-                {[...SORTS, ...(type === 'game' ? GAME_SORTS : [])].map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-              </select>
-            </label>
-          </div>
-          <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
-            <Chip on={s.status === 'all'} onClick={() => set({ status: 'all' })} count={items.length}>All</Chip>
-            {newOnes.length > 0 && <Chip on={s.status === 'new'} onClick={() => set({ status: 'new' })} count={newOnes.reduce((a, i) => a + newCount(i), 0)}>New</Chip>}
-            {statuses.map(([k, l]) => {
-              const c = items.filter(i => i.status === k).length;
-              return c ? <Chip key={k} on={s.status === k} onClick={() => set({ status: k })} count={c}>{l}</Chip> : null;
-            })}
-            {items.some(i => i.status === 'done') && (
-              <button type="button" aria-pressed={s.status === 'fame'} data-on={s.status === 'fame' || undefined} className="fame-chip"
-                onClick={() => set({ status: s.status === 'fame' ? 'all' : 'fame' })}>★ Hall of fame</button>
-            )}
-            {families.length > 1 && <span aria-hidden="true" className="mx-1 w-px shrink-0 self-stretch bg-line" />}
-            {families.length > 1 && families.map(f => (
-              <Chip key={f} on={family === f} onClick={() => set({ family: family === f ? 'all' : f })}>{f}</Chip>
-            ))}
-          </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -237,8 +247,8 @@ export function Library({ room }: { room: Room }) {
       ) : (s.view || (room.id === 'reading' ? 'shelf' : 'grid')) === 'shelf' ? (
         <Shelf items={list} />
       ) : (
-        <ul className="m-0 mt-6 grid list-none grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-x-4 gap-y-6 p-0 sm:grid-cols-[repeat(auto-fill,minmax(184px,1fr))] sm:gap-x-6">
-          {list.map(it => <li key={it.id} className="min-w-0"><ItemCard item={it} light={room.light} /></li>)}
+        <ul key={[type, s.status, family, platform, consoleKey, s.sort].join()} className="m-0 mt-6 grid list-none grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-x-4 gap-y-6 p-0 sm:grid-cols-[repeat(auto-fill,minmax(184px,1fr))] sm:gap-x-6">
+          {list.map((it, i) => <li key={it.id} className="rise min-w-0" style={{ '--i': i } as React.CSSProperties}><ItemCard item={it} light={room.light} /></li>)}
         </ul>
       )}
 
