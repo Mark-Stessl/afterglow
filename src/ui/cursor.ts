@@ -71,7 +71,8 @@ export function startGlowCursor() {
     const room = ROOMS.find(r => r.id === linked) || ROOMS.find(r => r.id === inside);
     color = resolve(room?.light || 'var(--color-amber)');
     layer.style.setProperty('--glow', color);
-    dot.style.transform = `translate(${mx}px, ${my}px)`;
+    // the translate property, not transform: the press scale would multiply a translate() and throw the dot aside
+    dot.style.translate = `${mx}px ${my}px`;
     if (!shown) {
       shown = true; x = mx; y = my;
       layer.classList.add('on');
