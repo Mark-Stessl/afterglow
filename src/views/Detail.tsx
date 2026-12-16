@@ -12,7 +12,7 @@ import { LivingScene, Sideboard, Tv } from '../components/LivingTv';
 import { OpenBook } from '../components/ReadingNook';
 import { ROOMS } from '../rooms';
 import { href } from '../router';
-import { BackLink, Chip, HoldButton, PressHold, Num, Segmented, Sheet, Stars, Panel, ask, btn, cn, input, toast } from '../ui/kit';
+import { BackLink, Chip, HoldButton, PressHold, Num, Segmented, Sheet, Stars, Panel, ask, btn, cn, input, toast, useSettled } from '../ui/kit';
 import { TrophySection } from './Trophies';
 import { progress } from '../data/trophies';
 import { useCoverTint } from '../ui/coverTint';
@@ -370,6 +370,7 @@ export function Detail({ id }: { id: string }) {
   useStoreVersion();
   const item = store.get(id);
   const [coverOpen, setCoverOpen] = useState(false);
+  const settled = useSettled(id);
   useEffect(() => { document.title = item ? `${item.title} · Afterglow` : 'Not found · Afterglow'; }, [item]);
 
   if (!item) {
@@ -413,7 +414,7 @@ export function Detail({ id }: { id: string }) {
 
       {/* the room's scene is now only the mood behind cover and title */}
       <div className="relative mt-3">
-        <div aria-hidden="true" inert className="scene-bg">
+        {settled && <div aria-hidden="true" inert className="scene-bg">
           {item.type === 'movie' && <CinemaScreen key={item.id} item={item} />}
           {item.type === 'game' && <GameStage key={item.id} item={item} />}
           {item.type === 'manga' && <OpenBook key={item.id} item={item} />}
@@ -424,7 +425,7 @@ export function Detail({ id }: { id: string }) {
               <div className="-mx-4 h-5 bg-[linear-gradient(180deg,#4a3b2f,#2c2219)] sm:-mx-8" />
             </LivingScene>
           )}
-        </div>
+        </div>}
 
       <header className="relative flex items-end gap-4 pt-20 sm:gap-8 sm:pt-28">
         {/* the cover's own colour, a soft light behind cover and title */}

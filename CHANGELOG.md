@@ -3,6 +3,7 @@
 What is new in Afterglow, newest first. One entry per commit or group of related commits.
 
 ## 2026-12-16
+- Faster page changes: a screenful of covers first and the rest after the slide; heavy glows and slow pans are off on phones.
 - All sounds removed, with their switch in Settings.
 - Fix on iPhone: windows move above the keyboard, the page no longer rubber-bands as a whole.
 - Fix: lag on phones. No more View Transitions, no live blur, the item page backdrop stands still, filter changes no longer rebuild the whole grid.

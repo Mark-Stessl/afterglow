@@ -130,6 +130,12 @@ html, body { overscroll-behavior: none; }
   textarea.field { font-size: 16px; }
 }
 
+/* phones: large soft glows and endless slow pans cost too much while pages move */
+@media (pointer: coarse) {
+  .room-page .cine-glow, .room-page [class*="blur-3xl"] { display: none; }
+  .cine[data-open] .cine-zoom, .cine[data-open] .cine-pan, .cine-grain { animation: none !important; }
+}
+
 /* with a mouse: slim scrollbars in the page's own colours, no arrows (phones keep their own) */
 @media (pointer: fine) {
   ::-webkit-scrollbar { width: 10px; height: 10px; }
@@ -141,7 +147,7 @@ html, body { overscroll-behavior: none; }
 textarea.field { resize: none; }
 
 /* the room's scene, faded behind cover and title on an item page */
-.scene-bg { position: absolute; inset: 0 0 auto; height: 250px; overflow: hidden; opacity: .3; pointer-events: none; contain: paint;
+.scene-bg { position: absolute; inset: 0 0 auto; height: 250px; overflow: hidden; opacity: .3; pointer-events: none; contain: paint; animation: scene-in .5s ease backwards;
   -webkit-mask-image: linear-gradient(#000 40%, transparent 96%); mask-image: linear-gradient(#000 40%, transparent 96%); }
 .scene-bg > * { border-color: transparent !important; }
 /* only a mood there: it stands still (no endless loops, no live blur behind the page) */
@@ -189,6 +195,7 @@ textarea.field { resize: none; }
 /* slow crossfade when a room's featured item changes */
 .fade-swap { animation: fade-swap 1.4s ease both; }
 @keyframes fade-swap { from { opacity: 0 } to { opacity: 1 } }
+@keyframes scene-in { from { opacity: 0 } }
 @media (prefers-reduced-motion: reduce) { .fade-swap { animation-duration: 1ms; } }
 @keyframes cine-zoom { from { transform: scale(1) } to { transform: scale(1.06) } }
 @media (prefers-reduced-motion: reduce) { .cine[data-open] .cine-zoom { animation: none; } }

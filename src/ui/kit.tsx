@@ -1,5 +1,5 @@
 /** Small shared UI pieces: buttons, chips, sheet, toasts, stars. */
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { startTransition, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Toaster as SonnerToaster, toast as sonner } from 'sonner';
 import NumberFlow from '@number-flow/react';
@@ -219,6 +219,19 @@ export function Panel({ open, onClose, title, room, children }: { open: boolean;
     </div>,
     document.body,
   );
+}
+
+/**
+ * False while a page is still sliding in, true once it has arrived. What is off screen or only mood is built
+ * afterwards, so the slide itself stays smooth on phones. Pass a key to start over (another item, same page).
+ */
+export function useSettled(key = '') {
+  const [done, setDone] = useState<string | null>(null);
+  useEffect(() => {
+    const t = setTimeout(() => startTransition(() => setDone(key)), 260);
+    return () => clearTimeout(t);
+  }, [key]);
+  return done === key;
 }
 
 /* ---------- Toasts ---------- */

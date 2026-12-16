@@ -36,6 +36,10 @@ Template:
 **Errors and fixes:** A modal window would have made messages and their Undo unclickable, so the trophy window is not modal.
 **Next time:** Check where messages appear before putting actions inside a modal.
 
+## 2026-12-16: Page changes on iPhone
+**How:** `useSettled()` builds only what is on screen until the slide has finished (first 12 covers, then all; the item backdrop later); large blurs and endless pans are off on touch devices.
+**Learned:** Building a whole library while animating it is what stutters, not the animation itself.
+
 ## 2026-12-16: Sounds removed
 **How:** Deleted `ui/sound.ts`, its calls and the Settings row.
 **Learned:** The click felt good in the idea but not on the phone.

@@ -16,7 +16,7 @@ import { RoomArt } from '../components/RoomArt';
 import type { Room } from '../rooms';
 import { href } from '../router';
 import { checkNow } from '../news';
-import { BackLink, Chip, PillTrack, Plus, Segmented, SearchIcon, Sheet, btn, cn, input, useRandomPick } from '../ui/kit';
+import { BackLink, Chip, PillTrack, Plus, Segmented, SearchIcon, Sheet, btn, cn, input, useRandomPick, useSettled } from '../ui/kit';
 import { AddSheet } from './AddSheet';
 import { ADD_EVENT } from '../components/commandBus';
 
@@ -89,6 +89,7 @@ export function Library({ room }: { room: Room }) {
   const [adding, setAdding] = useState(false);
   const [viewing, setViewing] = useState(false);
   const quick = useQuickMenu(room.id);
+  const settled = useSettled();
   // "Add …" from the command menu
   useEffect(() => {
     const on = (e: Event) => {
@@ -103,7 +104,10 @@ export function Library({ room }: { room: Room }) {
 
   // on a new filter only the cards you can see step in; the rest just stand there (nothing is rebuilt)
   const gridRef = useRef<HTMLUListElement>(null);
+  const first = useRef(true);
   useEffect(() => {
+    // not on arrival: the page slides in as a whole then
+    if (first.current) { first.current = false; return; }
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     Array.from(gridRef.current?.children || []).slice(0, 6).forEach((el, i) => el.animate(
       [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }],
@@ -133,6 +137,8 @@ export function Library({ room }: { room: Room }) {
     .filter(i => platform === 'all' || i.platform === platform)
     .filter(i => !s.q || i.title.toLowerCase().includes(s.q.trim().toLowerCase()))
     .sort(sorter(type !== 'game' && (s.sort === 'progress' || s.sort === 'playtime') ? 'added' : s.sort));
+  // a screenful first, the rest once the page has arrived
+  const shown = settled ? list : list.slice(0, 12);
 
   return (
     <section data-room={room.id} {...quick.handlers} className="room-page relative mx-auto w-full max-w-6xl px-5 pt-6 pb-28 md:pb-24">
@@ -252,12 +258,12 @@ export function Library({ room }: { room: Room }) {
           <button type="button" className="cursor-pointer text-amber underline-offset-2 hover:underline" onClick={() => set({ q: '', status: 'all', family: 'all', platform: undefined })}>Clear filters</button>
         </p>
       ) : s.status === 'fame' ? (
-        <HallOfFame items={list} />
+        <HallOfFame items={shown} />
       ) : (s.view || (room.id === 'reading' ? 'shelf' : 'grid')) === 'shelf' ? (
-        <Shelf items={list} />
+        <Shelf items={shown} />
       ) : (
         <ul ref={gridRef} className="m-0 mt-6 grid list-none grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-x-4 gap-y-6 p-0 sm:grid-cols-[repeat(auto-fill,minmax(184px,1fr))] sm:gap-x-6">
-          {list.map(it => <li key={it.id} className="min-w-0"><ItemCard item={it} light={room.light} /></li>)}
+          {shown.map(it => <li key={it.id} className="min-w-0"><ItemCard item={it} light={room.light} /></li>)}
         </ul>
       )}
 
