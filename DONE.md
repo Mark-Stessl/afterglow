@@ -36,6 +36,11 @@ Template:
 **Errors and fixes:** A modal window would have made messages and their Undo unclickable, so the trophy window is not modal.
 **Next time:** Check where messages appear before putting actions inside a modal.
 
+## 2026-12-16: iPhone keyboard and scrolling
+**How:** `visualViewport` gives the height the keyboard covers (`--kb`), sheets use it as bottom margin; `overscroll-behavior: none` on the page.
+**Learned:** iOS does not resize the page for the keyboard, and Web Audio is muted by silent mode.
+**Next time:** Anything with a text field has to be checked with a real on-screen keyboard.
+
 ## 2026-12-16: Performance fix for phones
 **How:** Removed the View Transitions (only the new page slides in now), removed backdrop blurs, stopped the loops in the item page backdrop, stopped remounting the library grid on filter changes.
 **Learned:** View Transitions photograph the whole page and hold back taps; with a big library on a phone that is seconds.

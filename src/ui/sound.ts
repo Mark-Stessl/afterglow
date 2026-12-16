@@ -13,7 +13,7 @@ function audio(): AudioContext | null {
   if (!soundsOn()) return null;
   try {
     ctx ||= new AudioContext();
-    if (ctx.state === 'suspended') void ctx.resume();
+    if (ctx.state !== 'running') void ctx.resume();
     return ctx;
   } catch { return null; }
 }

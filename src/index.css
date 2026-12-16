@@ -117,6 +117,20 @@
 /* room for the scrollbar is always kept, so pages do not jump sideways when you switch between them */
 html { scrollbar-gutter: stable; }
 
+/* no rubber band: pulling at the top or bottom must not drag the whole app, bars and all, with it */
+html, body { overscroll-behavior: none; }
+
+/* phones: windows sit on top of the keyboard, never under it */
+@media (max-width: 767px) {
+  .sheet { margin-bottom: var(--kb, 0px); max-height: min(88dvh, calc(var(--vvh, 100dvh) - 8px)); transition: margin-bottom .25s var(--ease-out-quint); }
+  .sheet > div { max-height: inherit; }
+  .panel-root { padding-bottom: var(--kb, 0px); }
+  .panel-root .panel { max-height: min(88dvh, calc(var(--vvh, 100dvh) - 8px)); }
+  .cmd [cmdk-list] { max-height: calc(var(--vvh, 100dvh) - 170px); }
+  /* anything under 16px makes iPhones zoom in when you tap into it */
+  textarea.field { font-size: 16px; }
+}
+
 /* with a mouse: slim scrollbars in the page's own colours, no arrows (phones keep their own) */
 @media (pointer: fine) {
   ::-webkit-scrollbar { width: 10px; height: 10px; }

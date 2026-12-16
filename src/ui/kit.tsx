@@ -90,6 +90,21 @@ function unlockScroll() {
   window.scrollTo(0, savedY);
 }
 
+/* Phones lay the keyboard over the page. --kb is how much of the bottom it covers, --vvh what is left to see,
+   so windows can move up out of its way (index.css: .sheet). */
+const view = typeof window === 'undefined' ? null : window.visualViewport;
+if (view) {
+  const fit = () => {
+    const covered = window.innerHeight - view.height - view.offsetTop;
+    const root = document.documentElement.style;
+    root.setProperty('--kb', covered > 80 ? `${Math.round(covered)}px` : '0px');
+    root.setProperty('--vvh', `${Math.round(view.height)}px`);
+  };
+  view.addEventListener('resize', fit);
+  view.addEventListener('scroll', fit);
+  fit();
+}
+
 /* where the last tap was: a window grows out of that spot and goes back into it */
 let tapX = 0, tapY = 0;
 if (typeof document !== 'undefined') document.addEventListener('pointerdown', e => { tapX = e.clientX; tapY = e.clientY; }, true);

@@ -75,7 +75,7 @@ function SoundRow() {
   const [on, setOn] = useState(soundsOn);
   const flip = (next: boolean) => { setSounds(next); setOn(next); if (next) chime(); };
   return (
-    <SettingRow id="sounds" icon={ICONS.sound} color="#fda4af" title="Sounds" sub="Button clicks, a tick on +1, a chime for a platinum"
+    <SettingRow id="sounds" icon={ICONS.sound} color="#fda4af" title="Sounds" sub="Button clicks, a tick on +1, a chime for a platinum. An iPhone stays quiet while it is on silent"
       onAction={() => flip(!on)} right={<Switch on={on} onChange={flip} label="Sounds" />} />
   );
 }
