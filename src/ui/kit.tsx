@@ -240,10 +240,22 @@ type ToastAction = { label: string; run: () => void };
  * Toasts by Sonner (stacked, swipe to dismiss, enter and leave from the same edge). Same call as before:
  * toast(title, line under it, optional action such as Undo). Actions stay a little longer.
  */
+const TOAST_ICONS: Record<string, string> = {
+  Undo: 'M9 7 4 12l5 5M4 12h10a6 6 0 0 1 6 6',
+  Reload: 'M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5',
+  '': 'm5 12.5 4.5 4.5L19 7.5',
+};
 export function toast(text: string, sub?: string, action?: ToastAction) {
+  const life = action ? 6000 : 3500;
   sonner(text, {
     description: sub,
-    duration: action ? 6000 : 3500,
+    duration: life,
+    style: { '--life': `${life}ms` } as React.CSSProperties,
+    icon: (
+      <span className="toast-badge">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={TOAST_ICONS[action?.label || ''] || TOAST_ICONS['']} /></svg>
+      </span>
+    ),
     action: action ? { label: action.label, onClick: () => action.run() } : undefined,
   });
 }
@@ -342,12 +354,7 @@ export function Toaster() {
       <SonnerToaster theme="dark" position="bottom-center" gap={8} visibleToasts={3}
         offset={{ bottom: 96 }} mobileOffset={{ bottom: 'calc(92px + env(safe-area-inset-bottom))' }}
         toastOptions={{
-          classNames: {
-            toast: '!rounded-2xl !border !border-line !bg-raised !text-text !shadow-[0_12px_32px_-12px_rgba(0,0,0,.8)] !font-sans',
-            title: '!text-sm !font-semibold',
-            description: '!text-[13px] !text-muted',
-            actionButton: '!bg-transparent !text-amber !font-semibold hover:!bg-surface',
-          },
+          classNames: { toast: 'toasty', title: 'toasty-title', description: 'toasty-sub', actionButton: 'key toasty-key' },
         }} />
     </>
   );
