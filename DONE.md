@@ -36,6 +36,10 @@ Template:
 **Errors and fixes:** A modal window would have made messages and their Undo unclickable, so the trophy window is not modal.
 **Next time:** Check where messages appear before putting actions inside a modal.
 
+## 2026-12-16: Afterglow pointer
+**How:** src/ui/cursor.ts draws a dot and a short tail on a canvas, only with a mouse and without reduced motion. It is a manual popover, so it stays above open dialogs; text fields keep the text cursor.
+**Learned:** A z-index never beats a modal dialog; the top layer does.
+
 ## 2026-12-16: Cursor preview
 **How:** Five cursors in docs/preview-cursor.html, plain script without a library; nothing in the app yet.
 **Learned:** The React cursor packages found by search are small; each effect is a few lines of our own.

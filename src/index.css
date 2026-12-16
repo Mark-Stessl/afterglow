@@ -153,6 +153,15 @@ html, body { overscroll-behavior: none; }
   transform-origin: left; animation: toast-life var(--life, 3500ms) linear forwards; }
 @keyframes toast-life { to { transform: scaleX(0); } }
 
+/* the afterglow pointer (ui/cursor.ts), only with a mouse */
+html.glow-cursor, html.glow-cursor * { cursor: none !important; }
+html.glow-cursor :is(input, textarea, [contenteditable="true"]) { cursor: text !important; }
+.glow-layer { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; overflow: hidden; pointer-events: none; z-index: 2147483647; display: none; }
+.glow-layer.on { display: block; }
+.glow-layer canvas { width: 100%; height: 100%; display: block; }
+.glow-layer i { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--glow, var(--color-amber)); box-shadow: 0 0 10px var(--glow, var(--color-amber)), 0 0 0 1.5px #0009; transition: scale .15s ease-out; }
+.glow-layer.down i { scale: 1.7; }
+
 /* with a mouse: slim scrollbars in the page's own colours, no arrows (phones keep their own) */
 @media (pointer: fine) {
   ::-webkit-scrollbar { width: 10px; height: 10px; }

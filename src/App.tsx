@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { startEdgeBack } from './ui/gestures';
+import { startGlowCursor } from './ui/cursor';
 import { ROOMS, ROOM_ICONS, roomById } from './rooms';
 import { href, useRoute } from './router';
 import { Building } from './components/Building';
@@ -156,6 +157,7 @@ export function App() {
   const upRef = useRef<() => string | null>(() => null);
   upRef.current = () => (isItem && room ? href(room.id) : first ? href() : null);
   useEffect(() => startEdgeBack(() => upRef.current()), []);
+  useEffect(() => startGlowCursor(), []);
 
   useEffect(() => {
     if (!isItem) document.title = room ? `${room.name} · Afterglow` : isData ? 'Settings · Afterglow' : 'Afterglow';
